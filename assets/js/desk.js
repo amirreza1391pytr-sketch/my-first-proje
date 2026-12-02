@@ -14,6 +14,8 @@ const Desk = (() => {
   const bots = {};             // شبیه‌سازی اعضای نمونه: userId → {since, breakUntil}
   let root = null;
   let unsubChange = null;
+  const cinemaDone = {};            // groupId → تا وقتی سر میزیم، سکانس تکرار نشود
+  let cinemaActive = false, cinemaTimers = [], pendingRefresh = false;
 
   const clearIntervalAll = () => { timers.forEach(clearInterval); timers = []; };
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
@@ -93,6 +95,7 @@ const Desk = (() => {
     const me = Store.me(); if (!me) return;
     const hash = location.hash.replace(/^#\/desk\/?/, '');
     const parts = hash.split('/').filter(Boolean);
+    for (const k of Object.keys(cinemaDone)) delete cinemaDone[k];   // با ترک میز، ورود بعدی دوباره سینمایی است
     if (!parts.length) return renderLanding(root, me);
     if (parts[0] === 'solo') return renderDesk(root, me, null);
     if (parts[0] === 'group' && parts[1]) return renderDesk(root, me, parts[1]);
@@ -230,7 +233,7 @@ const Desk = (() => {
         </div>
         <h4 class="sub-h">شرط‌های گروه (مدیر تعیین می‌کند)</h4>
         <div class="grid-3">
-          <label class="field"><span>حداقل مطالعهٔ روزانه</span><select class="input" id="gMin">${[30, 60, 90, 120, 180, 240].map((v) => `<option value="${v}" ${v === 60 ? 'selected' : ''}>${U.fa(v)} دقیقه</option>`).join('')}</select></label>
+          <label class="field"><span>حداقل مطالعهٔ روزانه</span><select class="input" id="gMin">${[30, 60, 90, 120, 180, 240, 300, 360].map((v) => `<option value="${v}" ${v === 60 ? 'selected' : ''}>${U.fmtHMMin(v)}</option>`).join('')}</select></label>
           <label class="field"><span>حداکثر استراحت هر بار</span><select class="input" id="gBreak">${[5, 10, 15, 20, 30].map((v) => `<option value="${v}" ${v === 15 ? 'selected' : ''}>${U.fa(v)} دقیقه</option>`).join('')}</select></label>
           <label class="field"><span>حالت تمرکز</span><select class="input" id="gFocus"><option value="0">خاموش (چت آزاد)</option><option value="1">روشن (چت فقط در استراحت)</option></select></label>
         </div>
@@ -364,16 +367,18 @@ const Desk = (() => {
 
         <div class="desk-layout">
           <div class="desk-main">
-            <div class="desk-scene glass ${session && !session.pausedAt ? 'live' : ''}">
+            <div class="desk-scene glass ${session && !session.pausedAt ? 'live' : ''}" id="deskScene">
+              <div class="scene-bg"></div>
+              <div class="scene-lamps"></div>
               <div class="scene-wall">
-                <div class="scene-title">${g ? 'میز گروهی' : 'میز من'} <small>${U.fmtJalali(new Date(), false)}</small></div>
+                <div class="scene-title">${g ? '📚 سالن مطالعه' : 'میز من'} <small>${U.fmtJalali(new Date(), false)}</small></div>
                 <div class="scene-clock">${Clock.analogSVG(84)}</div>
               </div>
-              <div class="seats ${members.length > 4 ? 'many' : ''}">
+              <div class="seats" style="--n:${members.length}">
                 ${members.map((m) => seatHTML(m, g)).join('')}
               </div>
-              <div class="desk-table"><div class="table-sheen"></div><div class="table-objects"><span class="obj book">📖</span><span class="obj pen">✏️</span><span class="obj cup">☕</span><span class="obj lamp">💡</span></div></div>
-              <div class="scene-floor"></div>
+              <div class="desk-table"><div class="table-sheen"></div><div class="table-objects"><span class="obj book" title="کتاب">📖</span><span class="obj pen" title="مداد">✏️</span><span class="obj cup" title="قهوه">☕</span><span class="obj lamp" title="چراغ مطالعه">💡</span></div></div>
+              <div class="table-edge"></div>
             </div>
 
             <div class="controls glass">
@@ -533,7 +538,14 @@ const Desk = (() => {
       // استراحت فردی خودکار
       if (session && session.pausedAt && session.breakEnd && Date.now() > session.breakEnd) { resumeSession(); U.toast('☕ استراحتت تمام شد؛ ادامه بده 💪'); App.refresh(); }
     }
-    if (!unsubChange) unsubChange = Store.onChange((src) => { if (src === 'external' && root.isConnected && App.current() === '/desk') App.refresh(); });
+    if (!unsubChange) unsubChange = Store.onChange((src) => {
+      if (src !== 'external' || !root.isConnected || App.current() !== '/desk') return;
+      if (cinemaActive) { pendingRefresh = true; return; }   // وسط سکانس، رندر مجدد نکن
+      App.refresh();
+    });
+    // 🎬 ورود سینمایی به کتابخانه (برای گروه) / ورود سبک (برای میز فردی)
+    if (g && !cinemaDone[g.id]) { cinemaDone[g.id] = true; later(() => playCinema(root, g, members.length), 60); }
+    else if (!g && !cinemaDone.solo) { cinemaDone.solo = true; later(() => playEnterLite(root), 60); }
   }
 
   function approveBreak(g, br, ok) {
@@ -553,6 +565,7 @@ const Desk = (() => {
     return `
       <div class="seat ${m.self ? 'me' : ''} ${m.studying ? 'studying' : ''} ${m.paused ? 'paused' : ''} ${m.present ? '' : 'absent'}" data-uid="${m.user.id}" data-style="${style}" data-start="${Math.round(startTs)}" data-live="${m.studying || (m.self && session && !session.pausedAt) ? 1 : 0}">
         <div class="seat-timer">${style === 'analog' ? Clock.analogSVG(62, 'mini') : `<b class="mono">${U.fmtHMS(totalSec)}</b><small>${m.studying || (m.self && session && !session.pausedAt) ? '● زنده' : 'امروز'}</small>`}</div>
+        <div class="chair" aria-hidden="true"></div>
         <div class="seat-char">${Avatar.character(m.user.avatar, { studying: m.studying || (m.self && !!session && !session.pausedAt), label: m.user.name })}</div>
         <div class="nameplate"><b>${U.esc(m.user.name)}</b><small>${status}${g && g.managerId === m.user.id ? ' · 👑' : ''}</small></div>
       </div>`;
@@ -600,8 +613,60 @@ const Desk = (() => {
     timers.push(t);
   }
 
+  // ---------------------------------------------------------------- 🎬 سکانس ورود به کتابخانه
+  function clearCinemaTimers() { cinemaTimers.forEach(clearTimeout); cinemaTimers = []; }
+
+  function playCinema(root, g, count) {
+    const scene = root.querySelector('#deskScene');
+    if (!scene || cinemaActive) return;
+    cinemaActive = true;
+    scene.classList.add('cinema');
+    const dark = document.createElement('div'); dark.className = 'scene-dark'; scene.appendChild(dark);
+    const layer = document.createElement('div');
+    layer.className = 'cinema';
+    layer.innerHTML = `
+      <div class="bar top"></div><div class="bar bottom"></div>
+      <div class="cinema-title">
+        <small>📖 کتابخانهٔ Study Nest</small>
+        <h2>${U.esc(g.name)}</h2>
+        <p>${U.fa(count)} نفر در حال ورود به سالن مطالعه…</p>
+      </div>
+      <button class="btn ghost skip" type="button">رد کردن ⏭</button>`;
+    document.body.appendChild(layer);
+    requestAnimationFrame(() => layer.classList.add('on'));
+    // اعضا یکی‌یکی (و هم‌زمان با هم) از سمت در وارد می‌شوند و سر میز می‌نشینند
+    const seats = root.querySelectorAll('.seat');
+    seats.forEach((el, i) => { el.style.setProperty('--d', `${900 + i * 420}ms`); el.classList.add('enter'); });
+    const total = 1000 + Math.max(0, seats.length - 1) * 420 + 1500;
+    let finished = false;
+    const finish = () => {
+      if (finished) return; finished = true;
+      clearCinemaTimers();
+      layer.classList.remove('on');
+      setTimeout(() => layer.remove(), 500);
+      const sc = root.querySelector('#deskScene');
+      if (sc) { sc.classList.remove('cinema'); const d = sc.querySelector('.scene-dark'); if (d) { d.style.transition = 'opacity .5s'; d.style.opacity = '0'; setTimeout(() => d.remove(), 500); } }
+      cinemaActive = false;
+      const start = root.querySelector('#btnStart'); if (start) { start.classList.add('pulse'); setTimeout(() => start.classList.remove('pulse'), 3800); }
+      U.toast(`🎬 همه نشستیم؛ ${U.esc(g.name)} آمادهٔ مطالعه است.`, 'ai', 3200);
+      if (pendingRefresh) { pendingRefresh = false; App.refresh(); }
+    };
+    cinemaTimers.push(setTimeout(() => layer.querySelector('.cinema-title').classList.add('out'), total - 900));
+    cinemaTimers.push(setTimeout(finish, total));
+    layer.querySelector('.skip').onclick = finish;
+  }
+
+  /** ورود سبک برای میز فردی: چراغ‌ها روشن می‌شوند و کاربر سر میز می‌نشیند */
+  function playEnterLite(root) {
+    const scene = root.querySelector('#deskScene'); if (!scene) return;
+    scene.classList.add('cinema');
+    const dark = document.createElement('div'); dark.className = 'scene-dark'; dark.style.animationDuration = '1.6s'; dark.style.animationDelay = '.1s'; scene.appendChild(dark);
+    const seat = scene.querySelector('.seat'); if (seat) { seat.style.setProperty('--d', '500ms'); seat.classList.add('enter'); }
+    later(() => { const sc = root.querySelector('#deskScene'); if (sc) sc.classList.remove('cinema'); }, 2600);
+  }
+
   /** توقف تایمرهای صفحه (هنگام ترک میز) */
-  function stop() { clearIntervalAll(); }
+  function stop() { clearIntervalAll(); clearCinemaTimers(); cinemaActive = false; document.querySelectorAll('.cinema').forEach((el) => el.remove()); }
 
   return { render, stop, startSession, endSession, pauseSession, resumeSession, loadSession, get session() { return session; }, elapsedMs, filter };
 })();

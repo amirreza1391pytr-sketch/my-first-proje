@@ -197,7 +197,7 @@ const Planner = (() => {
           <div class="chips">${SLOTS.map((s) => `<label class="chip chk ${wiz.slots.includes(s.id) ? 'on' : ''}"><input class="slot-chk" type="checkbox" value="${s.id}" ${wiz.slots.includes(s.id) ? 'checked' : ''}>${s.label} <small>(${s.range})</small></label>`).join('')}</div>
         </div>
         <div class="grid-2" style="align-items:end">
-          <label class="field"><span>طول هر جلسهٔ مطالعه</span><select class="input" id="sessionLen">${[25, 45, 60, 90].map((v) => `<option value="${v}" ${wiz.sessionLen === v ? 'selected' : ''}>${U.fa(v)} دقیقه</option>`).join('')}</select></label>
+          <label class="field"><span>طول هر جلسهٔ مطالعه</span><select class="input" id="sessionLen">${[25, 45, 60, 90, 105, 120, 150, 180].map((v) => `<option value="${v}" ${wiz.sessionLen === v ? 'selected' : ''}>${v >= 60 ? `${U.fa(Math.floor(v / 60))} ساعت${v % 60 ? ` و ${U.fa(v % 60)} دقیقه` : ''}` : `${U.fa(v)} دقیقه`}</option>`).join('')}</select></label>
           <label class="field"><span>استراحت بین جلسه‌ها</span><select class="input" id="breakLen">${[5, 10, 15].map((v) => `<option value="${v}" ${wiz.breakLen === v ? 'selected' : ''}>${U.fa(v)} دقیقه</option>`).join('')}</select></label>
         </div>
       </div>`;
