@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#070b14">
+  <meta name="description" content="Study Nest — لانهٔ مطالعهٔ هوشمند: برنامه‌ریز هفتگی با هوش مصنوعی، میز مطالعهٔ فردی و گروهی، نفرات برتر و دستیار هوشمند.">
+  <title>Study Nest — لانهٔ مطالعهٔ هوشمند</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238b5cf6'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='42' font-size='30' text-anchor='middle'%3E%F0%9F%AA%BA%3C/text%3E%3C/svg%3E">
+  <!-- فونت وزیرمتن به‌صورت محلی (سریع و بدون وابستگی به سرویس‌های خارجی) -->
+  <link rel="preload" href="assets/fonts/Vazirmatn-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/Vazirmatn-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <!-- پس‌زمینهٔ شیشه‌ای: شفق‌های نرم -->
+  <div class="bg-aurora" aria-hidden="true">
+    <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+    <span class="grid-overlay"></span><span class="vignette"></span>
+  </div>
+
+  <!-- ================= ورود / ثبت‌نام ================= -->
+  <section id="authScreen" class="auth-screen hidden">
+    <div class="auth-wrap">
+      <div class="brand">
+        <div class="brand-logo"><span>🪺</span></div>
+        <h1>Study Nest</h1>
+        <p>لانهٔ مطالعهٔ هوشمند</p>
+      </div>
+      <div class="glass auth-card">
+        <div class="tabs" id="authTabs"><button class="on" data-t="login">ورود</button><button data-t="register">ثبت‌نام</button></div>
+        <form id="authForm" autocomplete="on">
+          <label class="field"><span>نام کاربری</span><input id="authUser" class="input" placeholder="username" dir="ltr" autocomplete="username" required minlength="3"></label>
+          <div class="reg-only hidden">
+            <label class="field"><span>نام نمایشی</span><input id="authName" class="input" placeholder="مثلاً: سارا محمدی" maxlength="30"></label>
+            <label class="field"><span>پایهٔ تحصیلی</span><select id="authGrade" class="input"></select></label>
+          </div>
+          <label class="field"><span>رمز عبور</span><input id="authPass" class="input" type="password" dir="ltr" autocomplete="current-password" required minlength="4"></label>
+          <p class="form-error hidden" id="authError"></p>
+          <button class="btn primary wide big" type="submit" id="authSubmit">ورود ←</button>
+        </form>
+        <p class="hint">داده‌ها فقط در مرورگر خودت ذخیره می‌شوند. برای ساخت گروه واقعی، همین آدرس را در تب دیگری هم باز کن و با حساب دوم وارد شو.</p>
+      </div>
+      <div class="auth-features">
+        <span class="glass-pill">✨ برنامه‌ریز هفتگی هوشمند</span>
+        <span class="glass-pill">🪑 میز مطالعهٔ فردی و گروهی</span>
+        <span class="glass-pill">🏆 نفرات برتر هر شب</span>
+        <span class="glass-pill">🤖 دستیار هوشمند درس و سایت</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= جملهٔ انگیزشی پس از ورود ================= -->
+  <section id="quoteScreen" class="quote-screen hidden">
+    <div class="glass quote-card">
+      <span class="eyebrow">✨ جملهٔ انگیزشی امروز</span>
+      <blockquote id="quoteText"></blockquote>
+      <button class="btn primary big" id="quoteGo">بزن بریم ←</button>
+      <small>چند ثانیه دیگر خودکار وارد می‌شوی</small>
+    </div>
+  </section>
+
+  <!-- ================= برنامه ================= -->
+  <div id="app" class="app hidden">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <aside class="sidebar glass">
+      <a class="brand small" href="#/profile"><div class="brand-logo"><span>🪺</span></div><div><b>Study Nest</b><small>لانهٔ مطالعهٔ هوشمند</small></div></a>
+      <nav id="nav" class="nav" aria-label="ناوبری اصلی"></nav>
+      <div class="side-user glass-inset" id="sideUser"></div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar glass">
+        <button class="icon-btn menu-btn" id="menuBtn" aria-label="منو">☰</button>
+        <div class="topbar-title" id="pageTitle">اطلاعات دانش‌آموز</div>
+        <div class="topbar-tools">
+          <div id="liveSession" class="live-session hidden"></div>
+          <div class="clock-card glass-inset" title="ساعت دقیق سیستم">
+            <div class="digital mono" data-clock="time">--:--:--</div>
+            <div class="clock-date"><span data-clock="weekday"></span><span data-clock="date"></span></div>
+          </div>
+          <a class="user-pill glass-inset" href="#/profile" id="userPill"></a>
+        </div>
+      </header>
+      <main id="view" class="view"></main>
+    </div>
+    <nav id="bottomNav" class="bottom-nav glass" aria-label="ناوبری موبایل"></nav>
+  </div>
+
+  <script src="assets/js/quotes.js"></script>
+  <script src="assets/js/utils.js"></script>
+  <script src="assets/js/avatar.js"></script>
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/clock.js"></script>
+  <script src="assets/js/planner.js"></script>
+  <script src="assets/js/desk.js"></script>
+  <script src="assets/js/leaderboard.js"></script>
+  <script src="assets/js/assistant.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

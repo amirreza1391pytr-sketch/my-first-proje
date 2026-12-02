@@ -1,0 +1,5 @@
+.DS_Store
+node_modules/
+*.log
+studynest.db
+studynest.db.key
