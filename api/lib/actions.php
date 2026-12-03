@@ -18,12 +18,21 @@ const SN_ACTIONS = ['ping', 'register', 'login', 'claim', 'logout', 'bootstrap',
 function sn_fail(string $msg, int $status = 200): array { return ['ok' => false, 'error' => $msg, '_status' => $status]; }
 function sn_ok(array $data = []): array { return ['ok' => true] + $data; }
 
+/** نرمال‌سازی نام اکشن: فقط حروف کوچک/خط تیره/زیرخط و «/» (اکشن‌های دو سطحی مثل group/create) + بدون اسلش ابتدا/انتها */
+function sn_action_normalize(string $a): string {
+    $a = trim((string)preg_replace('/[^a-z\/_-]/', '', strtolower($a)), '/');
+    // بعضی سرورها (LiteSpeed روی هاست اشتراکی، وقتی .htaccess داخل api/ است و RewriteBase ندارد) پیشوند پوشه را هم می‌فرستند: «api/ping»
+    if (strpos($a, 'api/') === 0) $a = substr($a, 4);
+    return trim($a, '/');
+}
+
 // ================================================================================== ورودی
 function sn_dispatch(?PDO $db, string $action, array $in, ?array $user, array $ctx): array
 {
     $method = strtoupper((string)($ctx['method'] ?? 'POST'));
+    $action = sn_action_normalize($action);
     if ($action === '') return sn_fail('action-missing', 400);
-    if (!in_array($action, SN_ACTIONS, true)) return sn_fail('unknown-action', 404);
+    if (!in_array($action, SN_ACTIONS, true)) return sn_fail('unknown-action', 404) + ['got' => $action];
     if (!in_array($action, SN_PUBLIC_ACTIONS, true) && !$user) return sn_fail('unauthorized', 401);
     // هر اکشنی که داده تغییر می‌دهد باید POST باشد (GET فقط برای خواندن‌های سبک)
     if (!in_array($action, SN_READONLY_ACTIONS, true) && $method !== 'POST') return sn_fail('method-not-allowed', 405);
