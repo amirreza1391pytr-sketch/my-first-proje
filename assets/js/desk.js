@@ -216,7 +216,7 @@ const Desk = (() => {
       const leave = card.querySelector('.act-leave');
       if (leave) leave.onclick = () => U.modal({ title: 'ترک گروه', body: `<p>مطمئنی می‌خوای «${U.esc(g.name)}» رو ترک کنی؟</p>`, actions: [{ label: 'انصراف' }, { label: 'ترک گروه', kind: 'danger', onClick: (close) => { Store.leaveGroup(g.id, me.id); close(); U.toast('از گروه خارج شدی.'); App.refresh(); } }] });
       const del = card.querySelector('.act-delete');
-      if (del) del.onclick = () => U.modal({ title: 'حذف گروه', body: `<p>گروه «${U.esc(g.name)}» برای همهٔ اعضا حذف می‌شود. مطمئنی؟</p>`, actions: [{ label: 'انصراف' }, { label: 'حذف کن', kind: 'danger', onClick: (close) => { const raw = Store.raw; delete raw.groups[g.id]; Store.save(); clearGroupBreaks(g.id); close(); U.toast('گروه حذف شد.'); App.refresh(); } }] });
+      if (del) del.onclick = () => U.modal({ title: 'حذف گروه', body: `<p>گروه «${U.esc(g.name)}» برای همهٔ اعضا حذف می‌شود. مطمئنی؟</p>`, actions: [{ label: 'انصراف' }, { label: 'حذف کن', kind: 'danger', onClick: (close) => { const raw = Store.raw; delete raw.groups[g.id]; Store.save(); clearGroupBreaks(g.id); if (typeof Remote !== 'undefined' && Remote.enabled) Remote.op('group/delete', { id: g.id }); close(); U.toast('گروه حذف شد.'); App.refresh(); } }] });
     });
   }
 
@@ -347,7 +347,7 @@ const Desk = (() => {
     // همگام‌سازی وضعیت جلسه با تصمیم مدیر، «قبل» از رندر تا دکمه‌ها درست نمایش داده شوند
     if (myBreak && session && !session.pausedAt) { pauseSession(); Store.setPresence(me.id, { onBreak: true }); }
     if (myBreak && session && session.pausedAt && Date.now() - (myBreak.approvedAt || 0) > myBreak.minutes * 60000) {
-      myBreak.ended = true; Store.save(); resumeSession(); myBreak = null; U.toast('☕ استراحتت تمام شد؛ ادامه بده 💪');
+      myBreak.ended = true; Store.save(); if (typeof Remote !== 'undefined' && Remote.enabled) Remote.op('break/end', { id: myBreak.id, groupId: g.id }); resumeSession(); myBreak = null; U.toast('☕ استراحتت تمام شد؛ ادامه بده 💪');
     }
 
     root.innerHTML = `
@@ -465,7 +465,7 @@ const Desk = (() => {
     if (stop) stop.onclick = () => U.modal({ title: 'پایان جلسه؟', body: `<p>این جلسه <b>${U.fmtDur(elapsedMs() / 1000)}</b> طول کشیده. ثبت و پایان می‌دهم؟</p>`, actions: [{ label: 'ادامهٔ مطالعه' }, { label: 'پایان و ثبت', kind: 'danger', onClick: (close) => { close(); endSession(); App.refresh(); } }] });
     const resume = root.querySelector('#btnResume');
     if (resume) resume.onclick = () => {
-      if (g && myBreak) { myBreak.ended = true; Store.save(); }
+      if (g && myBreak) { myBreak.ended = true; Store.save(); if (typeof Remote !== 'undefined' && Remote.enabled) Remote.op('break/end', { id: myBreak.id, groupId: g.id }); }
       resumeSession(); App.refresh();
     };
     const brk = root.querySelector('#btnBreak');
@@ -474,8 +474,10 @@ const Desk = (() => {
       if (g) {
         if (g.managerId === me.id) { approveBreak(g, { id: U.uid('b'), userId: me.id, minutes: len, status: 'pending', at: Date.now() }, true); pauseSession(); Store.setPresence(me.id, { onBreak: true }); U.toast(`استراحت ${U.fa(len)} دقیقه‌ای شروع شد ☕`); App.refresh(); return; }
         g.breaks = g.breaks || [];
-        g.breaks.push({ id: U.uid('b'), userId: me.id, minutes: len, status: 'pending', at: Date.now() });
+        const br = { id: U.uid('b'), userId: me.id, minutes: len, status: 'pending', at: Date.now() };
+        g.breaks.push(br);
         Store.save();
+        if (typeof Remote !== 'undefined' && Remote.enabled) Remote.op('break/request', { id: br.id, groupId: g.id, minutes: len });
         Store.chat(g.id, { system: true, text: `${me.name} درخواست استراحت ${U.fa(len)} دقیقه‌ای داد.` });
         U.toast('درخواست استراحت برای مدیر ارسال شد ⏳', 'info');
         App.refresh();
@@ -551,6 +553,7 @@ const Desk = (() => {
   function approveBreak(g, br, ok) {
     br.status = ok ? 'approved' : 'rejected'; br.approvedAt = Date.now();
     Store.save();
+    if (typeof Remote !== 'undefined' && Remote.enabled) Remote.op('break/decide', { id: br.id, groupId: g.id, accept: !!ok, minutes: br.minutes });
     Store.chat(g.id, { system: true, text: ok ? `☕ استراحت ${U.fa(br.minutes)} دقیقه‌ای ${Store.userName(br.userId)} تأیید شد.` : `درخواست استراحت ${Store.userName(br.userId)} رد شد.` });
     U.toast(ok ? 'استراحت تأیید شد ☕' : 'درخواست رد شد.', ok ? 'success' : 'info');
   }

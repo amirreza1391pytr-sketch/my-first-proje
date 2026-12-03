@@ -3,3 +3,6 @@ node_modules/
 *.log
 studynest.db
 studynest.db.key
+# اطلاعات اتصال دیتابیس — هرگز commit نمی‌شود
+api/config.php
+assets/js/config.js
