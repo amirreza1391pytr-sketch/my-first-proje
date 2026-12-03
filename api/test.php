@@ -22,7 +22,15 @@ $check('https', !empty($_SERVER['HTTPS']), empty($_SERVER['HTTPS']) ? 'بدون 
 try {
     $db = sn_db();
     $check('connect', true, 'اتصال برقرار شد؛ سرور: ' . sn_val($db, 'SELECT VERSION()'));
-} catch (Throwable $e) { $check('connect', false, $e->getMessage()); $db = null; }
+} catch (Throwable $e) {
+    $msg = $e->getMessage();
+    $hint = '';
+    if (strpos($msg, '1044') !== false) $hint = ' ← نام دیتابیس (DB_NAME) اشتباه است، یا کاربر MySQL به این دیتابیس اختصاص داده نشده (پنل هاست → MySQL Databases → Add User To Database). هاست/کاربر/رمز درست‌اند.';
+    elseif (strpos($msg, '1045') !== false) $hint = ' → نام کاربری یا رمز MySQL (DB_USER/DB_PASS) اشتباه است. DB_HOST درست است.';
+    elseif (strpos($msg, '2002') !== false || stripos($msg, 'getaddrinfo') !== false || stripos($msg, 'No such file') !== false) $hint = ' → DB_HOST اشتباه است (نام هاست MySQL را از پنل کپی کن؛ «localhost» نیست) یا پورت.';
+    elseif (strpos($msg, 'could not find driver') !== false) $hint = ' → افزونهٔ pdo_mysql در این نسخهٔ PHP فعال نیست؛ نسخهٔ PHP را در پنل عوض کن.';
+    $check('connect', false, $msg . $hint); $db = null;
+}
 
 if ($db) {
     $prefix = (string)sn_config('DB_PREFIX', 'sn_');
