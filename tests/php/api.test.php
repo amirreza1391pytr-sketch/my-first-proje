@@ -30,6 +30,10 @@ $r = call($db, 'ping', [], null, 'GET');          t('ping عمومی است', $r
 $r = call($db, 'bootstrap', [], null, 'GET');     t('bootstrap بدون ورود → 401', !$r['ok'] && $r['_status'] === 401);
 $r = call($db, 'nope', [], null);                 t('اکشن ناشناخته → 404', !$r['ok'] && $r['_status'] === 404);
 $r = call($db, 'ping', [], null, 'POST');         t('ping با POST هم OK', $r['ok']);
+$r = call($db, 'api/ping', [], null, 'GET');      t('اکشن با پیشوند پوشه (api/ping — رفتار LiteSpeed) → ping', $r['ok'] && $r['api'] === 'studynest', fail_detail($r));
+$r = call($db, '/Ping/', [], null, 'GET');         t('اکشن با حروف بزرگ/اسلش اضافه نرمال می‌شود', $r['ok'] && $r['api'] === 'studynest', fail_detail($r));
+$r = call($db, 'api/nope', [], null, 'GET');       t('پیشوند api/ روی اکشن ناشناخته → 404 و نام اکشن در got', !$r['ok'] && $r['_status'] === 404 && ($r['got'] ?? '') === 'nope');
+t('sn_action_normalize: فقط حروف مجاز، پیشوند api/ و اسلش‌ها حذف می‌شوند', sn_action_normalize('/API/Group/Create/') === 'group/create' && sn_action_normalize('a b!') === 'ab' && sn_action_normalize('api/api/x') === 'api/x');
 
 // ---------------------------------------------------------------- 1) ثبت‌نام / ورود
 $r = call($db, 'register', ['username' => 'Sara.M', 'name' => 'سارا', 'pass' => 'pass1234', 'grade' => 'دوازدهم', 'id' => 'u_sara001', 'avatar' => ['skin' => 1], 'clockStyle' => 'analog']);

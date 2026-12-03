@@ -38,8 +38,8 @@ if ($method === 'POST') {
     }
 }
 foreach ($_GET as $k => $v) if (is_string($v) && !array_key_exists($k, $in)) $in[$k] = $v;
-$action = is_string($in['a'] ?? null) ? preg_replace('/[^a-z\/_-]/', '', $in['a']) : '';
-$action = is_string($action) ? $action : '';
+// نرمال‌سازی (در lib/actions.php): کاراکترهای غیرمجاز حذف می‌شوند و اگر سرور پیشوند پوشه را فرستاده باشد («api/ping» به‌جای «ping» — LiteSpeed) گرفته می‌شود
+$action = sn_action_normalize(is_string($in['a'] ?? null) ? (string)$in['a'] : '');
 $isHtml = strpos((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'text/html') !== false;
 if ($action === '' && $method === 'GET' && $isHtml) {
     // آدرس تمیز: اگر مرورگر مستقیم /api/index.php را باز کرده → /api/ (صفحهٔ وضعیت همان‌جا نمایش داده می‌شود)

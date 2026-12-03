@@ -28,6 +28,8 @@
 #   /api/<action>  (مثل /api/ping ، /api/task/add) → api/index.php?a=<action>   (GET و POST)
 #   /api/                                → api/index.php → صفحهٔ وضعیت (فقط در مرورگر)
 # اگر این قواعد کار نکنند (mod_rewrite نباشد)، خودِ سایت به api/index.php?a=<action> برمی‌گردد؛ چیزی نمی‌شکند.
+# نکتهٔ LiteSpeed (هاست اشتراکی مثل InfinityFree): ممکن است الگو با مسیرِ «با پیشوند» (api/ping) مقایسه شود، نه «ping»؛
+# برای همین پیشوند api/ در الگوها اختیاری است و index.php هم پیشوند را می‌گیرد (sn_action_normalize).
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteCond %{HTTP:Authorization} .
@@ -35,12 +37,12 @@
 
   # فقط درخواستِ اصلیِ کاربر (THE_REQUEST) → /api/install/ یا /api/test/؛ بازنویسی داخلی حلقه نمی‌شود
   RewriteCond %{THE_REQUEST} \s/+(?:.*/)?(?:install|test)(?:\.php)?[?\s]
-  RewriteRule ^(install|test)(\.php)?$ /api/$1/ [R=301,L]
+  RewriteRule ^(?:api/)?(install|test)(\.php)?$ /api/$1/ [R=301,L]
 
   RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteRule ^(install|test)/$ $1.php [L]
+  RewriteRule ^(?:api/)?(install|test)/$ $1.php [L]
 
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^([a-z]+(?:/[a-z]+)?)/?$ index.php?a=$1 [L]
+  RewriteRule ^(?:api/)?([a-z]+(?:/[a-z]+)?)/?$ index.php?a=$1 [L]
 </IfModule>
