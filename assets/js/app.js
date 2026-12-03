@@ -1,5 +1,6 @@
 /* ==========================================================================
-   Study Nest — هستهٔ برنامه: ورود/ثبت‌نام، جملهٔ انگیزشی، مسیریابی، ناوبری،
+   Study Nest — هستهٔ برنامه: ورود/ثبت‌نام، جملهٔ انگیزشی، مسیریابیِ مسیرمحور
+   (History API؛ آدرس‌های واقعی مثل /desk/group/<id> و /chat/<id>)، ناوبری،
    هدر با ساعت دقیق و نشانگر جلسهٔ زنده، و صفحهٔ «اطلاعات دانش‌آموز»
    ========================================================================== */
 'use strict';
@@ -10,6 +11,7 @@ const App = (() => {
     '/profile': { title: 'اطلاعات دانش‌آموز', icon: 'user', render: renderProfile },
     '/planner': { title: 'برنامه‌ریز هفتگی هوشمند', icon: 'sparkles', render: (r) => Planner.render(r) },
     '/desk': { title: 'میز مطالعه', icon: 'desk', render: (r) => Desk.render(r) },
+    '/chat': { title: 'گفتگو', icon: 'chat', render: (r) => Chat.render(r) },
     '/leaderboard': { title: 'نفرات برتر', icon: 'trophy', render: (r) => Leaderboard.render(r) },
     '/assistant': { title: 'دستیار هوشمند', icon: 'bot', render: (r) => Assistant.render(r) },
   };
@@ -17,6 +19,7 @@ const App = (() => {
     user: '<path d="M20 21a8 8 0 1 0-16 0"/><circle cx="12" cy="8" r="4"/>',
     sparkles: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8L19 17z"/>',
     desk: '<path d="M4 10h16"/><path d="M6 10v10M18 10v10"/><path d="M3 10l2-5h14l2 5"/><path d="M8 14h8"/>',
+    chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
     trophy: '<path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0V4z"/><path d="M17 5h3a2 2 0 0 1-2 4h-1M7 5H4a2 2 0 0 0 2 4h1"/>',
     bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M8 14h.01M16 14h.01M9 17h6"/>',
   };
@@ -34,8 +37,10 @@ const App = (() => {
     wireAuth();
     Store.onChange((src) => {
       if (src === 'external') {
-        // در صحنهٔ میز، desk.js خودش به external گوش می‌دهد و رندر می‌کند (رندر دوباره = دو برابر کار + از دست رفتن پیش‌نویس چت)
+        updateNavBadge();
+        // در صحنهٔ میز، desk.js خودش به external گوش می‌دهد و رندر می‌کند (رندر دوباره = دو برابر کار)؛ در «گفتگو» هم chat.js خودش فهرست/رشته را به‌روز می‌کند
         if (current === '/desk' && Desk.externalHandled) return;
+        if (current === '/chat' && typeof Chat !== 'undefined' && Chat.externalHandled) return;
         if (current === '/desk' || current === '/leaderboard') refresh();
         else refreshHeader();
       } else if (src === 'presence') {   // نشستن/بلند شدن/استراحت اعضا → فقط صندلی‌ها سبک به‌روز شوند
@@ -50,7 +55,7 @@ const App = (() => {
       const h = document.querySelector('.auth-card .hint'); if (h) h.textContent = 'داده‌ها روی سرور (MySQL) ذخیره می‌شود و با حساب خودت از هر دستگاهی در دسترس است. برای گروه واقعی، دوستان‌تان را با کد گروه دعوت کن.';
     }
     // اگر لایهٔ سرور (api/ + MySQL) فعال باشد: با توکنِ ذخیره‌شده وارد می‌شویم یا حساب محلی را منتقل می‌کنیم
-    const finish = () => { if (Store.me()) afterLogin(false); else showAuth(); window.addEventListener('hashchange', route); route(); };
+    const finish = () => { if (Store.me()) afterLogin(false); else showAuth(); window.addEventListener('popstate', route); window.addEventListener('hashchange', route); route(); };
     if (typeof Remote !== 'undefined' && Remote.enabled) Remote.afterLoad().then(finish, finish); else finish();
   }
 
@@ -77,7 +82,7 @@ const App = (() => {
     const s = Desk.session;
     if (s && s.userId === me.id) {
       live.classList.remove('hidden');
-      live.innerHTML = `<a class="live-pill ${s.pausedAt ? 'paused' : ''}" href="${s.groupId ? `#/desk/group/${s.groupId}` : '#/desk/solo'}" title="بازگشت به میز"><span class="dot-live"></span><span class="mono" id="liveTime"></span></a><button class="icon-btn" id="liveStop" title="پایان جلسه">⏹</button>`;
+      live.innerHTML = `<a class="live-pill ${s.pausedAt ? 'paused' : ''}" href="${s.groupId ? `/desk/group/${s.groupId}` : '/desk/solo'}" title="بازگشت به میز"><span class="dot-live"></span><span class="mono" id="liveTime"></span></a><button class="icon-btn" id="liveStop" title="پایان جلسه">⏹</button>`;
       Clock.bind($('#liveTime'), 'timer-digital', Date.now() - Desk.elapsedMs());
       $('#liveStop').onclick = () => U.modal({ title: 'پایان جلسه؟', body: `<p>این جلسه <b>${U.fmtDur(Desk.elapsedMs() / 1000)}</b> طول کشیده. ثبت و پایان می‌دهم؟</p>`, actions: [{ label: 'ادامه' }, { label: 'پایان و ثبت', kind: 'danger', onClick: (close) => { close(); Desk.endSession(); refreshHeader(); refresh(); } }] });
     } else { live.classList.add('hidden'); live.innerHTML = ''; }
@@ -134,8 +139,6 @@ const App = (() => {
     $('#quoteScreen').classList.add('hidden');
     $('#authScreen').classList.add('hidden');
     $('#app').classList.remove('hidden');
-    const me = Store.me();
-    if (!location.hash || location.hash === '#/') location.hash = '#/profile';
     refreshHeader();
     route();
   }
@@ -147,24 +150,46 @@ const App = (() => {
         close();
         const s = Desk.session; if (s) Desk.endSession();
         Store.logout();
-        location.hash = '';
+        setURL('/', true);
         showAuth();
       } }],
     });
   }
 
-  // ---------------------------------------------------------------- مسیریابی
+  // ---------------------------------------------------------------- مسیریابی (History API؛ مسیرهای واقعی مثل /desk/group/<id>)
+  const SPA_PATH = /^\/(?:profile|planner|desk|chat|leaderboard|assistant)(?:\/[A-Za-z0-9_-]+)*\/?$/;   // فقط مسیرهای برنامه؛ api/ و assets/ و فایل‌های واقعی نه
+  /** مسیر فعلی از آدرس مرورگر؛ شکل قدیمی (#/… یا index.html#/…) هم قبول می‌شود */
+  function readPath() {
+    const h = location.hash || '';
+    if (h.startsWith('#/')) return { path: h.slice(1).split('?')[0], legacy: true };
+    let p = location.pathname || '/';
+    if (p === '/index.html') p = '/';
+    if (p.length > 1 && p.endsWith('/')) p = p.slice(0, -1);
+    return { path: p || '/', legacy: false };
+  }
+  /** مسیر نرمال‌شدهٔ فعلی (همیشه با / شروع می‌شود؛ ریشه = /profile) */
+  function path() { const p = readPath().path; return (p === '/' || p === '/index.html') ? '/profile' : p; }
+  function setURL(p, replace) { try { history[replace ? 'replaceState' : 'pushState'](null, '', p); return true; } catch (e) { return false; } }   // file:// یا هاست بدون اجازه → فقط URL عوض نمی‌شود
+  /** رفتن به یک مسیر داخلی بدون بارگذاری کامل صفحه */
+  function go(to, opts = {}) {
+    const p = String(to || '/').startsWith('/') ? String(to) : '/' + to;
+    setURL(p, !!(opts.replace || p === path()));
+    route();
+  }
   function route() {
     const me = Store.me();
     if (!me) { showAuth(); return; }
-    if ($('#app').classList.contains('hidden') && $('#quoteScreen').classList.contains('hidden')) showApp();
-    const path = (location.hash.replace(/^#/, '') || '/profile').split('?')[0];
-    const base = '/' + (path.split('/')[1] || 'profile');
-    const r = ROUTES[base] || ROUTES['/profile'];
+    if ($('#app').classList.contains('hidden') && $('#quoteScreen').classList.contains('hidden')) { $('#app').classList.remove('hidden'); refreshHeader(); }   // نمایش برنامه بدون فراخوانی تودرتوی route
+    const { path: rawPath, legacy } = readPath();
+    let p = (legacy || rawPath === '/' || rawPath === '/index.html') ? path() : rawPath;   // #/desk/group/x → /desk/group/x ؛ / → /profile
+    let base = '/' + (p.split('/')[1] || 'profile');
+    if (!ROUTES[base]) { base = '/profile'; p = '/profile'; }
+    if (legacy || p !== rawPath) setURL(p, true);   // آدرس مرورگر تمیز می‌شود؛ صفحه دوباره بارگذاری نمی‌شود
+    const r = ROUTES[base];
     current = base;
     const view = $('#view');
     Clock.unbindWithin(view);
-    Desk.stop(); Leaderboard.stop();   // تایمرهای صفحهٔ قبلی
+    Desk.stop(); Leaderboard.stop(); Chat.stop();   // تایمرهای صفحهٔ قبلی
     document.title = `${r.title} · Study Nest`;
     $('#pageTitle').textContent = r.title;
     renderNav(base);
@@ -174,11 +199,20 @@ const App = (() => {
     window.scrollTo({ top: 0 });
   }
 
+  /** نشان «پیام نخوانده» کنار «گفتگو» در ناوبری */
+  function unreadBadge() {
+    const me = Store.me(); const n = (me && typeof Chat !== 'undefined') ? Chat.totalUnread(me.id) : 0;
+    return `<span class="nav-badge ${n ? '' : 'hidden'}" data-badge="chat" title="پیام نخوانده">${n ? U.fa(n) : ''}</span>`;
+  }
+  function updateNavBadge() {
+    const me = Store.me(); const n = (me && typeof Chat !== 'undefined') ? Chat.totalUnread(me.id) : 0;
+    document.querySelectorAll('[data-badge="chat"]').forEach((el) => { el.textContent = n ? U.fa(n) : ''; el.classList.toggle('hidden', !n); });
+  }
   function renderNav(active) {
     const nav = $('#nav');
-    nav.innerHTML = Object.entries(ROUTES).map(([path, r]) => `<a href="#${path}" class="nav-item ${path === active ? 'active' : ''}" data-path="${path}">${svgIcon(r.icon)}<span>${r.title}</span></a>`).join('');
+    nav.innerHTML = Object.entries(ROUTES).map(([path, r]) => `<a href="${path}" class="nav-item ${path === active ? 'active' : ''}" data-path="${path}"${path === active ? ' aria-current="page"' : ''}>${svgIcon(r.icon)}<span>${r.title}</span>${path === '/chat' ? unreadBadge() : ''}</a>`).join('');
     const bottom = $('#bottomNav');
-    if (bottom) bottom.innerHTML = Object.entries(ROUTES).map(([path, r]) => `<a href="#${path}" class="bnav-item ${path === active ? 'active' : ''}">${svgIcon(r.icon)}<span>${r.title.split(' ')[0]}</span></a>`).join('');
+    if (bottom) bottom.innerHTML = Object.entries(ROUTES).map(([path, r]) => `<a href="${path}" class="bnav-item ${path === active ? 'active' : ''}">${svgIcon(r.icon)}<span>${r.title.split(' ')[0]}</span>${path === '/chat' ? unreadBadge() : ''}</a>`).join('');
   }
 
   function closeSidebar() { $('.sidebar')?.classList.remove('open'); $('#sidebarBackdrop')?.classList.remove('show'); }
@@ -258,13 +292,21 @@ const App = (() => {
     if (cs) cs.onclick = () => U.modal({ title: 'حذف داده‌های نمونه', body: '<p>گروه‌ها و دانش‌آموزان نمونه (برچسب «نمونه») و آمارشان حذف می‌شوند. حساب و گروه‌های خودت می‌مانند.</p>', actions: [{ label: 'انصراف' }, { label: 'حذف کن', kind: 'danger', onClick: (close) => { close(); Store.clearSamples(); U.toast('داده‌های نمونه حذف شد.'); refresh(); } }] });
   }
 
-  // ---------------------------------------------------------------- سایدبار موبایل
+  // ---------------------------------------------------------------- سایدبار موبایل + لینک‌های داخلی
   document.addEventListener('click', (e) => {
     if (e.target.closest('#menuBtn')) { $('.sidebar').classList.add('open'); $('#sidebarBackdrop').classList.add('show'); }
     if (e.target.closest('#sidebarBackdrop')) closeSidebar();
+    // لینک‌های مسیرمحورِ برنامه (href="/desk/group/<id>" و …) بدون بارگذاری کامل صفحه: pushState + route
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
+    if (!a || a.target || a.hasAttribute('download')) return;
+    const href = (a.getAttribute('href') || '').split('?')[0];
+    if (!SPA_PATH.test(href)) return;
+    e.preventDefault();
+    go(href);
   });
 
-  return { init, route, refresh, refreshHeader, current: () => current };
+  return { init, route, refresh, refreshHeader, go, path, updateNavBadge, current: () => current };
 })();
 
 document.addEventListener('DOMContentLoaded', () => (typeof Remote !== 'undefined' ? Remote.ready() : Promise.resolve(false)).then(() => App.init()));

@@ -2,7 +2,7 @@
    Study Nest — میز مطالعه
    • ورودی: مطالعهٔ فردی / مطالعهٔ گروهی (ایجاد گروه با کد، پیوستن با تأیید مدیر)
    • صحنهٔ میز: هر نفر سر صندلی خودش، ساعت مطالعهٔ زنده بالای سرش (عقربه‌ای/دیجیتال)
-   • درخواست استراحت به مدیر، چت گروهی با فیلتر فحش، جدول کارهای امروز با تیک
+   • درخواست استراحت به مدیر، جدول کارهای امروز با تیک (چت گروهی در بخش جداگانهٔ «گفتگو» است: assets/js/chat.js)
    • شروع مطالعه فقط همین‌جاست؛ زمان همیشه از ساعت سیستم محاسبه می‌شود
    ========================================================================== */
 'use strict';
@@ -16,6 +16,8 @@ const Desk = (() => {
   let unsubChange = null;
   const cinemaDone = {};            // groupId → تا وقتی سر میزیم، سکانس تکرار نشود
   let cinemaActive = false, cinemaTimers = [], pendingRefresh = false;
+  /** مسیر فعلی میز بدون پیشوند /desk (مثل '' ، 'solo' ، 'group' ، 'group/<id>') */
+  const deskRest = () => (App.path ? App.path() : '/desk').replace(/^\/desk\/?/, '').split('?')[0];
 
   const clearIntervalAll = () => { timers.forEach(clearInterval); timers = []; };
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
@@ -89,21 +91,16 @@ const Desk = (() => {
   // ---------------------------------------------------------------- رندر اصلی
   function render(container) {
     root = container;
-    // متنِ تایپ‌شده ولی نفرستاده‌شده در چت، با رندر مجدد (پیام جدیدِ دیگران / حضور) نباید از بین برود
-    const prevInput = root && root.querySelector ? root.querySelector('#chatText') : null;
-    const draft = prevInput ? prevInput.value : ''; const hadFocus = !!(prevInput && document.activeElement === prevInput);
     clearIntervalAll();
     Clock.unbindWithin(root);
     loadSession();
     const me = Store.me(); if (!me) return;
-    const hash = location.hash.replace(/^#\/desk\/?/, '');
-    const parts = hash.split('/').filter(Boolean);
+    const parts = deskRest().split('/').filter(Boolean);
     for (const k of Object.keys(cinemaDone)) delete cinemaDone[k];   // با ترک میز، ورود بعدی دوباره سینمایی است
     if (!parts.length) renderLanding(root, me);
     else if (parts[0] === 'solo') renderDesk(root, me, null);
     else if (parts[0] === 'group' && parts[1]) renderDesk(root, me, parts[1]);
     else renderGroupHub(root, me);
-    if (draft) { const inp = root.querySelector('#chatText'); if (inp) { inp.value = draft; if (hadFocus) inp.focus(); } }
   }
 
   /** به‌روزرسانی سبکِ صندلی‌ها (حضور/استراحت اعضا) بدون رندر کامل صفحه — برای رویداد presence؛ true اگر انجام شد */
@@ -111,7 +108,7 @@ const Desk = (() => {
     if (!root || !root.isConnected || cinemaActive) return false;
     const seats = root.querySelector('.seats'); if (!seats) return false;
     const me = Store.me(); if (!me) return false;
-    const parts = location.hash.replace(/^#\/desk\/?/, '').split('/').filter(Boolean);
+    const parts = deskRest().split('/').filter(Boolean);
     const g = parts[0] === 'group' && parts[1] ? Store.group(parts[1]) : null;
     const members = (g ? g.memberIds : [me.id]).map((id) => memberState(id, me)).filter(Boolean);
     seats.style.setProperty('--n', members.length);
@@ -131,22 +128,22 @@ const Desk = (() => {
           <p class="lead">تنهایی می‌خوانی یا با بقیه؟ شروع مطالعه فقط همین‌جا ممکنه؛ ساعتت از لحظه‌ای که می‌نشینی دقیق شمرده می‌شه.</p></div>
         </header>
         <div class="choice-grid">
-          <a class="choice glass" href="#/desk/solo">
+          <a class="choice glass" href="/desk/solo">
             <div class="choice-icon solo">🧘</div>
             <h2>۱- مطالعهٔ فردی</h2>
             <p>مستقیم برو سر میز خودت؛ تایمر دقیق، ساعت عقربه‌ای یا دیجیتال، و کارهای امروزت کنار دستت.</p>
             <span class="btn primary wide">ورود به میز فردی ←</span>
           </a>
-          <a class="choice glass" href="#/desk/group">
+          <a class="choice glass" href="/desk/group">
             <div class="choice-icon group">👥</div>
             <h2>۲- مطالعهٔ گروهی</h2>
-            <p>گروه بساز با کد اختصاصی، یا با کد یا اسم گروه به یک میز بپیوند (با تأیید مدیر) و با هم بخونید.</p>
+            <p>گروه بساز با کد اختصاصی، یا با کد یا اسم گروه به یک میز بپیوند (با تأیید مدیر) و با هم بخونید. گفتگوی گروه‌ها در بخش «گفتگو» است.</p>
             <span class="btn soft wide">ایجاد / پیوستن به گروه ←</span>
-            ${myGroups.length ? `<div class="mini-groups">${myGroups.slice(0, 3).map((g) => `<a class="mini-group" href="#/desk/group/${g.id}">👥 ${U.esc(g.name)} <small>${U.fa(g.memberIds.length)} نفر</small></a>`).join('')}</div>` : ''}
+            ${myGroups.length ? `<div class="mini-groups">${myGroups.slice(0, 3).map((g) => `<a class="mini-group" href="/desk/group/${g.id}">👥 ${U.esc(g.name)} <small>${U.fa(g.memberIds.length)} نفر</small></a>`).join('')}</div>` : ''}
             ${pending.length ? `<p class="hint">⏳ ${U.fa(pending.length)} درخواست پیوستن در انتظار تأیید مدیر است.</p>` : ''}
           </a>
         </div>
-        ${session ? `<div class="glass-inset active-session">📚 یک جلسهٔ مطالعه فعال داری (${U.fmtHMS(elapsedMs() / 1000)}). <a href="${session.groupId ? `#/desk/group/${session.groupId}` : '#/desk/solo'}">بازگشت به میز</a></div>` : ''}
+        ${session ? `<div class="glass-inset active-session">📚 یک جلسهٔ مطالعه فعال داری (${U.fmtHMS(elapsedMs() / 1000)}). <a href="${session.groupId ? `/desk/group/${session.groupId}` : '/desk/solo'}">بازگشت به میز</a></div>` : ''}
       </section>`;
   }
 
@@ -159,7 +156,7 @@ const Desk = (() => {
         <header class="page-head row-between">
           <div><span class="eyebrow">👥 مطالعهٔ گروهی</span><h1>گروه‌های مطالعه</h1>
           <p class="lead">یه گروه بساز و کدش رو به بچه‌ها بده، یا با کد / اسم گروه درخواست بده؛ مدیر گروه تأیید کنه و با هم برید سر میز.</p></div>
-          <a class="btn ghost" href="#/desk">→ بازگشت</a>
+          <a class="btn ghost" href="/desk">→ بازگشت</a>
         </header>
         <div class="choice-grid two">
           <div class="choice glass small">
@@ -213,7 +210,7 @@ const Desk = (() => {
             </div>
           </div>
           <div class="gc-actions">
-            ${isMember ? `<a class="btn primary" href="#/desk/group/${g.id}">ورود به میز ←</a>` : isPending ? `<a class="badge pending" href="#/desk/group/${g.id}">⏳ در انتظار تأیید مدیر</a>` : `<button class="btn soft act-join">درخواست پیوستن</button>`}
+            ${isMember ? `<a class="btn primary" href="/desk/group/${g.id}">ورود به میز ←</a><a class="btn ghost" href="/chat/${g.id}">💬 گفتگو</a>` : isPending ? `<a class="badge pending" href="/desk/group/${g.id}">⏳ در انتظار تأیید مدیر</a>` : `<button class="btn soft act-join">درخواست پیوستن</button>`}
             ${isManager && g.pending.length ? `<button class="btn warn act-approve">✋ ${U.fa(g.pending.length)} درخواست</button>` : ''}
             ${isMember && !isManager ? '<button class="btn ghost act-leave">ترک گروه</button>' : ''}
             ${isManager ? '<button class="btn ghost danger act-delete">حذف گروه</button>' : ''}
@@ -273,7 +270,7 @@ const Desk = (() => {
       body: `<p>کد گروه رو به بچه‌ها بده؛ تو قسمت جست‌وجو واردش می‌کنن و درخواست می‌دن. با تأیید تو (مدیر) به میز می‌پیوندن.</p>
         <div class="code-box"><span class="mono">${U.esc(g.code)}</span><button class="btn soft" id="copyCode">📋 کپی</button></div>
         <p class="hint">اسامی گروه‌ها هم برای همه قابل‌مشاهده است، ولی عضویت فقط با تأیید مدیر ممکن است.</p>`,
-      actions: [{ label: 'کپی کد', kind: 'ghost', onClick: (close, el) => { U.copyText(g.code); U.toast('کد کپی شد ✅'); } }, { label: 'ورود به میز ←', kind: 'primary', onClick: () => { location.hash = `#/desk/group/${g.id}`; } }],
+      actions: [{ label: 'کپی کد', kind: 'ghost', onClick: (close, el) => { U.copyText(g.code); U.toast('کد کپی شد ✅'); } }, { label: 'ورود به میز ←', kind: 'primary', onClick: () => { App.go(`/desk/group/${g.id}`); } }],
     });
   }
 
@@ -292,7 +289,7 @@ const Desk = (() => {
       res.innerHTML = list.length ? list.map((g) => {
         const isMember = g.memberIds.includes(me.id), isPending = g.pending.some((p) => p.userId === me.id);
         return `<div class="search-item glass-inset"><div><b>${U.esc(g.name)}</b> <span class="mono code">${U.esc(g.code)}</span><small>👤 مدیر: ${U.esc(Store.userName(g.managerId))} · ${U.fa(g.memberIds.length)} عضو</small></div>
-          ${isMember ? `<a class="btn primary sm" href="#/desk/group/${g.id}">ورود به میز</a>` : isPending ? `<a class="badge pending" href="#/desk/group/${g.id}">⏳ در انتظار</a>` : `<button class="btn soft sm" data-req="${g.id}">درخواست پیوستن</button>`}</div>`;
+          ${isMember ? `<a class="btn primary sm" href="/desk/group/${g.id}">ورود به میز</a>` : isPending ? `<a class="badge pending" href="/desk/group/${g.id}">⏳ در انتظار</a>` : `<button class="btn soft sm" data-req="${g.id}">درخواست پیوستن</button>`}</div>`;
       }).join('') : '<p class="hint">گروهی پیدا نشد. کد را دقیق (با حروف بزرگ) وارد کن.</p>';
       res.querySelectorAll('[data-req]').forEach((b) => b.onclick = () => {
         const g = Store.group(b.dataset.req); Store.requestJoin(g.id, me.id, '');
@@ -343,7 +340,7 @@ const Desk = (() => {
 
   function renderDesk(root, me, groupId) {
     const g = groupId ? Store.group(groupId) : null;
-    if (groupId && !g) { root.innerHTML = `<section class="page"><div class="glass card empty">گروه پیدا نشد. <a href="#/desk/group">بازگشت به گروه‌ها</a></div></section>`; return; }
+    if (groupId && !g) { root.innerHTML = `<section class="page"><div class="glass card empty">گروه پیدا نشد. <a href="/desk/group">بازگشت به گروه‌ها</a></div></section>`; return; }
     if (g && !g.memberIds.includes(me.id)) {
       const pending = g.pending.some((p) => p.userId === me.id);
       // مدیر نمونه: تأیید خودکار پس از چند ثانیه (برای قابل‌آزمایش بودن جریان)
@@ -351,7 +348,7 @@ const Desk = (() => {
       root.innerHTML = `<section class="page page-enter"><div class="glass card empty center">
         <div class="choice-icon group">⏳</div><h2>${pending ? 'درخواستت در انتظار تأیید مدیر است' : 'عضو این گروه نیستی'}</h2>
         <p>${pending ? `به محض تأیید ${U.esc(Store.userName(g.managerId))} می‌توانی سر میز بنشینی.` : `برای نشستن سر میز «${U.esc(g.name)}» اول درخواست بده.`}</p>
-        <div class="row-gap center"><a class="btn ghost" href="#/desk/group">→ گروه‌ها</a>${pending ? '' : `<button class="btn primary" id="reqJoin">درخواست پیوستن</button>`}</div></div></section>`;
+        <div class="row-gap center"><a class="btn ghost" href="/desk/group">→ گروه‌ها</a>${pending ? '' : `<button class="btn primary" id="reqJoin">درخواست پیوستن</button>`}</div></div></section>`;
       const b = root.querySelector('#reqJoin'); if (b) b.onclick = () => { Store.requestJoin(g.id, me.id, ''); U.toast('درخواست ارسال شد ⏳', 'info'); App.refresh(); };
       return;
     }
@@ -378,7 +375,8 @@ const Desk = (() => {
             ${g ? `<div class="gc-rules"><span class="rule">⏱ حداقل ${U.fa(c.minDailyMin)} دقیقه در روز</span><span class="rule">☕ استراحت ${U.fa(c.maxBreakMin)} دقیقه با تأیید مدیر</span><span class="rule">🚫 فحش ممنوع</span>${c.focusMode ? '<span class="rule">🎯 حالت تمرکز</span>' : ''}</div>` : ''}
           </div>
           <div class="head-tools">
-            <a class="btn ghost" href="#/desk">→ خروج از میز</a>
+            <a class="btn ghost" href="/desk">→ خروج از میز</a>
+            ${g ? `<a class="btn soft" href="/chat/${g.id}">💬 گفتگو</a>` : ''}
             <div class="clock-card glass-inset"><div class="digital" data-clock="time">--:--:--</div><div class="clock-date"><span data-clock="weekday"></span> <span data-clock="date"></span></div></div>
           </div>
         </header>
@@ -427,9 +425,10 @@ const Desk = (() => {
           </div>
 
           <aside class="desk-side glass">
+            ${g ? `<a class="side-link glass-inset" href="/chat/${g.id}">💬 <span>گفتگوی گروه<small>پیام‌های گروه در بخش «گفتگو» است؛ این‌جا فقط میز و کارها.</small></span></a>` : ''}
             <div class="tabs" id="sideTabs">
               <button class="on" data-tab="tasks">✅ کارهای امروز <small>${U.fa(doneCount)}/${U.fa(tasks.length)}</small></button>
-              ${g ? '<button data-tab="chat">💬 چت گروهی</button><button data-tab="members">👥 اعضا</button>' : ''}
+              ${g ? '<button data-tab="members">👥 اعضا</button>' : ''}
             </div>
             <div class="tab-body" id="tab-tasks">
               <div class="progress"><span style="width:${tasks.length ? Math.round(doneCount / tasks.length * 100) : 0}%"></span></div>
@@ -448,10 +447,6 @@ const Desk = (() => {
               </form>
             </div>
             ${g ? `
-            <div class="tab-body hidden" id="tab-chat">
-              <div class="chat-list" id="chatList"></div>
-              <form class="chat-form" id="chatForm"><input class="input" id="chatText" placeholder="پیام به گروه… (فحش ممنوع 🚫)" maxlength="240" autocomplete="off"><button class="btn primary" type="submit">➤</button></form>
-            </div>
             <div class="tab-body hidden" id="tab-members">
               ${g.managerId === me.id && pendingBreaks.length ? `<div class="break-requests"><h5>☕ درخواست‌های استراحت</h5>${pendingBreaks.map((b) => `<div class="approve-item glass-inset" data-bid="${b.id}">${Avatar.chip((Store.user(b.userId) || {}).avatar, 36, Store.userName(b.userId))}<div><b>${U.esc(Store.userName(b.userId))}</b><small>${U.fa(b.minutes)} دقیقه</small></div><div class="row-gap"><button class="btn primary sm" data-bok="1">✓</button><button class="btn ghost sm danger" data-bok="0">✕</button></div></div>`).join('')}</div>` : ''}
               <div class="members-list">
@@ -525,23 +520,11 @@ const Desk = (() => {
       root.querySelectorAll('.tab-body').forEach((x) => x.classList.add('hidden'));
       root.querySelector(`#tab-${b.dataset.tab}`).classList.remove('hidden');
     });
-    const activeTab = (g && g.managerId === me.id && pendingBreaks.length) ? 'members' : (g ? 'chat' : 'tasks');
+    const activeTab = (g && g.managerId === me.id && pendingBreaks.length) ? 'members' : 'tasks';
     if (g) { root.querySelectorAll('#sideTabs button').forEach((x) => x.classList.toggle('on', x.dataset.tab === activeTab)); root.querySelectorAll('.tab-body').forEach((x) => x.classList.add('hidden')); root.querySelector(`#tab-${activeTab}`).classList.remove('hidden'); }
 
-    // --- چت
+    // --- گروه: تصمیم‌های مدیر دربارهٔ استراحت، تأیید پیوستن، شبیه‌سازی اعضای نمونه، همگام‌سازی زنده
     if (g) {
-      renderChat(root, g, me);
-      const cf = root.querySelector('#chatForm');
-      cf.onsubmit = (e) => {
-        e.preventDefault();
-        const input = root.querySelector('#chatText'); const text = input.value.trim(); if (!text) return;
-        const f = filter(text);
-        if (f.flagged) { U.toast('فحش و توهین در چت گروه ممنوع است! 🚫 پیام ارسال نشد.', 'error', 3500); input.value = ''; return; }
-        if (c.focusMode && session && !session.pausedAt) { U.toast('در حالت تمرکز فقط در استراحت می‌توانی چت کنی.', 'warn'); return; }
-        Store.chat(g.id, { userId: me.id, text });
-        input.value = ''; renderChat(root, g, me);
-      };
-      // تصمیم‌های مدیر دربارهٔ استراحت
       root.querySelectorAll('[data-bok]').forEach((b) => b.onclick = () => {
         const item = b.closest('[data-bid]'); const br = g.breaks.find((x) => x.id === item.dataset.bid); if (!br) return;
         approveBreak(g, br, b.dataset.bok === '1'); item.remove(); App.refresh();
@@ -551,7 +534,7 @@ const Desk = (() => {
       // همگام‌سازی زنده
       const tick = setInterval(() => { if (session) Store.setPresence(me.id, { studyingSince: Date.now() - elapsedMs(), groupId: g.id, onBreak: !!session.pausedAt }); }, 4000);
       timers.push(tick);
-      later(() => { if (root.isConnected) renderChat(root, g, me); bindSeatClocks(root, members.map((m) => memberState(m.user.id, me))); }, 15000);
+      later(() => { if (root.isConnected) bindSeatClocks(root, members.map((m) => memberState(m.user.id, me))); }, 15000);
     } else {
       const tick = setInterval(() => { if (session) Store.setPresence(me.id, { studyingSince: Date.now() - elapsedMs(), groupId: null, onBreak: !!session.pausedAt }); }, 5000);
       timers.push(tick);
@@ -607,16 +590,7 @@ const Desk = (() => {
     else el.textContent = U.fmtHM(Store.dayMinutes(Store.me().id) * 60);
   }
 
-  function renderChat(root, g, me) {
-    const list = root.querySelector('#chatList'); if (!list) return;
-    const msgs = (g.chat || []).slice(-80);
-    list.innerHTML = msgs.map((m) => m.system
-      ? `<div class="msg system">${U.esc(m.text)} <small>${U.fa(new Date(m.at).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }))}</small></div>`
-      : `<div class="msg ${m.userId === me.id ? 'me' : ''}">${Avatar.chip((Store.user(m.userId) || {}).avatar, 30, Store.userName(m.userId))}<div class="bubble"><b>${U.esc(Store.userName(m.userId))}</b><p>${U.esc(m.text)}</p><small>${U.fa(new Date(m.at).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }))}</small></div></div>`).join('');
-    list.scrollTop = list.scrollHeight;
-  }
-
-  // ---------------------------------------------------------------- شبیه‌سازی اعضای نمونه (تا میز زنده به نظر برسد)
+  // ---------------------------------------------------------------- شبیه‌سازی اعضای نمونه (تا میز زنده به نظر برسد؛ پیام‌هایشان در بخش «گفتگو» دیده می‌شود)
   const BOT_LINES = ['کسی فصل ۴ رو خونده؟ 🤔', 'یه تست سخت بود، جوابش می‌شه ۲؟', 'بریم ۲۵ دقیقه دیگه، بعد استراحت ☕', 'امروز ۲ ساعت خوندم، عالیه 🔥', 'یادتون نره فردا مرور داریم.', 'تمرکز 👀 بچه‌ها', 'فرمول صفحهٔ ۱۲ رو حفظ کنید، مهمه.', 'من استراحت می‌خوام، به مدیر می‌گم.'];
   function startBots(g, me) {
     const botMembers = g.memberIds.filter((id) => { const u = Store.user(id); return u && u.sample; });
@@ -629,7 +603,8 @@ const Desk = (() => {
       else if (r < 0.3 && b.breakUntil && b.breakUntil < Date.now()) { b.breakUntil = 0; b.since = Date.now(); Store.chat(g.id, { system: true, text: `${Store.userName(id)} برگشت سر میز 📚` }); }
       else if (r < 0.5) Store.chat(g.id, { userId: id, text: U.pick(BOT_LINES) });
       const seats = root.querySelector('.seats');
-      if (seats) { const members = g.memberIds.map((x) => memberState(x, me)).filter(Boolean); seats.innerHTML = members.map((m) => seatHTML(m, g)).join(''); bindSeatClocks(root, members); renderChat(root, g, me); }
+      if (seats) { const members = g.memberIds.map((x) => memberState(x, me)).filter(Boolean); seats.innerHTML = members.map((m) => seatHTML(m, g)).join(''); bindSeatClocks(root, members); }
+      if (typeof App !== 'undefined') App.updateNavBadge();   // پیام تازهٔ اعضای نمونه → نشان «پیام نخوانده»
     }, 14000);
     timers.push(t);
   }

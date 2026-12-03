@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import assert from 'node:assert/strict';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const files = ['quotes', 'utils', 'avatar', 'store', 'clock', 'planner', 'desk', 'leaderboard', 'assistant'];
+const files = ['quotes', 'utils', 'avatar', 'store', 'clock', 'planner', 'desk', 'chat', 'leaderboard', 'assistant'];
 const code = files.map((f) => readFileSync(join(root, 'assets/js', `${f}.js`), 'utf8')).join('\n;\n');
 
 // ---------------------------------------------------------------- stubs مرورگر
@@ -17,9 +17,11 @@ const localStorage = {
 };
 const elementStub = () => {
   const el = { style: {}, dataset: {}, isConnected: true, classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, children: [], value: '', textContent: '', innerHTML: '' };
-  el.querySelector = () => null; el.querySelectorAll = () => []; el.appendChild = () => el; el.remove = () => {}; el.contains = () => false; el.addEventListener = () => {};
+  el.querySelector = () => null; el.querySelectorAll = () => []; el.appendChild = () => el; el.remove = () => {}; el.contains = () => false; el.addEventListener = () => {}; el.focus = () => {};
   return el;
 };
+/** ریشهٔ ضبط‌کننده: querySelector برای هر سلکتور یک stub یادش می‌ماند تا HTML رندرشده قابل بررسی باشد */
+const recordingRoot = () => { const el = elementStub(); el._q = {}; el.querySelector = (sel) => (el._q[sel] = el._q[sel] || elementStub()); return el; };
 const document = { addEventListener() {}, createElement: elementStub, querySelector: () => null, querySelectorAll: () => [], body: elementStub(), hidden: false, title: '' };
 const window = { addEventListener() {}, crypto: globalThis.crypto, location: { hash: '' } };
 globalThis.localStorage = localStorage; globalThis.document = document; globalThis.window = window;
@@ -28,8 +30,8 @@ globalThis.requestAnimationFrame = () => 0; globalThis.cancelAnimationFrame = ()
 Object.defineProperty(globalThis, 'navigator', { value: { clipboard: { writeText: async () => {} } }, configurable: true });
 globalThis.innerHeight = 800; globalThis.innerWidth = 1200;
 
-const load = new Function(`${code}\n;return { U, Store, Clock, Planner, Desk, Leaderboard, Assistant, Avatar, QUOTES };`);
-const { U, Store, Clock, Planner, Desk, Leaderboard, Assistant, Avatar, QUOTES } = load();
+const load = new Function(`${code}\n;return { U, Store, Clock, Planner, Desk, Chat, Leaderboard, Assistant, Avatar, QUOTES };`);
+const { U, Store, Clock, Planner, Desk, Chat, Leaderboard, Assistant, Avatar, QUOTES } = load();
 
 let passed = 0;
 const test = async (name, fn) => { try { await fn(); passed++; console.log(`✓ ${name}`); } catch (e) { console.error(`✗ ${name}\n  ${e.message}`); process.exitCode = 1; } };
@@ -180,6 +182,77 @@ await test('آواتار: SVG شخصیت و صحنه ساخته می‌شود', 
   assert.ok(Avatar.character({ skin: 1, hair: 2 }).includes('<svg'));
   assert.ok(Avatar.scene(Store.defaultAvatar('ali')).includes('Study Nest'));
   assert.ok(Avatar.chip({}, 40, 'علی').includes('avatar-chip'));
+});
+
+// ---------------------------------------------------------------- گفتگو (بخش مستقل چت گروهی)
+await test('گفتگو: پیام نخوانده، رندر رشته، و ارسال با فیلتر فحش', async () => {
+  const meId = me().id;
+  const g = Store.groupsOf(meId)[0]; assert.ok(g, 'کاربر فعلی عضو یک گروه است');
+  const other = g.memberIds.find((id) => id !== meId); assert.ok(other, 'عضو دوم گروه');
+  localStorage.removeItem('studynest.v2.chatRead');
+  const at = new Date().toISOString();
+  Store.chat(g.id, { userId: other, text: 'سلام بچه‌ها', at }); Store.chat(g.id, { userId: other, text: 'بریم درس بخونیم', at });
+  Store.chat(g.id, { userId: meId, text: 'سلام سارا', at }); Store.chat(g.id, { system: true, text: 'عضوی تازه پیوست', at });
+  const g1 = Store.group(g.id); const base = g1.chat.length;
+  assert.equal(Chat.unreadCount(g1, meId), 2, 'فقط پیام دیگران می‌شمارند؛ پیام خود و پیام سیستم نه');
+  assert.equal(Chat.totalUnread(meId), 2);
+  // صفحهٔ گفتگو برای همین گروه (App در این تست نیست؛ مسیر را دستی می‌دهیم)
+  globalThis.App = { path: () => `/chat/${g.id}`, updateNavBadge() {} };
+  try {
+    const view = recordingRoot();
+    Chat.render(view);
+    const main = view._q['#chatMain'].innerHTML, list = view._q['#chatList'].innerHTML, side = view._q['#chatSide'].innerHTML;
+    assert.ok(main.includes('id="chatForm"') && main.includes('id="chatText"'), 'فرم ارسال پیام در صفحهٔ گفتگو');
+    assert.ok(main.includes(U.esc(g.name)) && main.includes(`/desk/group/${g.id}`), 'نام گروه و لینک ورود به میز');
+    assert.ok(list.includes('سلام بچه‌ها') && list.includes('class="msg me"' ) && list.includes('msg system') && list.includes('msg-day'), 'پیام دیگران / خود / سیستم و جداکنندهٔ روز');
+    assert.ok(side.includes('chat-group') && side.includes(`href="/chat/${g.id}"`), 'فهرست گفتگوها با لینک مسیر تمیز');
+    assert.equal(Chat.totalUnread(meId), 0, 'با باز کردن گفتگو، پیام‌ها خوانده‌شده می‌شوند');
+    // ارسال: فحش گرفته می‌شود، پیام سالم ثبت می‌شود
+    const input = view._q['#chatText'];
+    input.value = 'تو یه احمقی'; Chat.send(me(), g1);
+    assert.equal(Store.group(g.id).chat.length, base, 'پیام بد ارسال نشد');
+    input.value = 'بریم ۲۵ دقیقه بخونیم 📚'; Chat.send(me(), g1);
+    assert.equal(Store.group(g.id).chat.length, base + 1, 'پیام سالم ثبت شد');
+    assert.equal(input.value, '', 'ورودی بعد از ارسال خالی شد');
+    assert.ok(view._q['#chatList'].innerHTML.includes('بریم ۲۵ دقیقه بخونیم'));
+    assert.equal(Chat.totalUnread(meId), 0);
+  } finally { delete globalThis.App; Chat.stop(); }
+});
+
+// ---------------------------------------------------------------- طراحی و مسیریابی (بررسی‌های ایستا)
+const SPA_PATH = /^\/(?:profile|planner|desk|chat|leaderboard|assistant)(?:\/[A-Za-z0-9_-]+)*\/?$/;
+await test('بدون گرادیانت: هیچ linear-gradient/radial-gradient در CSS، JS و HTML نیست', () => {
+  for (const f of ['assets/css/style.css', 'index.html', ...files.map((x) => `assets/js/${x}.js`)]) {
+    assert.equal(/gradient\(/.test(readFileSync(join(root, f), 'utf8')), false, f);
+  }
+});
+await test('مسیرهای تمیز: همهٔ لینک‌های داخلی و App.go با جدول مسیرها می‌خوانند؛ هیچ location.hash = یا href="#/…" نمانده', () => {
+  const sources = ['index.html', 'assets/js/app.js', ...files.filter((x) => x !== 'app').map((x) => `assets/js/${x}.js`)].map((f) => readFileSync(join(root, f), 'utf8')).join('\n').replace(/^\s*\/\/.*$/gm, '');   // بدون کامنت‌های خطی
+  const hrefs = Array.from(sources.matchAll(/href=\\?"(\/[^"\\]*)"/g)).map((m) => m[1].replace(/\$\{[^}]*\}/g, 'g_x'));   // جای متغیرهای قالب، یک شناسهٔ نمونه
+  assert.ok(hrefs.length >= 15, 'لینک‌های مسیرمحور وجود دارند');
+  for (const h of hrefs) assert.ok(SPA_PATH.test(h) || /^\/$/.test(h), `لینک ناشناخته: ${h}`);
+  const gos = Array.from(sources.matchAll(/App\.go\((?:`|')([^`']*)/g)).map((m) => m[1].split('${')[0]);
+  for (const p of gos) assert.ok(SPA_PATH.test(p), `App.go با مسیر ناشناخته: ${p}`);
+  assert.equal(/href=\\?"#\//.test(sources), false, 'href="#/…" نمانده');
+  assert.equal(/location\.hash\s*=\s*['"]#/.test(sources), false, 'location.hash = "#/…" نمانده');
+  const app = readFileSync(join(root, 'assets/js/app.js'), 'utf8');
+  assert.ok(app.includes(`'/chat': { title: 'گفتگو'`), 'بخش «گفتگو» در جدول مسیرها');
+  assert.ok(app.includes("addEventListener('popstate'") && app.includes("addEventListener('hashchange'"), 'روتر: popstate + hashchange (لینک‌های قدیمی)');
+  assert.ok(/legacy \|\| p !== rawPath\)\s*setURL\(p, true\)/.test(app), 'آدرس قدیمی #/… به مسیر تمیز تبدیل می‌شود (replaceState)');
+});
+await test('چت از میز مطالعه بیرون رفته و بخش خودش را دارد', () => {
+  const desk = readFileSync(join(root, 'assets/js/desk.js'), 'utf8'), chat = readFileSync(join(root, 'assets/js/chat.js'), 'utf8');
+  assert.equal(/data-tab="chat"|id="tab-chat"|id="chatForm"|renderChat\(/.test(desk), false, 'میز: تب/فرم چت حذف شده');
+  assert.ok(desk.includes('href="/chat/${g.id}"'), 'میز: لینک به بخش «گفتگو»');
+  assert.ok(chat.includes('role="log"') && chat.includes('Desk.filter(') && chat.includes('focusBlocked'), 'گفتگو: رشتهٔ پیام + فیلتر فحش + حالت تمرکز');
+  assert.ok(readFileSync(join(root, 'index.html'), 'utf8').includes('assets/js/chat.js'), 'chat.js در index.html بار می‌شود');
+});
+await test('.htaccess: بازنویسی مسیرهای برنامه به index.html، بدون Options/php_flag/Header و زیر ۱۰ کیلوبایت', () => {
+  const ht = readFileSync(join(root, '.htaccess'), 'utf8');
+  assert.ok(/\(profile\|planner\|desk\|chat\|leaderboard\|assistant\)\(\/\[A-Za-z0-9_-\]\+\)\*\/\?\$ index\.html \[L\]/.test(ht), 'قاعدۀ SPA');
+  assert.ok(ht.includes('%{REQUEST_FILENAME} !-f') && ht.includes('%{REQUEST_FILENAME} !-d'), 'فایل/پوشهٔ واقعی دست‌نخورده');
+  assert.equal(/^\s*(Options|php_flag|Header)\b/m.test(ht), false, 'directive ممنوعه روی هاست اشتراکی');
+  assert.ok(Buffer.byteLength(ht) < 10240, 'زیر ۱۰ کیلوبایت');
 });
 
 console.log(`\n${passed} تست گذشت.`);

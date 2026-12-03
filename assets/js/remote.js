@@ -30,7 +30,7 @@ const Remote = (() => {
   let lastPresence = '', lastPresenceAt = 0;
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const onDesk = () => typeof App !== 'undefined' && App.current && (App.current() === '/desk' || App.current() === '/leaderboard');
+  const onDesk = () => typeof App !== 'undefined' && App.current && (App.current() === '/desk' || App.current() === '/leaderboard' || App.current() === '/chat');   // روی میز، نفرات برتر و گفتگو: poll سریع‌تر
 
   /** فراخوانی API: همیشه JSON برمی‌گرداند؛ خطای شبکه/پارس → throw */
   async function call(action, payload = {}, { timeout = 12000, method = 'POST' } = {}) {
