@@ -8,8 +8,10 @@
 define('SN_API', true);
 require __DIR__ . '/lib/bootstrap.php';
 
-$key = (string)($_GET['key'] ?? '');
-if ($key === '' || !hash_equals((string)sn_config('TEST_KEY', ''), $key)) { http_response_code(403); exit('Forbidden: ?key= را از TEST_KEY در config.php بگذار.'); }
+$key = trim((string)($_GET['key'] ?? ''));
+$want = (string)sn_config('TEST_KEY', '');
+if ($want === '') { http_response_code(403); exit('TEST_KEY در api/config.php خالی است. یک مقدار دلخواه (مثل sn-8f3k2q) بگذار، ذخیره کن و دوباره همین آدرس را باز کن.'); }
+if ($key === '' || !hash_equals($want, $key)) { http_response_code(403); exit('کلید اشتباه است. همین صفحه را با ?key=' . $want . ' باز کن (دقیقاً همان TEST_KEY که در api/config.php نوشته‌ای: بدون فاصله، با همین حروف بزرگ/کوچک).'); }
 
 $wantJson = (($_GET['format'] ?? '') === 'json');
 $report = ['ok' => true, 'time' => sn_iso(sn_utc()), 'php' => PHP_VERSION, 'checks' => []];
