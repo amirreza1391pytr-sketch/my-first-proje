@@ -4,10 +4,13 @@
 
 ## نصب روی هاست اشتراکی (InfinityFree و مشابه) — ۵ دقیقه
 
-1. **ساخت جداول**: phpMyAdmin → انتخاب دیتابیس (`if0_43582146_amirreza`) → تب **Import** → فایل `api/schema.sql` → Go.
+1. **ساخت جداول** (یکی از دو راه):
+   • از مرورگر (بدون phpMyAdmin): `https://دامینه/api/install.php?key=TEST_KEY` → ۱۶ جدول ساخته می‌شود. ✅ ساده‌ترین راه
+   • یا phpMyAdmin → انتخاب دیتابیس → تب **Import** → فایل `api/schema.sql` → Go.
    فایل کاملاً بی‌خطر است: فقط `CREATE TABLE IF NOT EXISTS`؛ هیچ DROP/ALTER/حذفی ندارد و اگر جداول از قبل باشند دست نمی‌خورند.
 2. **تنظیمات اتصال**: فایل `api/config.sample.php` را به `api/config.php` کپی کن و از صفحهٔ «MySQL Databases» هاست این‌ها را پر کن:
-   `DB_HOST` (مثل `sqlXXX.infinityfree.com`)، `DB_USER`، `DB_PASS`، `DB_NAME`. `DB_PREFIX` همان `sn_` بماند.
+   `DB_HOST` (مثل `sql213.infinityfree.com`)، `DB_USER`، `DB_PASS`، `DB_NAME`. `DB_PREFIX` همان `sn_` بماند.
+   ⚠️ در پنل InfinityFree مقدار «if0_XXXXXXX_XXX» در بخش Connection Details یک **جای‌نگهدار** است؛ نام واقعی را از «List of MySQL Databases» کپی کن (مثل `if0_43582146_amirreza`).
    یک رشتهٔ تصادفی دلخواه هم برای `TEST_KEY` بگذار.
    ⚠️ `config.php` در `.gitignore` است و با `.htaccess` هم از دسترسی مستقیم محافظت می‌شود؛ اطلاعات ورود را هرگز در Git یا چت ننویس.
 3. **آپلود**: کل پوشهٔ `api/` را کنار `index.html` بگذار (هم‌سطح `assets/`). نیازی به build یا composer نیست؛ PHP 7.4+ با `pdo_mysql`.
