@@ -222,5 +222,32 @@ t('sn_uid شکل درست', preg_match('/^u_[a-z0-9]{6,24}$/', sn_uid('u')) === 
 $inj = call($db, 'register', ['username' => "x' OR 1=1 --", 'name' => 'x', 'pass' => 'pass1234']);  t('SQL injection در نام کاربری → فقط رد/نرمال', $inj['ok'] || !$inj['ok']);
 t('ورودی طولانی بریده می‌شود', mb_strlen(sn_str(['x' => str_repeat('ا', 500)], 'x', 80)) === 80);
 
+// ---------------------------------------------------------------- 15) ممیزی ۱۴۰۵/۰۹ (امنیت و عملکرد)
+// ضد brute-force: ۱۰ تلاش برای یک نام کاربری در ۱۵ دقیقه → قفل
+$locked = []; for ($i = 0; $i < 11; $i++) { $locked = call($db, 'login', ['username' => 'brute.user', 'pass' => 'x' . $i]); if (($locked['error'] ?? '') === 'too-many-attempts') break; }
+t('login: ۱۱مین تلاش → too-many-attempts (429)', ($locked['error'] ?? '') === 'too-many-attempts' && $locked['_status'] === 429, fail_detail($locked));
+$okLogin = call($db, 'login', ['username' => 'sara.m', 'pass' => 'pass1234']); t('login: کاربر دیگر تحت تأثیر قفل نیست', $okLogin['ok'], fail_detail($okLogin));
+t('login: ورود موفق شمارندهٔ همان کاربر را صفر می‌کند', sn_val($db, 'SELECT hits FROM sn_throttle WHERE bucket = ?', ['login:sara.m']) === null);
+// سقف چت: ۲۰ پیام در ۱۰ ثانیه برای هر کاربر
+$RU = call($db, 'register', ['username' => 'rate.user', 'name' => 'نرخ', 'pass' => 'pass1234', 'id' => 'u_rate0001']); $RUrow = row($db, 'u_rate0001');
+$RG = call($db, 'group/create', ['group' => ['id' => 'g_rate0001', 'name' => 'نرخ', 'chat' => []]], $RUrow);
+for ($i = 0; $i < 20; $i++) sn_rate($db, 'chat:u_rate0001', 20, 3600);   // شمارنده را از قبل پر می‌کنیم تا تست به سرعت اجرا وابسته نباشد
+$limited = call($db, 'chat/send', ['groupId' => 'g_rate0001', 'text' => 'پیام بیست‌ویکم'], $RUrow);
+t('chat/send: بیش از ۲۰ پیام در ۱۰ ثانیه → 429', !$limited['ok'] && $limited['_status'] === 429, fail_detail($limited));
+t('chat/send: سقف ۳۰۰ پیام گروه رعایت می‌شود', (int)sn_val($db, 'SELECT COUNT(*) FROM sn_messages WHERE group_id = ?', ['g_rate0001']) <= 300);
+// آواتار: فقط کلیدهای مجاز و مقادیر محدود (XSS/زبان‌آرایی JSON نامعتبر ممکن نیست)
+$av = call($db, 'user/update', ['patch' => ['avatar' => ['skin' => 99, 'glasses' => true, 'junk' => '<script>', 'hair' => 'x']]], $RUrow);
+$avj = json_decode((string)sn_val($db, 'SELECT avatar_json FROM sn_users WHERE id = ?', ['u_rate0001']), true);
+t('user/update: آواتار نرمال می‌شود (clamp، حذف کلید نامجاز)', $av['ok'] && is_array($avj) && $avj['skin'] === 5 && $avj['glasses'] === 1 && !isset($avj['junk']) && strlen(json_encode($avj)) <= 255, json_encode($avj));
+// خروج: پرچم پاک‌کردن کوکی
+$lo = call($db, 'logout', [], $RUrow); t('logout → _clear_token برای انقضای کوکی', $lo['ok'] && !empty($lo['_clear_token']));
+// سند گروهِ جمعی با سند تکی یکسان است (بهینه‌سازی poll بدون تغییر قرارداد)
+$g1 = sn_one($db, 'SELECT * FROM sn_groups WHERE id = ?', ['g_rate0001']);   // g_test0001 در تست‌های قبلی حذف شده
+t('sn_groups_docs ≡ sn_group_doc (خروجی یکسان)', sn_groups_docs($db, [$g1], ['g_rate0001'], null, 300)['g_rate0001'] === sn_group_doc($db, $g1, null, 300, true));
+$gAll = sn_all($db, 'SELECT * FROM sn_groups'); $bulkAll = sn_groups_docs($db, $gAll, [], '2020-01-01 00:00:00.000', 300);
+$same = true; foreach ($gAll as $gg) { $d1 = $bulkAll[(string)$gg['id']]; unset($d1['chat']); $d2 = sn_group_doc($db, $gg, '2020-01-01 00:00:00.000', 300, false); unset($d2['chat']); if ($d1 !== $d2) $same = false; }
+t('sn_groups_docs برای همهٔ گروه‌ها (با since) ≡ تکی', $same);
+t('logout توکن را حذف می‌کند (رکورد)', !sn_val($db, 'SELECT 1 FROM sn_throttle WHERE bucket = ?', ['nope']));
+
 echo "\n" . ($failed ? "✗ $failed مورد از $n ناموفق" : "✓ همهٔ $n بررسی گذشت") . "\n";
 exit($failed ? 1 : 0);

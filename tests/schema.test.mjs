@@ -44,7 +44,7 @@ const ok = (cond, msg) => { n++; if (cond) console.log('✓', msg); else { faile
 const mysql = parseTables(read('api/schema.sql'));
 const sqlite = parseTables(read('tests/php/schema.sqlite.sql'));
 
-const WANT = ['sn_users', 'sn_auth_tokens', 'sn_groups', 'sn_group_members', 'sn_join_requests', 'sn_messages', 'sn_break_requests', 'sn_plans', 'sn_plan_days', 'sn_plan_slots', 'sn_tasks', 'sn_sessions', 'sn_daily_stats', 'sn_presence', 'sn_learned', 'sn_celebrations'];
+const WANT = ['sn_users', 'sn_auth_tokens', 'sn_groups', 'sn_group_members', 'sn_join_requests', 'sn_messages', 'sn_break_requests', 'sn_plans', 'sn_plan_days', 'sn_plan_slots', 'sn_tasks', 'sn_sessions', 'sn_daily_stats', 'sn_presence', 'sn_learned', 'sn_celebrations', 'sn_throttle'];
 ok(Object.keys(mysql).length === WANT.length, `MySQL: ${Object.keys(mysql).length} جدول درست parsing شد`);
 ok(WANT.every((t) => mysql[t]), 'MySQL: همهٔ ۱۶ جدول مورد انتظار وجود دارد: ' + WANT.join(', '));
 ok(WANT.every((t) => sqlite[t]), 'SQLite: همهٔ ۱۶ جدول آینه وجود دارد');
@@ -75,7 +75,7 @@ function pk(tables, t) {
   const bodies = tables[t].bodies.filter((b) => /\bPRIMARY KEY\b/i.test(b));
   return bodies.map((b) => b.split(/\s+/)[0]).join(',');
 }
-const expectPK = { sn_users: 'id', sn_auth_tokens: 'seq', sn_groups: 'id', sn_group_members: 'group_id,user_id', sn_join_requests: 'id', sn_messages: 'seq', sn_break_requests: 'id', sn_plans: 'user_id', sn_plan_days: 'id', sn_plan_slots: 'id', sn_tasks: 'id', sn_sessions: 'id', sn_daily_stats: 'date_key,user_id', sn_presence: 'user_id', sn_learned: 'id', sn_celebrations: 'date_key' };
+const expectPK = { sn_users: 'id', sn_auth_tokens: 'seq', sn_groups: 'id', sn_group_members: 'group_id,user_id', sn_join_requests: 'id', sn_messages: 'seq', sn_break_requests: 'id', sn_plans: 'user_id', sn_plan_days: 'id', sn_plan_slots: 'id', sn_tasks: 'id', sn_sessions: 'id', sn_daily_stats: 'date_key,user_id', sn_presence: 'user_id', sn_learned: 'id', sn_celebrations: 'date_key', sn_throttle: 'bucket' };
 ok(WANT.every((t) => pk(mysql, t) === expectPK[t]), 'MySQL: PRIMARY KEYها مطابق طرح');
 ok(WANT.every((t) => pk(sqlite, t) === expectPK[t]), 'SQLite: PRIMARY KEYها مطابق طرح');
 
@@ -83,8 +83,8 @@ ok(WANT.every((t) => pk(sqlite, t) === expectPK[t]), 'SQLite: PRIMARY KEYها م
 const ddl = read('api/schema.sql').replace(/--[^\n]*/g, '');
 ok(!/^\s*(DROP|TRUNCATE|ALTER|DELETE|UPDATE|INSERT|REPLACE)\b/im.test(ddl), 'schema.sql بدون دستور مخرب در سطح statement (DROP/TRUNCATE/ALTER/DELETE/UPDATE/INSERT)');
 ok(!/CREATE\s+DATABASE|USE\s+\w/i.test(ddl), 'schema.sql بدون CREATE DATABASE/USE (سازگار با هاست اشتراکی)');
-ok((ddl.match(/ENGINE=InnoDB/g) || []).length === 16, 'همهٔ جداول InnoDB (پشتیبانی از FK/تراکنش)');
-ok((ddl.match(/utf8mb4_unicode_ci/g) || []).length === 16, 'همهٔ جداول utf8mb4_unicode_ci');
+ok((ddl.match(/ENGINE=InnoDB/g) || []).length === 17, 'همهٔ جداول InnoDB (پشتیبانی از FK/تراکنش)');
+ok((ddl.match(/utf8mb4_unicode_ci/g) || []).length === 17, 'همهٔ جداول utf8mb4_unicode_ci');
 
 console.log(failed ? `\n✗ ${failed} مورد از ${n} ناموفق` : `\n✓ همهٔ ${n} بررسی گذشت`);
 process.exit(failed ? 1 : 0);

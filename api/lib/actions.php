@@ -30,6 +30,7 @@ function sn_dispatch(?PDO $db, string $action, array $in, ?array $user, array $c
 
     $uid = $user['id'] ?? '';
     $today = sn_is_day($in['today'] ?? null) ? $in['today'] : gmdate('Y-m-d');
+    $ip = (string)($ctx['ip'] ?? '');
 
     switch ($action) {
         case 'ping':
@@ -42,10 +43,10 @@ function sn_dispatch(?PDO $db, string $action, array $in, ?array $user, array $c
             } catch (Throwable $e) {
                 $r = sn_fail('db-unavailable', 503); $r['code'] = sn_pdo_code($e); $r['hint'] = sn_pdo_hint($e); return $r;
             }
-        case 'register':    return sn_act_register($db, $in, (string)($ctx['ua'] ?? ''));
-        case 'login':       return sn_act_login($db, $in, (string)($ctx['ua'] ?? ''));
-        case 'claim':       return sn_act_claim($db, $in, (string)($ctx['ua'] ?? ''));
-        case 'logout':      sn_delete_token($db, $ctx['token'] ?? null); return sn_ok();
+        case 'register':    return sn_act_register($db, $in, (string)($ctx['ua'] ?? ''), $ip);
+        case 'login':       return sn_act_login($db, $in, (string)($ctx['ua'] ?? ''), $ip);
+        case 'claim':       return sn_act_claim($db, $in, (string)($ctx['ua'] ?? ''), $ip);
+        case 'logout':      sn_delete_token($db, $ctx['token'] ?? null); return sn_ok(['_clear_token' => true]);   // index.php کوکی را هم منقضی می‌کند
         case 'bootstrap':   return sn_ok(['user' => sn_user_doc($user, true), 'state' => sn_state_for($db, $user, $today)]);
         case 'poll':        return sn_act_poll($db, $user, $in, $today);
         case 'user/update': return sn_act_user_update($db, $user, $in);
@@ -79,8 +80,9 @@ function sn_dispatch(?PDO $db, string $action, array $in, ?array $user, array $c
 }
 
 // ================================================================================== حساب‌ها
-function sn_act_register(PDO $db, array $in, string $ua): array
+function sn_act_register(PDO $db, array $in, string $ua, string $ip = ''): array
 {
+    if (!sn_rate($db, 'regip:' . $ip, 50, 3600)) return sn_fail('too-many-requests', 429);   // اسپم ثبت‌نام از یک IP
     $un = sn_normalize_username(sn_str($in, 'username', 64));
     $name = sn_str($in, 'name', 80);
     $pass = (string)($in['pass'] ?? '');
@@ -92,8 +94,7 @@ function sn_act_register(PDO $db, array $in, string $ua): array
 
     $id = sn_client_id($in['id'] ?? null) ?? sn_uid('u');
     if (sn_val($db, 'SELECT 1 FROM ' . sn_tbl('users') . ' WHERE id = ?', [$id])) $id = sn_uid('u');
-    $avatar = $in['avatar'] ?? null;
-    $avatarJson = json_encode(is_array($avatar) ? $avatar : new stdClass(), JSON_UNESCAPED_UNICODE);
+    $avatarJson = sn_avatar_json($in['avatar'] ?? null);
     $now = sn_utc();
     sn_q($db, 'INSERT INTO ' . sn_tbl('users') . ' (id, username, name, pass_hash, grade, school, city, email, phone, avatar_json, clock_style, daily_goal_min, last_day_seen, created_at, last_login)
               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)', [
@@ -106,12 +107,20 @@ function sn_act_register(PDO $db, array $in, string $ua): array
     return sn_ok(['user' => sn_user_doc($user, true), 'state' => sn_state_for($db, $user, gmdate('Y-m-d')), '_token' => sn_issue_token($db, $id, $ua), 'id' => $id]);
 }
 
-function sn_act_login(PDO $db, array $in, string $ua): array
+function sn_act_login(PDO $db, array $in, string $ua, string $ip = ''): array
 {
     $un = sn_normalize_username(sn_str($in, 'username', 64));
     $pass = (string)($in['pass'] ?? '');
+    // ضد brute-force: ۱۰ تلاش برای هر نام کاربری در ۱۵ دقیقه (همهٔ نتایج) + ۶۰ شکست از هر IP در ۱۵ دقیقه (سازگار با NAT مدرسه)
+    if (!sn_rate($db, 'login:' . $un, 10, 900)) return sn_fail('too-many-attempts', 429);
+    if (!sn_rate($db, 'loginip:' . $ip, 60, 900, false)) return sn_fail('too-many-attempts', 429);
     $u = sn_one($db, 'SELECT * FROM ' . sn_tbl('users') . ' WHERE username = ?', [$un]);
-    if (!$u || !sn_verify_password($pass, (string)$u['pass_hash'])) { usleep(250000); return sn_fail('نام کاربری یا رمز عبور درست نیست.'); }
+    if (!$u || !sn_verify_password($pass, (string)$u['pass_hash'])) {
+        usleep(250000);
+        if ($ip !== '') sn_rate($db, 'loginip:' . $ip, 60, 900);
+        return sn_fail('نام کاربری یا رمز عبور درست نیست.');
+    }
+    sn_rate_reset($db, 'login:' . $un);
     if (sn_needs_rehash((string)$u['pass_hash'])) sn_q($db, 'UPDATE ' . sn_tbl('users') . ' SET pass_hash = ? WHERE id = ?', [sn_hash_password($pass), $u['id']]);
     sn_q($db, 'UPDATE ' . sn_tbl('users') . ' SET last_login = ? WHERE id = ?', [sn_utc(), $u['id']]);
     $u['last_login'] = sn_utc();
@@ -119,8 +128,9 @@ function sn_act_login(PDO $db, array $in, string $ua): array
 }
 
 /** انتقال حساب محلی (localStorage) به سرور: فقط اگر این نام کاربری روی سرور وجود نداشته باشد */
-function sn_act_claim(PDO $db, array $in, string $ua): array
+function sn_act_claim(PDO $db, array $in, string $ua, string $ip = ''): array
 {
+    if (!sn_rate($db, 'regip:' . $ip, 50, 3600)) return sn_fail('too-many-requests', 429);
     $lu = is_array($in['user'] ?? null) ? $in['user'] : [];
     $un = sn_normalize_username((string)($lu['username'] ?? ''));
     $name = mb_substr(trim((string)($lu['name'] ?? '')), 0, 80);
@@ -132,7 +142,7 @@ function sn_act_claim(PDO $db, array $in, string $ua): array
     $id = sn_client_id($lu['id'] ?? null) ?? sn_uid('u');
     if (sn_val($db, 'SELECT 1 FROM ' . sn_tbl('users') . ' WHERE id = ?', [$id])) $id = sn_uid('u');
     $created = sn_dt_from_iso($lu['createdAt'] ?? null) ?? sn_utc();
-    $avatar = json_encode(is_array($lu['avatar'] ?? null) ? $lu['avatar'] : new stdClass(), JSON_UNESCAPED_UNICODE);
+    $avatar = sn_avatar_json($lu['avatar'] ?? null);
 
     sn_tx($db, function (PDO $db) use ($in, $lu, $id, $un, $name, $stored, $created, $avatar) {
         sn_q($db, 'INSERT INTO ' . sn_tbl('users') . ' (id, username, name, pass_hash, grade, school, city, email, phone, avatar_json, clock_style, daily_goal_min, last_day_seen, created_at, last_login)
@@ -159,7 +169,7 @@ function sn_act_user_update(PDO $db, array $user, array $in): array
     $str('name', 80); $str('grade', 60); $str('school', 120); $str('city', 80); $str('email', 120); $str('phone', 30);
     if (array_key_exists('clockStyle', $patch)) { $sets[] = 'clock_style = ?'; $vals[] = $patch['clockStyle'] === 'analog' ? 'analog' : 'digital'; }
     if (isset($patch['dailyGoalMin']) && is_numeric($patch['dailyGoalMin'])) { $sets[] = 'daily_goal_min = ?'; $vals[] = max(10, min(960, (int)$patch['dailyGoalMin'])); }
-    if (isset($patch['avatar']) && is_array($patch['avatar'])) { $sets[] = 'avatar_json = ?'; $vals[] = mb_substr(json_encode($patch['avatar'], JSON_UNESCAPED_UNICODE), 0, 255); }
+    if (isset($patch['avatar']) && is_array($patch['avatar'])) { $sets[] = 'avatar_json = ?'; $vals[] = sn_avatar_json($patch['avatar'], (string)($user['avatar_json'] ?? '{}')); }   // برشِ خامِ JSON می‌توانست JSON نامعتبر بسازد
     if (!$sets) return sn_ok();
     $vals[] = $user['id'];
     sn_q($db, 'UPDATE ' . sn_tbl('users') . ' SET ' . implode(', ', $sets) . ' WHERE id = ?', $vals);
@@ -175,43 +185,74 @@ function sn_system_msg(PDO $db, string $gid, string $text): void
     sn_q($db, 'INSERT INTO ' . sn_tbl('messages') . ' (id, group_id, user_id, is_system, body, created_at) VALUES (?,?,NULL,1,?,?)', [sn_uid('m'), $gid, mb_substr($text, 0, 1000), sn_utc_ms()]);
 }
 
-/** سند گروه دقیقاً هم‌شکل state.groups[id] در کلاینت */
+/**
+ * سند چند گروه با کوئری‌های «جمعی» (۴ کوئری برای همهٔ گروه‌ها، نه ۴ کوئری برای هر گروه).
+ * poll هر ۸ ثانیه اجرا می‌شود و هاست اشتراکی سهمیهٔ کوئری ساعتی دارد؛ با راه قبلی هزینه با تعداد کل گروه‌های سایت رشد می‌کرد.
+ * $chatFor: id گروه‌هایی که چت‌شان لازم است (گروه‌های خودِ کاربر)؛ بقیه chat => [] می‌گیرند.
+ * خروجی: [groupId => doc] دقیقاً هم‌شکل state.groups[id] در کلاینت.
+ */
+function sn_groups_docs(PDO $db, array $rows, array $chatFor, ?string $since, int $limit): array
+{
+    $ids = []; foreach ($rows as $g) $ids[] = (string)$g['id'];
+    $out = []; if (!$ids) return $out;
+    $members = []; $pending = []; $breaks = []; $chat = [];
+    $recent = gmdate('Y-m-d H:i:s', time() - 2 * 86400);
+    foreach (array_chunk($ids, 200) as $chunk) {
+        $ph = implode(',', array_fill(0, count($chunk), '?'));
+        foreach (sn_all($db, 'SELECT group_id, user_id FROM ' . sn_tbl('group_members') . " WHERE group_id IN ($ph) ORDER BY group_id, joined_at, user_id", $chunk) as $r) $members[(string)$r['group_id']][] = (string)$r['user_id'];
+        foreach (sn_all($db, 'SELECT group_id, user_id, note, created_at FROM ' . sn_tbl('join_requests') . " WHERE status = 'pending' AND group_id IN ($ph) ORDER BY group_id, created_at", $chunk) as $r) $pending[(string)$r['group_id']][] = ['userId' => (string)$r['user_id'], 'note' => (string)$r['note'], 'at' => sn_iso($r['created_at'])];
+        foreach (sn_all($db, 'SELECT * FROM ' . sn_tbl('break_requests') . " WHERE group_id IN ($ph) AND (status = 'pending' OR ended_at IS NULL OR decided_at > ?) ORDER BY group_id, created_at", array_merge($chunk, [$recent])) as $r) {
+            $b = ['id' => (string)$r['id'], 'userId' => (string)$r['user_id'], 'minutes' => (int)$r['minutes'], 'status' => (string)$r['status'], 'at' => sn_ms($r['created_at'])];
+            if ($r['decided_at']) $b['approvedAt'] = sn_ms($r['decided_at']);
+            if ($r['ended_at']) { $b['ended'] = true; $b['endedAt'] = sn_ms($r['ended_at']); }
+            $breaks[(string)$r['group_id']][] = $b;
+        }
+    }
+    $chatIds = array_values(array_intersect($ids, array_map('strval', $chatFor)));
+    if ($chatIds) {
+        $lim = max(1, min(1000, $limit));
+        foreach (array_chunk($chatIds, 200) as $chunk) {
+            $ph = implode(',', array_fill(0, count($chunk), '?'));
+            if ($since) {
+                foreach (sn_all($db, 'SELECT * FROM ' . sn_tbl('messages') . " WHERE group_id IN ($ph) AND created_at >= ? ORDER BY group_id, seq", array_merge($chunk, [$since])) as $m) $chat[(string)$m['group_id']][] = $m;
+            } else {
+                // آخرین $lim پیام هر گروه: همه را نزولی بر اساس seq می‌خوانیم و در PHP برش می‌زنیم (چت هر گروه به‌هرحال سقف ۳۰۰ دارد)
+                $chat += array_fill_keys(array_map('strval', $chunk), []);
+                foreach (sn_all($db, 'SELECT * FROM ' . sn_tbl('messages') . " WHERE group_id IN ($ph) ORDER BY seq DESC", $chunk) as $m) { if (count($chat[(string)$m['group_id']]) < $lim) $chat[(string)$m['group_id']][] = $m; }
+                foreach ($chat as $gid => $list) $chat[$gid] = array_reverse($list);
+            }
+        }
+    }
+    foreach ($rows as $g) {
+        $gid = (string)$g['id'];
+        $mem = $members[$gid] ?? [];
+        if (($pos = array_search((string)$g['manager_id'], $mem, true)) !== false) { array_splice($mem, $pos, 1); array_unshift($mem, (string)$g['manager_id']); }
+        $msgs = [];
+        foreach (($chat[$gid] ?? []) as $m) {
+            $msg = ['id' => (string)$m['id'], 'text' => (string)$m['body'], 'at' => sn_iso($m['created_at'])];
+            if ($m['is_system']) $msg['system'] = true; else $msg['userId'] = (string)$m['user_id'];
+            $msgs[] = $msg;
+        }
+        $out[$gid] = [
+            'id' => $gid, 'code' => (string)$g['code'], 'name' => (string)$g['name'], 'desc' => (string)$g['description'],
+            'managerId' => (string)$g['manager_id'], 'memberIds' => $mem, 'pending' => $pending[$gid] ?? [], 'breaks' => $breaks[$gid] ?? [],
+            'conditions' => ['minDailyMin' => (int)$g['min_daily_min'], 'maxBreakMin' => (int)$g['max_break_min'], 'chatRules' => (bool)$g['chat_rules'], 'focusMode' => (bool)$g['focus_mode']],
+            'chat' => $msgs, 'createdAt' => sn_iso($g['created_at']),
+        ];
+    }
+    return $out;
+}
+
+/** سند یک گروه (از همان مسیر جمعی؛ خروجی هم‌شکل قبل) */
 function sn_group_doc(PDO $db, array $g, ?string $since = null, int $limit = 300, bool $withChat = true): array
 {
     $gid = (string)$g['id'];
-    $members = sn_member_ids($db, $gid);
-    if (($pos = array_search((string)$g['manager_id'], $members, true)) !== false) { array_splice($members, $pos, 1); array_unshift($members, (string)$g['manager_id']); }
-    $pending = array_map(function ($r) { return ['userId' => (string)$r['user_id'], 'note' => (string)$r['note'], 'at' => sn_iso($r['created_at'])]; },
-        sn_all($db, 'SELECT user_id, note, created_at FROM ' . sn_tbl('join_requests') . ' WHERE group_id = ? AND status = ? ORDER BY created_at', [$gid, 'pending']));
-    $recent = gmdate('Y-m-d H:i:s', time() - 2 * 86400);
-    $breaks = array_map(function ($r) {
-        $b = ['id' => (string)$r['id'], 'userId' => (string)$r['user_id'], 'minutes' => (int)$r['minutes'], 'status' => (string)$r['status'], 'at' => sn_ms($r['created_at'])];
-        if ($r['decided_at']) $b['approvedAt'] = sn_ms($r['decided_at']);
-        if ($r['ended_at']) { $b['ended'] = true; $b['endedAt'] = sn_ms($r['ended_at']); }
-        return $b;
-    }, sn_all($db, 'SELECT * FROM ' . sn_tbl('break_requests') . " WHERE group_id = ? AND (status = 'pending' OR ended_at IS NULL OR decided_at > ?) ORDER BY created_at", [$gid, $recent]));
-    $chat = [];
-    if ($withChat) {
-        $rows = $since
-            ? sn_all($db, 'SELECT * FROM ' . sn_tbl('messages') . ' WHERE group_id = ? AND created_at >= ? ORDER BY seq', [$gid, $since])
-            : sn_all($db, 'SELECT * FROM ' . sn_tbl('messages') . ' WHERE group_id = ? ORDER BY seq DESC LIMIT ' . max(1, min(1000, $limit)), [$gid]);
-        if (!$since) $rows = array_reverse($rows);
-        foreach ($rows as $m) {
-            $msg = ['id' => (string)$m['id'], 'text' => (string)$m['body'], 'at' => sn_iso($m['created_at'])];
-            if ($m['is_system']) $msg['system'] = true; else $msg['userId'] = (string)$m['user_id'];
-            $chat[] = $msg;
-        }
-    }
-    return [
-        'id' => $gid, 'code' => (string)$g['code'], 'name' => (string)$g['name'], 'desc' => (string)$g['description'],
-        'managerId' => (string)$g['manager_id'], 'memberIds' => $members, 'pending' => $pending, 'breaks' => $breaks,
-        'conditions' => ['minDailyMin' => (int)$g['min_daily_min'], 'maxBreakMin' => (int)$g['max_break_min'], 'chatRules' => (bool)$g['chat_rules'], 'focusMode' => (bool)$g['focus_mode']],
-        'chat' => $chat, 'createdAt' => sn_iso($g['created_at']),
-    ];
+    return sn_groups_docs($db, [$g], $withChat ? [$gid] : [], $since, $limit)[$gid];
 }
 
 function sn_act_group_create(PDO $db, string $uid, array $in): array
 {
+    if (!sn_rate($db, 'gcreate:' . $uid, 30, 3600)) return sn_fail('too-many-requests', 429);
     $g = is_array($in['group'] ?? null) ? $in['group'] : [];
     $name = mb_substr(trim((string)($g['name'] ?? '')), 0, 80);
     if ($name === '') return sn_fail('اسم گروه را وارد کن.');
@@ -334,6 +375,7 @@ function sn_act_chat_send(PDO $db, string $uid, array $in): array
     if (!sn_is_member($db, (string)$g['id'], $uid)) return sn_fail('فقط اعضا می‌توانند در چت بنویسند.', 403);
     $text = trim((string)($in['text'] ?? ''));
     if ($text === '' || mb_strlen($text) > 1000) return sn_fail('متن پیام نامعتبر است.');
+    if (!sn_rate($db, 'chat:' . $uid, 20, 10)) return sn_fail('کمی آهسته‌تر بنویس؛ پیام‌ها پشت سر هم زیاد است.', 429);   // اسپم/سیل چت
     $system = !empty($in['system']);
     $bad = sn_profanity_word($text);
     if ($bad !== null && !$system) return sn_fail('این پیام شامل فحش/توهین است و ارسال نمی‌شود. 🚫');
@@ -620,8 +662,7 @@ function sn_state_for(PDO $db, array $user, string $today): array
     $uid = (string)$user['id'];
     $allUsers = array_map(function ($r) { return (string)$r['id']; }, sn_all($db, 'SELECT id FROM ' . sn_tbl('users') . ' ORDER BY created_at, id'));
     $myGroups = array_map(function ($r) { return (string)$r['group_id']; }, sn_all($db, 'SELECT group_id FROM ' . sn_tbl('group_members') . ' WHERE user_id = ?', [$uid]));
-    $groups = [];
-    foreach (sn_all($db, 'SELECT * FROM ' . sn_tbl('groups') . ' ORDER BY created_at, id') as $g) $groups[(string)$g['id']] = sn_group_doc($db, $g, null, 300, in_array((string)$g['id'], $myGroups, true));
+    $groups = sn_groups_docs($db, sn_all($db, 'SELECT * FROM ' . sn_tbl('groups') . ' ORDER BY created_at, id'), $myGroups, null, 300);
     $from = gmdate('Y-m-d', (int)floor((sn_ts($today . ' 00:00:00') ?: time()) - 6 * 86400));
     $plan = sn_plan_doc($db, $uid);
     $state = [
@@ -640,15 +681,14 @@ function sn_act_poll(PDO $db, array $user, array $in, string $today): array
 {
     $uid = (string)$user['id'];
     $since = sn_dt_from_iso($in['since'] ?? null);
-    sn_q($db, 'UPDATE ' . sn_tbl('users') . ' SET last_day_seen = ? WHERE id = ? AND (last_day_seen IS NULL OR last_day_seen < ?)', [$today, $uid, $today]);
+    if ((string)($user['last_day_seen'] ?? '') < $today) sn_q($db, 'UPDATE ' . sn_tbl('users') . ' SET last_day_seen = ? WHERE id = ? AND (last_day_seen IS NULL OR last_day_seen < ?)', [$today, $uid, $today]);   // فقط با تغییر روز (نه هر poll)
 
     $myGroups = array_map(function ($r) { return (string)$r['group_id']; }, sn_all($db, 'SELECT group_id FROM ' . sn_tbl('group_members') . ' WHERE user_id = ?', [$uid]));
     $groups = []; $userIds = [$uid];
-    foreach (sn_all($db, 'SELECT * FROM ' . sn_tbl('groups') . ' ORDER BY created_at, id') as $g) {
-        $mine = in_array((string)$g['id'], $myGroups, true);
-        $doc = sn_group_doc($db, $g, $mine ? $since : null, 300, $mine);
+    foreach (sn_groups_docs($db, sn_all($db, 'SELECT * FROM ' . sn_tbl('groups') . ' ORDER BY created_at, id'), $myGroups, $since, 300) as $gid => $doc) {
+        $mine = in_array($gid, $myGroups, true);
         if (!$mine) unset($doc['chat']);
-        $groups[(string)$g['id']] = $doc;
+        $groups[$gid] = $doc;
         if ($mine) $userIds = array_merge($userIds, $doc['memberIds'], array_column($doc['pending'], 'userId'), array_column($doc['breaks'], 'userId'));
     }
     $daily = sn_daily_range($db, $today, $today);

@@ -8,6 +8,7 @@
  * احراز هویت: کوکی HttpOnly «sn_token» یا هدر «Authorization: Bearer <token>»
  */
 define('SN_API', true);
+if (PHP_SAPI !== 'cli' && function_exists('header_remove')) { header_remove('X-Powered-By'); }   // نسخهٔ PHP را به بازدیدکننده نگو
 // اگر این فایل اشتباهاً در ریشهٔ سایت کنار index.html قرار گرفته و مرورگر مستقیم آن را باز کرده باشد → به سایت برو
 if (PHP_SAPI !== 'cli' && empty($_GET['a']) && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && is_file(__DIR__ . '/index.html')
     && isset($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'text/html') !== false) {
@@ -104,6 +105,13 @@ if (!empty($res['_token']) && is_string($res['_token'])) {
             setcookie('sn_token', $raw, $exp, '/; SameSite=Lax', '', $secure, true);
         }
     }
+}
+if (!empty($res['_clear_token']) && !headers_sent()) {   // خروج: کوکی HttpOnly توکن را هم منقضی کن (رکوردش در DB قبلاً حذف شده)
+    $exp = time() - 3600;
+    $secure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    if (PHP_VERSION_ID >= 70300) setcookie('sn_token', '', ['expires' => $exp, 'path' => '/', 'secure' => $secure, 'httponly' => true, 'samesite' => 'Lax']);
+    else setcookie('sn_token', '', $exp, '/; SameSite=Lax', '', $secure, true);
+    unset($res['_clear_token']);
 }
 $status = (int)($res['_status'] ?? 200); unset($res['_status']);
 sn_json_out($res, $status);

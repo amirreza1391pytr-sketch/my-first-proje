@@ -10,8 +10,8 @@ require __DIR__ . '/lib/bootstrap.php';
 
 $key = trim((string)($_GET['key'] ?? ''));
 $want = (string)sn_config('TEST_KEY', '');
-if ($want === '') { http_response_code(403); exit('TEST_KEY در api/config.php خالی است. یک مقدار دلخواه (مثل sn-8f3k2q) بگذار، ذخیره کن و دوباره همین آدرس را باز کن.'); }
-if ($key === '' || !hash_equals($want, $key)) { http_response_code(403); exit('کلید اشتباه است. همین صفحه را با ?key=' . $want . ' باز کن (دقیقاً همان TEST_KEY که در api/config.php نوشته‌ای: بدون فاصله، با همین حروف بزرگ/کوچک).'); }
+if ($want === '') { http_response_code(403); exit('TEST_KEY در api/config.php خالی است. یک رشتهٔ تصادفی بلند (حداقل ۱۶ کاراکتر؛ مثلاً خروجی random_bytes) بگذار، ذخیره کن و دوباره همین آدرس را باز کن.'); }
+if ($key === '' || !hash_equals($want, $key)) { http_response_code(403); exit('کلید اشتباه است. مقدار TEST_KEY را از api/config.php کپی کن و دقیقاً همان را بفرست: ?key=…'); }
 
 $wantJson = (($_GET['format'] ?? '') === 'json');
 $report = ['ok' => true, 'time' => sn_iso(sn_utc()), 'php' => PHP_VERSION, 'checks' => []];
@@ -28,7 +28,7 @@ try {
 
 if ($db) {
     $prefix = (string)sn_config('DB_PREFIX', 'sn_');
-    $tables = ['users', 'auth_tokens', 'groups', 'group_members', 'join_requests', 'messages', 'break_requests', 'plans', 'plan_days', 'plan_slots', 'tasks', 'sessions', 'daily_stats', 'presence', 'learned', 'celebrations'];
+    $tables = ['users', 'auth_tokens', 'groups', 'group_members', 'join_requests', 'messages', 'break_requests', 'plans', 'plan_days', 'plan_slots', 'tasks', 'sessions', 'daily_stats', 'presence', 'throttle', 'learned', 'celebrations'];
     $schema = (string)sn_val($db, 'SELECT DATABASE()');
     $charset = (string)sn_val($db, 'SELECT DEFAULT_CHARACTER_SET_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?', [$schema]);
 
@@ -68,7 +68,7 @@ if ($db) {
         $check('write', true, 'INSERT/DELETE آزمایشی موفق');
     } catch (Throwable $e) { $check('write', false, $e->getMessage()); }
 
-    try { $report['grants'] = array_map(function ($r) { return implode(' ', array_values($r)); }, sn_all($db, 'SHOW GRANTS')); } catch (Throwable $e) { $report['grants'] = ['(SHOW GRANTS در دسترس نیست)']; }
+    try { $report['grants'] = array_map(function ($r) { return preg_replace("/IDENTIFIED BY PASSWORD '[^']*'/i", "IDENTIFIED BY PASSWORD '[پنهان]'", implode(' ', array_values($r))); }, sn_all($db, 'SHOW GRANTS')); } catch (Throwable $e) { $report['grants'] = ['(SHOW GRANTS در دسترس نیست)']; }
 }
 
 if ($wantJson) { header('Content-Type: application/json; charset=utf-8'); echo json_encode($report, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT); exit; }

@@ -65,10 +65,13 @@ function sn_issue_token(PDO $db, string $userId, string $ua): string
 function sn_user_by_token(PDO $db, $token): ?array
 {
     if (!is_string($token) || $token === '' || !preg_match('/^[a-f0-9]{64}$/', $token)) return null;
-    $row = sn_one($db, 'SELECT t.seq, t.expires_at, u.* FROM ' . sn_tbl('auth_tokens') . ' t JOIN ' . sn_tbl('users') . ' u ON u.id = t.user_id WHERE t.token_hash = ?', [hash('sha256', $token)]);
+    $row = sn_one($db, 'SELECT t.seq, t.expires_at, t.last_seen_at, u.* FROM ' . sn_tbl('auth_tokens') . ' t JOIN ' . sn_tbl('users') . ' u ON u.id = t.user_id WHERE t.token_hash = ?', [hash('sha256', $token)]);
     if (!$row) return null;
     if (sn_ts($row['expires_at']) < time()) { sn_q($db, 'DELETE FROM ' . sn_tbl('auth_tokens') . ' WHERE seq = ?', [$row['seq']]); return null; }
-    sn_q($db, 'UPDATE ' . sn_tbl('auth_tokens') . ' SET last_seen_at = ? WHERE seq = ?', [sn_utc(), $row['seq']]);
+    // last_seen_at فقط هر ۶۰ ثانیه یک‌بار به‌روز می‌شود (poll هر ۸ ثانیه است؛ نوشتن روی هر درخواست سهمیهٔ کوئری هاست را می‌سوزاند)
+    $seen = sn_ts($row['last_seen_at'] ?? null);
+    if ($seen === null || time() - $seen >= 60) sn_q($db, 'UPDATE ' . sn_tbl('auth_tokens') . ' SET last_seen_at = ? WHERE seq = ?', [sn_utc(), $row['seq']]);
+    unset($row['last_seen_at']);
     return $row;
 }
 

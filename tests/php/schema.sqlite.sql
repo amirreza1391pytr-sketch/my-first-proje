@@ -98,3 +98,4 @@ CREATE TABLE sn_learned (
 );
 CREATE INDEX idx_learned_user ON sn_learned(user_id, created_at);
 CREATE TABLE sn_celebrations (date_key TEXT PRIMARY KEY, payload_json TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE sn_throttle (bucket TEXT PRIMARY KEY, hits INTEGER NOT NULL DEFAULT 1, window_start INTEGER NOT NULL);

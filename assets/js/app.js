@@ -34,14 +34,21 @@ const App = (() => {
     wireAuth();
     Store.onChange((src) => {
       if (src === 'external') {
+        // در صحنهٔ میز، desk.js خودش به external گوش می‌دهد و رندر می‌کند (رندر دوباره = دو برابر کار + از دست رفتن پیش‌نویس چت)
+        if (current === '/desk' && Desk.externalHandled) return;
         if (current === '/desk' || current === '/leaderboard') refresh();
         else refreshHeader();
+      } else if (src === 'presence') {   // نشستن/بلند شدن/استراحت اعضا → فقط صندلی‌ها سبک به‌روز شوند
+        if (!(current === '/desk' && Desk.refreshLive())) refreshHeader();
       } else refreshHeader();
     });
     // حفظ حضور (presence) وقتی جلسه‌ای فعال است ولی کاربر سر میز نیست
     setInterval(() => { const me = Store.me(); const s = Desk.session; if (me && s && s.userId === me.id) Store.setPresence(me.id, { studyingSince: Date.now() - Desk.elapsedMs(), groupId: s.groupId, onBreak: !!s.pausedAt }); }, 10000);
     // جملهٔ روز برای صفحهٔ انگیزشی پس از ورود
     $('#quoteText').textContent = quoteOfDay();
+    if (Store.server && Store.server()) {   // حالت سرور: متن راهنمای «فقط مرورگر» درست نیست
+      const h = document.querySelector('.auth-card .hint'); if (h) h.textContent = 'داده‌ها روی سرور (MySQL) ذخیره می‌شود و با حساب خودت از هر دستگاهی در دسترس است. برای گروه واقعی، دوستان‌تان را با کد گروه دعوت کن.';
+    }
     // اگر لایهٔ سرور (api/ + MySQL) فعال باشد: با توکنِ ذخیره‌شده وارد می‌شویم یا حساب محلی را منتقل می‌کنیم
     const finish = () => { if (Store.me()) afterLogin(false); else showAuth(); window.addEventListener('hashchange', route); route(); };
     if (typeof Remote !== 'undefined' && Remote.enabled) Remote.afterLoad().then(finish, finish); else finish();
@@ -225,7 +232,7 @@ const App = (() => {
               <div class="row-gap"><button class="btn ghost danger" id="btnLogout">خروج از حساب</button>${!Store.raw.sampleCleared ? '<button class="btn ghost" id="btnClearSamples">🧹 حذف داده‌های نمونه</button>' : ''}</div>
               <button class="btn primary" id="btnSave">💾 ذخیرهٔ اطلاعات</button>
             </div>
-            <p class="hint">اطلاعات فقط در مرورگر خودت ذخیره می‌شود؛ رمز عبور به‌صورت هش‌شده نگهداری می‌شود.</p>
+            <p class="hint">${Store.server() ? 'اطلاعات روی سرور ذخیره می‌شود؛ رمز عبور فقط به‌صورت هش‌شده نگهداری می‌شود.' : 'اطلاعات فقط در مرورگر خودت ذخیره می‌شود؛ رمز عبور به‌صورت هش‌شده نگهداری می‌شود.'}</p>
           </div>
         </div>
       </section>`;

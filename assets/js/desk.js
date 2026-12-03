@@ -89,6 +89,9 @@ const Desk = (() => {
   // ---------------------------------------------------------------- رندر اصلی
   function render(container) {
     root = container;
+    // متنِ تایپ‌شده ولی نفرستاده‌شده در چت، با رندر مجدد (پیام جدیدِ دیگران / حضور) نباید از بین برود
+    const prevInput = root && root.querySelector ? root.querySelector('#chatText') : null;
+    const draft = prevInput ? prevInput.value : ''; const hadFocus = !!(prevInput && document.activeElement === prevInput);
     clearIntervalAll();
     Clock.unbindWithin(root);
     loadSession();
@@ -96,10 +99,25 @@ const Desk = (() => {
     const hash = location.hash.replace(/^#\/desk\/?/, '');
     const parts = hash.split('/').filter(Boolean);
     for (const k of Object.keys(cinemaDone)) delete cinemaDone[k];   // با ترک میز، ورود بعدی دوباره سینمایی است
-    if (!parts.length) return renderLanding(root, me);
-    if (parts[0] === 'solo') return renderDesk(root, me, null);
-    if (parts[0] === 'group' && parts[1]) return renderDesk(root, me, parts[1]);
-    return renderGroupHub(root, me);
+    if (!parts.length) renderLanding(root, me);
+    else if (parts[0] === 'solo') renderDesk(root, me, null);
+    else if (parts[0] === 'group' && parts[1]) renderDesk(root, me, parts[1]);
+    else renderGroupHub(root, me);
+    if (draft) { const inp = root.querySelector('#chatText'); if (inp) { inp.value = draft; if (hadFocus) inp.focus(); } }
+  }
+
+  /** به‌روزرسانی سبکِ صندلی‌ها (حضور/استراحت اعضا) بدون رندر کامل صفحه — برای رویداد presence؛ true اگر انجام شد */
+  function refreshLive() {
+    if (!root || !root.isConnected || cinemaActive) return false;
+    const seats = root.querySelector('.seats'); if (!seats) return false;
+    const me = Store.me(); if (!me) return false;
+    const parts = location.hash.replace(/^#\/desk\/?/, '').split('/').filter(Boolean);
+    const g = parts[0] === 'group' && parts[1] ? Store.group(parts[1]) : null;
+    const members = (g ? g.memberIds : [me.id]).map((id) => memberState(id, me)).filter(Boolean);
+    seats.style.setProperty('--n', members.length);
+    seats.innerHTML = members.map((m) => seatHTML(m, g)).join('');
+    bindSeatClocks(root, members);
+    return true;
   }
 
   // ---------------------------------------------------------------- صفحهٔ ورودی
@@ -671,5 +689,6 @@ const Desk = (() => {
   /** توقف تایمرهای صفحه (هنگام ترک میز) */
   function stop() { clearIntervalAll(); clearCinemaTimers(); cinemaActive = false; document.querySelectorAll('.cinema').forEach((el) => el.remove()); }
 
-  return { render, stop, startSession, endSession, pauseSession, resumeSession, loadSession, get session() { return session; }, elapsedMs, filter };
+  return { render, stop, startSession, endSession, pauseSession, resumeSession, loadSession, refreshLive, get session() { return session; }, elapsedMs, filter,
+    get externalHandled() { return !!(unsubChange && root && root.isConnected && root.querySelector('#deskScene')); } };   // app.js: نگران دوباره‌کاری نباشد
 })();
