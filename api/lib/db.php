@@ -73,6 +73,25 @@ function sn_upsert_row(PDO $db, string $table, array $key, array $values, ?strin
     }
 }
 
+/** کد خطای MySQL از پیام PDOException (مثل 1044، 1045، 2002) — برای تشخیص بدون افشای جزئیات */
+function sn_pdo_code(Throwable $e): ?string
+{
+    if (preg_match('/\[(\d{3,5})\]/', $e->getMessage(), $m)) return $m[1];
+    $c = (string)$e->getCode();
+    return preg_match('/^\d{4}$/', $c) ? $c : null;
+}
+/** راهنمای فارسی برای خطاهای رایج اتصال */
+function sn_pdo_hint(Throwable $e): string
+{
+    $msg = $e->getMessage(); $code = sn_pdo_code($e);
+    if ($code === '1044') return 'نام دیتابیس (DB_NAME) اشتباه است یا کاربر MySQL به این دیتابیس اختصاص داده نشده (پنل → MySQL Databases → Add User To Database). هاست/کاربر/رمز درست‌اند.';
+    if ($code === '1045') return 'نام کاربری یا رمز MySQL (DB_USER/DB_PASS) اشتباه است. DB_HOST درست است.';
+    if ($code === '2002' || stripos($msg, 'getaddrinfo') !== false || stripos($msg, 'No such file') !== false) return 'DB_HOST اشتباه است (نام هاست MySQL را از پنل کپی کن؛ «localhost» نیست) یا پورت.';
+    if (strpos($msg, 'could not find driver') !== false) return 'افزونهٔ pdo_mysql در این نسخهٔ PHP فعال نیست؛ نسخهٔ PHP را در پنل عوض کن.';
+    if (stripos($msg, 'Unknown database') !== false) return 'دیتابیس با این نام وجود ندارد؛ DB_NAME را از «List of MySQL Databases» پنل کپی کن.';
+    return 'خطای اتصال به MySQL.';
+}
+
 // ------------------------------------------------------------------ زمان
 function sn_utc(?int $ts = null): string { return gmdate('Y-m-d H:i:s', $ts === null ? time() : $ts); }
 function sn_utc_ms(?int $ts = null): string { $t = $ts === null ? microtime(true) : ($ts / 1000); return gmdate('Y-m-d H:i:s', (int)$t) . '.' . str_pad((string)((int)round(($t - floor($t)) * 1000)), 3, '0', STR_PAD_LEFT); }

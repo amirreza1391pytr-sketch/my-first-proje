@@ -49,8 +49,8 @@ if ($token === '' && preg_match('/^Bearer\s+([A-Za-z0-9._-]+)$/i', $authHeader, 
 $ctx = ['method' => $method, 'token' => $token, 'ip' => (string)($_SERVER['REMOTE_ADDR'] ?? ''), 'ua' => (string)($_SERVER['HTTP_USER_AGENT'] ?? '')];
 
 try {
-    $db = sn_db();
-    $user = sn_user_by_token($db, $token);
+    $db = $action === 'ping' ? null : sn_db();          // ping خودش اتصال را می‌آزماید و خطای دقیق برمی‌گرداند
+    $user = $db ? sn_user_by_token($db, $token) : null;
     $res = sn_dispatch($db, $action, $in, $user, $ctx);
 } catch (PDOException $e) {
     error_log('Study Nest DB error [' . $action . ']: ' . $e->getMessage());
