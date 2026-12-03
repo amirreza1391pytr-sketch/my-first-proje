@@ -27,12 +27,30 @@ const App = (() => {
 
   let current = '/profile';
   const $ = (s) => document.querySelector(s);
+  /** اجرای امن: خطای یک مرحله (مثلاً فایل JS که روی سرور نیست) نباید بقیهٔ صفحه را بیفتاند */
+  const safe = (fn) => { try { return fn(); } catch (e) { console.error(e); return undefined; } };
+  /** فایل‌های JS که بارگذاری نشده‌اند (مثلاً موقع آپلود دستی جا افتاده‌اند) — صفحه‌های مربوطه به‌جای صفحهٔ سیاه، پیام دقیق می‌دهند */
+  function missingModules() {
+    const miss = [];
+    if (typeof Avatar === 'undefined') miss.push('assets/js/avatar.js');
+    if (typeof Planner === 'undefined') miss.push('assets/js/planner.js');
+    if (typeof Desk === 'undefined') miss.push('assets/js/desk.js');
+    if (typeof Chat === 'undefined') miss.push('assets/js/chat.js');
+    if (typeof Leaderboard === 'undefined') miss.push('assets/js/leaderboard.js');
+    if (typeof Assistant === 'undefined') miss.push('assets/js/assistant.js');
+    return miss;
+  }
+  const ROUTE_FILE = { '/planner': 'planner.js', '/desk': 'desk.js', '/chat': 'chat.js', '/leaderboard': 'leaderboard.js', '/assistant': 'assistant.js' };
+  function missingBanner(miss) {
+    if (!miss.length) return '';
+    return `<div class="alert-warn" role="alert">⚠️ <span>این فایل‌ها روی سرور پیدا نشدند: <b class="mono">${miss.join('، ')}</b>. آن‌ها را از مخزن آپلود کن و صفحه را تازه کن؛ تا آن موقع بخش‌های وابسته کار نمی‌کنند.</span></div>`;
+  }
 
   // ---------------------------------------------------------------- init
   function init() {
     Store.load();
     Clock.start();
-    Clock.onMidnight((old) => Leaderboard.onMidnight(old));
+    if (typeof Leaderboard !== 'undefined') Clock.onMidnight((old) => Leaderboard.onMidnight(old));
     bindHeaderClock();
     wireAuth();
     Store.onChange((src) => {
@@ -188,24 +206,31 @@ const App = (() => {
     const r = ROUTES[base];
     current = base;
     const view = $('#view');
-    Clock.unbindWithin(view);
-    Desk.stop(); Leaderboard.stop(); Chat.stop();   // تایمرهای صفحهٔ قبلی
+    safe(() => Clock.unbindWithin(view));
+    safe(() => Desk.stop()); safe(() => Leaderboard.stop()); safe(() => Chat.stop());   // تایمرهای صفحهٔ قبلی
     document.title = `${r.title} · Study Nest`;
     $('#pageTitle').textContent = r.title;
-    renderNav(base);
+    safe(() => renderNav(base));
     closeSidebar();
-    try { r.render(view); } catch (err) { console.error(err); view.innerHTML = `<div class="glass card empty center"><h2>خطایی رخ داد</h2><p>${U.esc(err.message)}</p></div>`; }
+    const miss = missingModules();
+    const need = ROUTE_FILE[base];
+    if (need && miss.some((f) => f.endsWith('/' + need))) {
+      view.innerHTML = `<div class="glass card empty center"><div class="choice-icon solo">⚠️</div><h2>این بخش هنوز روی سرور کامل نیست</h2><p>فایل <b class="mono">assets/js/${need}</b> بارگذاری نشد؛ آن را از مخزن آپلود کن و صفحه را تازه کن.</p></div>`;
+    } else {
+      try { r.render(view); } catch (err) { console.error(err); view.innerHTML = `<div class="glass card empty center"><h2>خطایی رخ داد</h2><p>${U.esc(err.message)}</p></div>`; }
+    }
+    const banner = missingBanner(miss); if (banner) view.insertAdjacentHTML('afterbegin', banner);
     refreshHeader();
     window.scrollTo({ top: 0 });
   }
 
   /** نشان «پیام نخوانده» کنار «گفتگو» در ناوبری */
   function unreadBadge() {
-    const me = Store.me(); const n = (me && typeof Chat !== 'undefined') ? Chat.totalUnread(me.id) : 0;
+    const me = Store.me(); const n = (me && typeof Chat !== 'undefined') ? safe(() => Chat.totalUnread(me.id)) || 0 : 0;
     return `<span class="nav-badge ${n ? '' : 'hidden'}" data-badge="chat" title="پیام نخوانده">${n ? U.fa(n) : ''}</span>`;
   }
   function updateNavBadge() {
-    const me = Store.me(); const n = (me && typeof Chat !== 'undefined') ? Chat.totalUnread(me.id) : 0;
+    const me = Store.me(); const n = (me && typeof Chat !== 'undefined') ? safe(() => Chat.totalUnread(me.id)) || 0 : 0;
     document.querySelectorAll('[data-badge="chat"]').forEach((el) => { el.textContent = n ? U.fa(n) : ''; el.classList.toggle('hidden', !n); });
   }
   function renderNav(active) {
