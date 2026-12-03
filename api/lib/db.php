@@ -1,4 +1,5 @@
 <?php
+if (!defined('SN_API')) { http_response_code(403); exit('Forbidden'); }
 /**
  * Study Nest — لایهٔ دسترسی به داده (PDO)
  * همهٔ توابع $db را صریح می‌گیرند تا با MySQL واقعی و همچنین SQLite (تست محلی) کار کنند.
@@ -150,6 +151,6 @@ function sn_bool($v): bool { return $v === true || $v === 1 || $v === '1' || $v 
 function sn_json_out(array $res, int $status = 200): void
 {
     if (!headers_sent()) { header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store'); http_response_code($status); }
-    echo json_encode($res, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    echo json_encode($res, JSON_UNESCAPED_UNICODE | (defined('JSON_INVALID_UTF8_SUBSTITUTE') ? JSON_INVALID_UTF8_SUBSTITUTE : 0));
     exit;
 }

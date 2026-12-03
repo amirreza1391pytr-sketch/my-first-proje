@@ -1,4 +1,5 @@
 <?php
+if (!defined('SN_API')) { http_response_code(403); exit('Forbidden'); }
 /**
  * Study Nest — احراز هویت
  *  • رمز عبور: password_hash()/password_verify() (bcrypt/argon2 بسته به سرور)

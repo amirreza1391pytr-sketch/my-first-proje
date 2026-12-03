@@ -1,14 +1,7 @@
-# Study Nest — API: امنیت
-Options -Indexes
-ServerSignature Off
+# Study Nest — API (نسخهٔ سازگار با هاست اشتراکی: InfinityFree و مشابه)
+# فقط محافظت از فایل‌های حساس؛ عمداً بدون Options / php_flag / Header (روی هاست اشتراکی باعث 500 می‌شوند).
+# امنیت واقعی با خودِ PHP است: config.php فقط «return array» دارد و حتی اگر مستقیم باز شود هیچ چیزی نمایش نمی‌دهد.
 
-<IfModule mod_headers.c>
-  Header always set X-Content-Type-Options "nosniff"
-  Header always set X-Frame-Options "SAMEORIGIN"
-  Header always set Referrer-Policy "same-origin"
-</IfModule>
-
-# فایل‌های غیر PHP هرگز سرو نشوند (SQL، مستندات، بک‌آپ‌ها…)
 <FilesMatch "\.(sql|md|txt|log|ini|json|bak|orig|sample)$">
   <IfModule mod_authz_core.c>
     Require all denied
@@ -19,7 +12,6 @@ ServerSignature Off
   </IfModule>
 </FilesMatch>
 
-# فایل تنظیمات (رمز دیتابیس) هرگز قابل دانلود نیست؛ PHP آن را فقط با require می‌خواند
 <Files "config.php">
   <IfModule mod_authz_core.c>
     Require all denied
@@ -28,20 +20,11 @@ ServerSignature Off
     Order allow,deny
     Deny from all
   </IfModule>
-</FilesMatch>
+</Files>
 
-# Apache گاهی هدر Authorization را به PHP نمی‌رساند
+# اگر سرور هدر Authorization را به PHP نمی‌رساند (اختیاری؛ فقط وقتی mod_rewrite هست)
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteCond %{HTTP:Authorization} .
   RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
-</IfModule>
-
-<IfModule mod_php.c>
-  php_flag display_errors Off
-  php_flag log_errors On
-</IfModule>
-<IfModule mod_php7.c>
-  php_flag display_errors Off
-  php_flag log_errors On
 </IfModule>

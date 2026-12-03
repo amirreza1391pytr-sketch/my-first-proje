@@ -1,4 +1,5 @@
 <?php
+if (!defined('SN_API')) { http_response_code(403); exit('Forbidden'); }
 /**
  * Study Nest — اکشن‌های API
  * هر اکشن معادل یک تابع تغییردهندهٔ Store در assets/js/store.js (و چند مورد در desk.js) است.
