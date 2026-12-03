@@ -1,7 +1,7 @@
 /* ==========================================================================
    Study Nest — لایهٔ اتصال به سرور (PHP + MySQL در پوشهٔ api/)
    --------------------------------------------------------------------------
-   • اگر api/index.php پاسخ معتبر بدهد (a=ping) «حالـت سرور» فعال می‌شود: ورود/ثبت‌نام،
+   • اگر api/ping پاسخ معتبر بدهد (بدون mod_rewrite: api/index.php?a=ping) «حالـت سرور» فعال می‌شود: ورود/ثبت‌نام،
      گروه‌ها، چت، استراحت، برنامه، کارها، جلسه‌ها، حضور و دستیار از MySQL می‌آیند و در آن ذخیره می‌شوند.
    • در غیر این صورت (فایل api وجود ندارد، config.php ساخته نشده، شبکه قطع است) سایت دقیقاً
      مثل قبل با localStorage کار می‌کند؛ هیچ قابلیتی از دست نمی‌رود.
@@ -14,7 +14,13 @@ const Remote = (() => {
   const TKEY = 'studynest.v2.token';
   const NOSEED = 'studynest.v2.noseed';
   const cfg = (typeof window !== 'undefined' && window.STUDYNEST_CONFIG) || {};
-  const API = cfg.api || 'api/index.php';
+  let legacy = false;   // true = سرور آدرس تمیز را نمی‌فهمد (بدون mod_rewrite/.htaccess) → api/index.php?a=<action>
+  /** آدرس API برای یک اکشن: پیش‌فرض «تمیز» (api/ping ، api/task/add)؛ با cfg.api یا در حالت قدیمی → ?a=<action> */
+  function apiUrl(action) {
+    if (cfg.api) { const sep = cfg.api.includes('?') ? '&' : '?'; return `${cfg.api}${sep}a=${encodeURIComponent(action)}`; }
+    if (legacy) return `api/index.php?a=${encodeURIComponent(action)}`;
+    return 'api/' + String(action).split('/').map(encodeURIComponent).join('/');
+  }
   const ON_DESK_MS = 8000, IDLE_MS = 25000, PRESENCE_MIN_GAP = 15000;
 
   let enabled = false, probed = false;
@@ -29,13 +35,14 @@ const Remote = (() => {
   /** فراخوانی API: همیشه JSON برمی‌گرداند؛ خطای شبکه/پارس → throw */
   async function call(action, payload = {}, { timeout = 12000, method = 'POST' } = {}) {
     const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), timeout);
+    const send = () => fetch(apiUrl(action), {
+      method, credentials: 'same-origin', signal: ctrl.signal,
+      headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}),
+      body: method === 'POST' ? JSON.stringify(payload || {}) : undefined,
+    });
     try {
-      const sep = API.includes('?') ? '&' : '?';
-      const res = await fetch(`${API}${sep}a=${encodeURIComponent(action)}`, {
-        method, credentials: 'same-origin', signal: ctrl.signal,
-        headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}),
-        body: method === 'POST' ? JSON.stringify(payload || {}) : undefined,
-      });
+      let res = await send();
+      if (!legacy && !cfg.api && res.status === 404) { legacy = true; res = await send(); }   // سرور rewrite ندارد → یک بار با آدرس قدیمی
       const text = await res.text();
       let json = null; try { json = JSON.parse(text); } catch (e) { throw new Error('bad-json'); }
       if (!json || typeof json !== 'object') throw new Error('bad-json');
@@ -52,14 +59,20 @@ const Remote = (() => {
     if (probed) return enabled;
     probed = true;
     if (cfg.disabled || typeof fetch !== 'function') return (enabled = false);
-    try {
+    const probe = async () => {
       const r = await call('ping', {}, { method: 'GET', timeout: 5000 });
       enabled = !!(r && r.ok && r.api === 'studynest' && r.db !== false);
       if (r && r.ok === false && r.error === 'db-unavailable') {   // سرور هست ولی دیتابیس نه → کاربر بداند چرا حالت محلی است
         const msg = `سرور پیدا شد ولی اتصال به دیتابیس برقرار نشد${r.code ? ' (کد ' + r.code + ')' : ''}؛ فعلاً حالت محلی فعال است. ` + (r.hint || '');
         try { console.warn('[Study Nest]', msg); if (typeof U !== 'undefined') U.toast(msg, 'warn', 9000); } catch (e) { /* */ }
       }
-    } catch (e) { enabled = false; }
+    };
+    try { await probe(); }
+    catch (e) {
+      enabled = false;
+      // سرور آدرس تمیز را نمی‌فهمد (پاسخ غیرِ JSON، مثلاً .htaccess/mod_rewrite نیست) → یک بار با آدرس قدیمی؛ خطای شبکه → نه
+      if (!legacy && !cfg.api && e && e.message === 'bad-json') { legacy = true; try { await probe(); } catch (e2) { enabled = false; } }
+    }
     if (enabled) { try { localStorage.setItem(NOSEED, '1'); } catch (e) { /* */ } }   // در حالت سرور، دادهٔ نمونهٔ محلی ساخته نمی‌شود
     return enabled;
   }
@@ -143,7 +156,7 @@ const Remote = (() => {
 
   return {
     ready, afterLoad, call, op, presence, login, register, logout, poll, startPolling, stopPolling,
-    get enabled() { return enabled; }, get token() { return token; }, get pending() { return queue.length; }, get api() { return API; },
-    /** فقط برای تست */ _reset() { probed = false; enabled = false; token = ''; queue = []; backoff = 0; lastT = null; lastPresence = ''; lastPresenceAt = 0; offlineToasted = false; },
+    get enabled() { return enabled; }, get token() { return token; }, get pending() { return queue.length; }, get api() { return apiUrl(''); },
+    /** فقط برای تست */ _reset() { probed = false; enabled = false; legacy = false; token = ''; queue = []; backoff = 0; lastT = null; lastPresence = ''; lastPresenceAt = 0; offlineToasted = false; },
   };
 })();

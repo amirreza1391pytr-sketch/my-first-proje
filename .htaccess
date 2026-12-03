@@ -1,0 +1,17 @@
+# Study Nest — ریشهٔ سایت   (این فایل باید در htdocs/ کنار index.html باشد)
+# هدف: آدرس‌های تمیز. فقط DirectoryIndex و mod_rewrite؛ عمداً بدون Options / php_flag / Header
+# (روی هاست اشتراکی مثل InfinityFree باعث 500 می‌شوند).
+#
+#   /                  → index.html  (نام فایل در آدرس نمایش داده نمی‌شود؛ حتی اگر index.php هم در ریشه باشد)
+#   /index.html        → /            (301)
+#   بقیهٔ آدرس‌های تمیز (api/ ، api/ping ، api/install/ ، api/test/) در api/.htaccess تعریف شده‌اند.
+# اگر این فایل آپلود نشود، سایت مثل قبل با /index.html کار می‌کند.
+
+DirectoryIndex index.html index.php
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # فقط وقتی خودِ کاربر /index.html را تایپ/کلیک کرده (THE_REQUEST = درخواست اصلی)؛ دسترسی داخلی از / حلقه نمی‌شود
+  RewriteCond %{THE_REQUEST} \s/+index\.html[?\s]
+  RewriteRule ^index\.html$ / [R=301,L]
+</IfModule>

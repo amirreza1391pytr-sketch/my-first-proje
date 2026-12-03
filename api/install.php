@@ -1,7 +1,7 @@
 <?php
 /**
  * Study Nest — نصب جداول از مرورگر (بدون نیاز به phpMyAdmin)
- *   api/install.php?key=<TEST_KEY از config.php>
+ *   api/install/?key=<TEST_KEY از config.php>     (شکل قدیمی: api/install.php?key=…)
  * schema.sql را اجرا می‌کند (فقط CREATE TABLE IF NOT EXISTS → هیچ داده‌ای حذف/تغییر نمی‌شود؛ قابل تکرار).
  */
 define('SN_API', true);
@@ -39,5 +39,5 @@ header('Content-Type: text/html; charset=utf-8');
 <p class="muted"><?= htmlspecialchars($info, ENT_QUOTES, 'UTF-8') ?></p>
 <?php if ($done): ?><h2>جدول‌هایی که ساخته/موجود بودند (<?= count($done) ?>)</h2><ul><?php foreach ($done as $t): ?><li><code><?= htmlspecialchars($t, ENT_QUOTES, 'UTF-8') ?></code></li><?php endforeach; ?></ul><?php endif; ?>
 <?php if ($errors): ?><h2>خطاها</h2><ul class="bad"><?php foreach ($errors as $e): ?><li><?= htmlspecialchars($e, ENT_QUOTES, 'UTF-8') ?></li><?php endforeach; ?></ul><?php endif; ?>
-<p><a href="test.php?key=<?= urlencode($key) ?>">→ اجرای تست کامل (test.php)</a></p>
+<p><a href="test/?key=<?= urlencode($key) ?>">→ اجرای تست کامل (test)</a></p>
 </body></html>

@@ -34,7 +34,8 @@ function stateFor(u) {
 function groupDoc(g, since, withChat) { const chat = (db.chat[g.id] || []).filter((m) => !since || m.at >= since); return Object.assign(JSON.parse(JSON.stringify(g)), withChat ? { chat } : { chat: [] }); }
 let T = '2026-12-02T10:00:00.000Z';
 async function fakeFetch(url, opts = {}) {
-  const action = new URL(url, 'http://sn.local/').searchParams.get('a');
+  const u = new URL(url, 'http://sn.local/');
+  const action = u.searchParams.get('a') || decodeURIComponent(u.pathname.replace(/^\/api\//, '').replace(/\/+$/, ''));   // api/<action> یا ?a=<action>
   const body = opts.method === 'POST' ? JSON.parse(opts.body || '{}') : {};
   if (failNext > 0) { failNext--; throw new TypeError('Failed to fetch'); }
   const bearer = /Bearer\s+(\S+)/.exec(opts.headers?.Authorization || '');
@@ -102,7 +103,7 @@ await test('fetch موجود نیست → ready()=false (حالت محلی)', as
 await test('سرور HTML برمی‌گرداند (python http.server) → غیرفعال', async () => { reset(); pingMode = 'html'; assert.equal(await Remote.ready(), false); });
 await test('404 → غیرفعال', async () => { reset(); pingMode = '404'; assert.equal(await Remote.ready(), false); });
 await test('شبکه قطع → غیرفعال', async () => { reset(); failNext = 1; assert.equal(await Remote.ready(), false); });
-await test('حالت محلی: ثبت‌نام کاملاً localStorage (هیچ فراخوانی شبکه بعد از ping)', async () => { reset(); pingMode = 'html'; await Remote.ready(); Store.load(); const r = await Store.register({ username: 'local.user', name: 'محلی', pass: 'pass1234', grade: 'دوازدهم' }); assert.ok(r.ok); assert.ok(Store.me()); assert.deepEqual(callNames(), ['ping']); assert.equal(mem.has('studynest.v2.token'), false); });
+await test('حالت محلی: ثبت‌نام کاملاً localStorage (هیچ فراخوانی شبکه بعد از ping)', async () => { reset(); pingMode = 'html'; await Remote.ready(); Store.load(); const r = await Store.register({ username: 'local.user', name: 'محلی', pass: 'pass1234', grade: 'دوازدهم' }); assert.ok(r.ok); assert.ok(Store.me()); assert.deepEqual(callNames(), ['ping', 'ping'], 'دو probe: آدرس تمیز → (پاسخ غیر JSON) → آدرس قدیمی'); assert.equal(mem.has('studynest.v2.token'), false); });
 
 // ================================================================ حالت سرور: ورود/ثبت‌نام
 await test('ping معتبر → ready()=true و noseed=1 (در حالت سرور دادهٔ نمونهٔ محلی ساخته نمی‌شود)', async () => { reset(); assert.equal(await Remote.ready(), true); assert.equal(mem.get('studynest.v2.noseed'), '1'); Store.load(); assert.equal(Object.keys(Store.raw.users).length, 0); });

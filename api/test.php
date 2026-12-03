@@ -1,8 +1,8 @@
 <?php
 /**
  * Study Nest — تست اتصال و ساختار دیتابیس (برای اجرای روی هاست)
- *   api/test.php?key=<TEST_KEY از config.php>            → گزارش HTML (فارسی)
- *   api/test.php?key=<TEST_KEY>&format=json              → همان گزارش به‌صورت JSON
+ *   api/test/?key=<TEST_KEY از config.php>              → گزارش HTML (فارسی)     (شکل قدیمی: api/test.php?key=…)
+ *   api/test/?key=<TEST_KEY>&format=json                → همان گزارش به‌صورت JSON
  * هیچ داده‌ای تغییر نمی‌کند؛ فقط یک INSERT/DELETE آزمایشی روی ردیف تاریخ ۱۹۷۰-01-01 انجام می‌دهد که وجودش مهم نیست.
  */
 define('SN_API', true);
