@@ -1,8 +1,10 @@
 <?php
 /**
  * Study Nest — نقطهٔ ورود API
- *   GET  api/index.php?a=ping                       → وضعیت (کلاینت با آن تشخیص می‌دهد دیتابیس فعال است)
- *   POST api/index.php?a=<action>   body: JSON      → {"ok":true, …} | {"ok":false,"error":"…"}
+ *   GET  api/ping   (یا api/index.php?a=ping)       → وضعیت (کلاینت با آن تشخیص می‌دهد دیتابیس فعال است)
+ *   POST api/<action>   body: JSON   (یا api/index.php?a=<action>) → {"ok":true, …} | {"ok":false,"error":"…"}
+ *   GET  api/  در مرورگر                             → صفحهٔ وضعیت (HTML؛ فقط نمایش)
+ * آدرس‌های بدون پسوند با api/.htaccess (mod_rewrite) کار می‌کنند؛ بدون آن هم آدرس‌های .php?a= معتبرند.
  * احراز هویت: کوکی HttpOnly «sn_token» یا هدر «Authorization: Bearer <token>»
  */
 define('SN_API', true);
@@ -37,10 +39,12 @@ if ($method === 'POST') {
 foreach ($_GET as $k => $v) if (is_string($v) && !array_key_exists($k, $in)) $in[$k] = $v;
 $action = is_string($in['a'] ?? null) ? preg_replace('/[^a-z\/_-]/', '', $in['a']) : '';
 $action = is_string($action) ? $action : '';
-if ($action === '' && $method === 'GET') $action = 'ping';   // GET بدون ?a= → وضعیت (به‌جای خطای action-missing)
-
-// باز شدن مستقیم api/index.php در مرورگر بدون ?a= → صفحهٔ وضعیت (فقط نمایش؛ هیچ داده‌ای تغییر نمی‌کند)
-if ($action === '' && $method === 'GET' && strpos((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'text/html') !== false) {
+$isHtml = strpos((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'text/html') !== false;
+if ($action === '' && $method === 'GET' && $isHtml) {
+    // آدرس تمیز: اگر مرورگر مستقیم /api/index.php را باز کرده → /api/ (صفحهٔ وضعیت همان‌جا نمایش داده می‌شود)
+    $uriPath = parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+    if (PHP_SAPI !== 'cli' && is_string($uriPath) && substr($uriPath, -10) === '/index.php') { header('Location: ./', true, 301); exit; }
+    // GET بدون ?a= در مرورگر → صفحهٔ وضعیت (فقط نمایش؛ هیچ داده‌ای تغییر نمی‌کند)
     $ping = null; $code = null; $hint = ''; $server = '';
     try { $ping = sn_dispatch(null, 'ping', [], null, ['method' => 'GET']); } catch (Throwable $e) { $ping = ['ok' => false, 'error' => 'exception']; }
     $dbOk = !empty($ping['ok']); $server = (string)($ping['server'] ?? ''); $code = $ping['code'] ?? null; $hint = (string)($ping['hint'] ?? ($ping['error'] ?? ''));
@@ -53,13 +57,14 @@ if ($action === '' && $method === 'GET' && strpos((string)($_SERVER['HTTP_ACCEPT
     <p>اتصال به دیتابیس: <b class="<?= $dbOk ? 'ok' : 'bad' ?>"><?= $dbOk ? 'برقرار است ✅' : 'برقرار نشد ❌' ?></b>
     <?php if (!$dbOk): ?><br><span class="muted">کد: <code><?= htmlspecialchars((string)$code) ?></code> — <?= htmlspecialchars($hint, ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?></p>
     <h2>مراحل بعدی</h2><ol>
-      <li>ساخت جداول: <code><?= htmlspecialchars($base) ?>/install.php?key=TEST_KEY</code> (کلیدی که در config.php گذاشته‌ای)</li>
-      <li>تست کامل: <code><?= htmlspecialchars($base) ?>/test.php?key=TEST_KEY</code></li>
-      <li>سایت را باز کن؛ خودش از این API استفاده می‌کند (برنامه با <code>?a=ping</code> آن را می‌سنجد).</li>
+      <li>ساخت جداول: <code><?= htmlspecialchars($base) ?>/install/?key=TEST_KEY</code> (کلیدی که در config.php گذاشته‌ای)</li>
+      <li>تست کامل: <code><?= htmlspecialchars($base) ?>/test/?key=TEST_KEY</code></li>
+      <li>سایت را باز کن؛ خودش از این API استفاده می‌کند (برنامه <code><?= htmlspecialchars($base) ?>/ping</code> را می‌سنجد).</li>
     </ol>
-    <p class="muted">این صفحه فقط برای مرورگر است؛ برنامه همیشه JSON می‌گیرد.</p></body></html><?php
+    <p class="muted">این صفحه فقط برای مرورگر است؛ برنامه همیشه JSON می‌گیرد. (اگر آدرس‌های بدون پسوند کار نکردند، شکل قدیمی <code>install.php?key=…</code> هم معتبر است.)</p></body></html><?php
     exit;
 }
+if ($action === '' && $method === 'GET') $action = 'ping';   // کلاینت (fetch) بدون ?a= → وضعیت JSON (به‌جای خطای action-missing)
 
 // ---- محافظت CSRF تدافعی: درخواست‌های تغییردهنده باید هم‌مبدأ باشند
 if ($method === 'POST') {
