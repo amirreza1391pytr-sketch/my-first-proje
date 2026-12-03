@@ -26,6 +26,46 @@ const Store = (() => {
   function onChange(cb) { listeners.add(cb); return () => listeners.delete(cb); }
   function emit(src) { Array.from(listeners).forEach((cb) => { try { cb(src); } catch (e) { console.error(e); } }); }  // کپی می‌گیریم تا ثبت/حذف شنونده حین پیمایش حلقه نسازد
 
+  /** حالت سرور فعال است؟ (api/ + MySQL) — وگرنه همه‌چیز مثل قبل محلی است */
+  const server = () => typeof Remote !== 'undefined' && Remote.enabled;                 // سرور فعال است (برای ورود/ثبت‌نام)
+  const remote = () => server() && !!Remote.token;                                         // وارد شده روی سرور (برای همگام‌سازی تغییرات)
+  const sync = (action, payload) => { if (remote()) Remote.op(action, payload); };
+
+  /** جایگزینی کامل state با دادهٔ سرور (پس از ورود/ثبت‌نام/انتقال حساب/bootstrap) */
+  function hydrate(remoteState, user) {
+    const base = { v: 2, createdAt: nowISO(), session: { userId: user ? user.id : null, at: nowISO() }, users: {}, groups: {}, plans: {}, customTasks: {}, sessions: {}, daily: {}, learned: {}, celebrations: {}, lastCelebrated: null, lastDaySeen: todayKey(), sampleCleared: true, remote: true };
+    state = Object.assign(base, remoteState || {});
+    state.users = state.users || {}; if (user) state.users[user.id] = user;
+    state.session = { userId: user ? user.id : null, at: nowISO() };
+    presence = {}; save(); savePresence();
+  }
+
+  /** ادغام پاسخ poll: گروه‌ها/کاربران/آمار/جشن از سرور، چت فقط پیام‌های جدید، حضور جدا */
+  function mergeRemote(d) {
+    if (!state || !d) return false;
+    const snap = () => JSON.stringify([state.users, Object.keys(state.groups), state.groups, state.daily, state.celebrations]);
+    const before = snap();
+    if (d.users) for (const [id, u] of Object.entries(d.users)) state.users[id] = Object.assign({}, state.users[id] || {}, u);   // فیلدهایی که سرور نمی‌فرستد (ایمیل/تلفن self) حفظ شوند
+    if (d.groups) {
+      for (const [gid, g] of Object.entries(d.groups)) {
+        const old = state.groups[gid];
+        if (old && Array.isArray(old.chat)) {
+          if (Array.isArray(g.chat)) { const have = new Set(old.chat.map((m) => m.id)); g.chat = old.chat.concat(g.chat.filter((m) => !have.has(m.id))).slice(-300); }
+          else g.chat = old.chat;                       // گروه‌های غیرعضو: سرور چت نمی‌فرستد
+        } else if (!Array.isArray(g.chat)) g.chat = g.chat || [];
+        state.groups[gid] = g;
+      }
+      for (const gid of Object.keys(state.groups)) if (!(gid in d.groups)) delete state.groups[gid];   // حذف‌شده روی سرور
+    }
+    if (d.daily) Object.assign(state.daily, d.daily);
+    if (d.celebrations) { Object.assign(state.celebrations, d.celebrations); if (d.lastCelebrated) state.lastCelebrated = d.lastCelebrated; }
+    const changed = before !== snap();
+    if (changed) save();
+    if (d.presence) { presence = d.presence; savePresence(); emit('presence'); }
+    if (changed) emit('external');
+    return changed;
+  }
+
   /** تغییرات تب‌های دیگر را اعمال کن */
   window.addEventListener('storage', (e) => {
     if (e.key === KEY) { const prev = JSON.stringify(state); load(); if (JSON.stringify(state) !== prev) emit('external'); }
@@ -53,6 +93,10 @@ const Store = (() => {
     if (!name || !name.trim()) return { ok: false, error: 'نام نمایشی را وارد کن.' };
     if (!pass || pass.length < 4) return { ok: false, error: 'رمز عبور باید حداقل ۴ کاراکتر باشد.' };
     const id = U.uid('u');
+    if (server()) {   // حالت سرور: حساب در MySQL ساخته می‌شود (رمز با password_hash) و state از سرور می‌آید
+      const r = await Remote.register({ id, username: un, name: name.trim(), pass, grade: grade || 'دوازدهم', avatar: defaultAvatar(un), clockStyle: 'digital', dailyGoalMin: 180 });
+      return r && r.ok ? { ok: true, id: r.id || id } : { ok: false, error: (r && r.error) || 'ثبت‌نام روی سرور انجام نشد.' };
+    }
     state.users[id] = {
       id, username: un, name: name.trim(), passHash: await U.hashPass(pass), grade: grade || 'دوازدهم',
       school: '', city: '', email: '', phone: '', avatar: defaultAvatar(un), clockStyle: 'digital', dailyGoalMin: 180,
@@ -63,14 +107,15 @@ const Store = (() => {
   }
   async function login(username, pass) {
     const un = U.normalize(username).replace(/\s+/g, '');
+    if (server()) { const r = await Remote.login(username, pass); return r && r.ok ? { ok: true, id: r.id } : { ok: false, error: (r && r.error) || 'نام کاربری یا رمز عبور درست نیست.' }; }
     const u = Object.values(state.users).find((x) => U.normalize(x.username).replace(/\s+/g, '') === un);
     if (!u || u.passHash !== await U.hashPass(pass)) return { ok: false, error: 'نام کاربری یا رمز عبور درست نیست.' };
     u.lastLogin = nowISO();
     state.session = { userId: u.id, at: nowISO() };
     save(); return { ok: true, id: u.id };
   }
-  function logout() { state.session = { userId: null }; presence = {}; save(); savePresence(); }
-  function updateUser(id, patch) { if (state.users[id]) { Object.assign(state.users[id], patch); save(); } }
+  function logout() { if (server()) Remote.logout(); state.session = { userId: null }; presence = {}; save(); savePresence(); }
+  function updateUser(id, patch) { if (state.users[id]) { Object.assign(state.users[id], patch); save(); sync('user/update', { patch }); } }
 
   // ---------------------------------------------------------------- groups
   function createGroup({ name, desc, conditions }, managerId) {
@@ -83,7 +128,7 @@ const Store = (() => {
       chat: [{ id: U.uid('m'), system: true, text: `گروه «${name.trim()}» ساخته شد. کد گروه: ${code}`, at: nowISO() }],
       createdAt: nowISO(),
     };
-    save(); return state.groups[id];
+    save(); sync('group/create', { group: { id, code, name: name.trim(), desc: desc || '', conditions: state.groups[id].conditions, chat: state.groups[id].chat } }); return state.groups[id];
   }
   const group = (id) => state.groups[id] || null;
   const groupsOf = (userId) => Object.values(state.groups).filter((g) => g.memberIds.includes(userId));
@@ -92,7 +137,7 @@ const Store = (() => {
     const g = state.groups[groupId]; if (!g) return false;
     if (g.memberIds.includes(userId)) return false;
     if (!g.pending.some((p) => p.userId === userId)) g.pending.push({ userId, note: note || '', at: nowISO() });
-    save(); return true;
+    save(); sync('group/join', { groupId, note: note || '' }); return true;
   }
   function decideJoin(groupId, userId, accept) {
     const g = state.groups[groupId]; if (!g) return false;
@@ -101,28 +146,28 @@ const Store = (() => {
       g.memberIds.push(userId);
       g.chat.push({ id: U.uid('m'), system: true, text: `${userName(userId)} به گروه پیوست.`, at: nowISO() });
     }
-    save(); return true;
+    save(); sync('group/decide', { groupId, userId, accept: !!accept }); return true;
   }
   function leaveGroup(groupId, userId) {
     const g = state.groups[groupId]; if (!g) return false;
     g.memberIds = g.memberIds.filter((x) => x !== userId);
     g.chat.push({ id: U.uid('m'), system: true, text: `${userName(userId)} گروه را ترک کرد.`, at: nowISO() });
-    save(); return true;
+    save(); sync('group/leave', { groupId }); return true;
   }
-  function updateGroup(groupId, patch) { if (state.groups[groupId]) { Object.assign(state.groups[groupId], patch); save(); } }
+  function updateGroup(groupId, patch) { if (state.groups[groupId]) { Object.assign(state.groups[groupId], patch); save(); sync('group/update', { id: groupId, patch }); } }
   function chat(groupId, msg) {
     const g = state.groups[groupId]; if (!g) return null;
     const m = Object.assign({ id: U.uid('m'), at: nowISO() }, msg);
     g.chat.push(m); if (g.chat.length > 300) g.chat = g.chat.slice(-300);
-    save(); return m;
+    save(); sync('chat/send', { groupId, id: m.id, text: m.text, system: !!m.system, at: m.at }); return m;
   }
 
   // ---------------------------------------------------------------- plans & tasks
   const plan = (userId) => state.plans[userId] || null;
-  function savePlan(userId, plan) { state.plans[userId] = plan; state.customTasks[userId] = state.customTasks[userId] || []; save(); }
+  function savePlan(userId, plan) { state.plans[userId] = plan; state.customTasks[userId] = state.customTasks[userId] || []; save(); sync('plan/save', { plan }); }
   function setSlotDone(userId, slotId, done) {
     const p = state.plans[userId]; if (!p) return;
-    for (const d of p.days) { const s = d.slots.find((x) => x.id === slotId); if (s) { s.done = !!done; save(); return; } }
+    for (const d of p.days) { const s = d.slots.find((x) => x.id === slotId); if (s) { s.done = !!done; save(); sync('plan/slot', { slotId, done: !!done }); return; } }
   }
   function customTasks(userId, day) {
     const arr = state.customTasks[userId] || [];
@@ -131,13 +176,13 @@ const Store = (() => {
   function addTask(userId, { title, minutes, date, subject }) {
     state.customTasks[userId] = state.customTasks[userId] || [];
     const t = { id: U.uid('t'), title: title.trim(), minutes: minutes || 30, date: date || todayKey(), subject: subject || 'عمومی', done: false, at: nowISO() };
-    state.customTasks[userId].push(t); save(); return t;
+    state.customTasks[userId].push(t); save(); sync('task/add', { task: t }); return t;
   }
   function setTaskDone(userId, taskId, done) {
-    const t = (state.customTasks[userId] || []).find((x) => x.id === taskId); if (t) { t.done = !!done; save(); }
+    const t = (state.customTasks[userId] || []).find((x) => x.id === taskId); if (t) { t.done = !!done; save(); sync('task/done', { id: taskId, done: !!done }); }
   }
   function removeTask(userId, taskId) {
-    state.customTasks[userId] = (state.customTasks[userId] || []).filter((x) => x.id !== taskId); save();
+    state.customTasks[userId] = (state.customTasks[userId] || []).filter((x) => x.id !== taskId); save(); sync('task/remove', { id: taskId });
   }
   /** کارهای یک روز: اسلات‌های برنامه + کارهای دستی */
   function dayTasks(userId, day) {
@@ -157,7 +202,7 @@ const Store = (() => {
     if (state.sessions[userId].length > 500) state.sessions[userId] = state.sessions[userId].slice(-500);
     state.daily[day] = state.daily[day] || {};
     state.daily[day][userId] = (state.daily[day][userId] || 0) + minutes;
-    save(); return minutes;
+    save(); sync('session/add', { session: state.sessions[userId][state.sessions[userId].length - 1] }); return minutes;
   }
   const sessionsOf = (userId) => state.sessions[userId] || [];
   const dayMinutes = (userId, day = todayKey()) => (state.daily[day] && state.daily[day][userId]) || 0;
@@ -168,22 +213,25 @@ const Store = (() => {
   const allDayStats = (day = todayKey()) => state.daily[day] || {};
 
   // ---------------------------------------------------------------- presence (میز)
-  function setPresence(userId, patch) { presence[userId] = Object.assign({ at: Date.now() }, presence[userId] || {}, patch); savePresence(); }
+  function setPresence(userId, patch) {
+    presence[userId] = Object.assign({ at: Date.now() }, presence[userId] || {}, patch); savePresence();
+    if (remote()) Remote.presence({ studyingSince: presence[userId].studyingSince ?? null, groupId: presence[userId].groupId ?? null, onBreak: !!presence[userId].onBreak });
+  }
   function getPresence(userId) { const p = presence[userId]; if (!p) return null; if (Date.now() - (p.at || 0) > 90_000) return null; return p; }
-  const clearPresence = (userId) => { delete presence[userId]; savePresence(); };
+  const clearPresence = (userId) => { delete presence[userId]; savePresence(); sync('presence/clear', {}); };
   const allPresence = () => presence;
 
   // ---------------------------------------------------------------- یادگیری دستیار
   function learn(userId, q, a) {
     state.learned[userId] = state.learned[userId] || [];
     state.learned[userId].push({ id: U.uid('k'), q, a, at: nowISO() });
-    save();
+    save(); sync('assistant/learn', { entry: state.learned[userId][state.learned[userId].length - 1] });
   }
   const learned = (userId) => state.learned[userId] || [];
-  function forget(userId, kid) { state.learned[userId] = learned(userId).filter((k) => k.id !== kid); save(); }
+  function forget(userId, kid) { state.learned[userId] = learned(userId).filter((k) => k.id !== kid); save(); sync('assistant/forget', { id: kid }); }
 
   // ---------------------------------------------------------------- جشن پایان روز
-  function setCelebration(day, list) { state.celebrations[day] = list; state.lastCelebrated = day; save(); }
+  function setCelebration(day, list) { state.celebrations[day] = list; state.lastCelebrated = day; save(); sync('celebration/set', { day, list }); }
 
   // ---------------------------------------------------------------- نمونه‌ها
   function clearSamples() {
@@ -246,7 +294,7 @@ const Store = (() => {
   }
 
   return {
-    load, save, onChange, AVATAR_COLORS, defaultAvatar,
+    load, save, onChange, hydrate, mergeRemote, AVATAR_COLORS, defaultAvatar,
     me, user, userName, register, login, logout, updateUser,
     createGroup, group, groupsOf, pendingOf, requestJoin, decideJoin, leaveGroup, updateGroup, chat,
     plan, savePlan, setSlotDone, customTasks, addTask, setTaskDone, removeTask, dayTasks,

@@ -42,9 +42,9 @@ const App = (() => {
     setInterval(() => { const me = Store.me(); const s = Desk.session; if (me && s && s.userId === me.id) Store.setPresence(me.id, { studyingSince: Date.now() - Desk.elapsedMs(), groupId: s.groupId, onBreak: !!s.pausedAt }); }, 10000);
     // جملهٔ روز برای صفحهٔ انگیزشی پس از ورود
     $('#quoteText').textContent = quoteOfDay();
-    if (Store.me()) { afterLogin(false); } else showAuth();
-    window.addEventListener('hashchange', route);
-    route();
+    // اگر لایهٔ سرور (api/ + MySQL) فعال باشد: با توکنِ ذخیره‌شده وارد می‌شویم یا حساب محلی را منتقل می‌کنیم
+    const finish = () => { if (Store.me()) afterLogin(false); else showAuth(); window.addEventListener('hashchange', route); route(); };
+    if (typeof Remote !== 'undefined' && Remote.enabled) Remote.afterLoad().then(finish, finish); else finish();
   }
 
   function quoteOfDay() {
@@ -260,4 +260,4 @@ const App = (() => {
   return { init, route, refresh, refreshHeader, current: () => current };
 })();
 
-document.addEventListener('DOMContentLoaded', () => App.init());
+document.addEventListener('DOMContentLoaded', () => (typeof Remote !== 'undefined' ? Remote.ready() : Promise.resolve(false)).then(() => App.init()));

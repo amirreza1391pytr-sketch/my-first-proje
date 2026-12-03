@@ -73,7 +73,7 @@ assets/js/
   assistant.js             دستیار هوشمند: پایگاه دانش سایت و درس‌ها + یادگیری
   app.js                   ورود/ثبت‌نام، مسیریابی، ناوبری، اطلاعات دانش‌آموز
   quotes.js                ۳۶۶ جملهٔ انگیزشی
-tests/smoke.test.mjs       تست منطق (بدون مرورگر):  node tests/smoke.test.mjs
+tests/smoke.test.mjs       تست منطق (بدون مرورگر):  node tests/smoke.test.mjs && node tests/schema.test.mjs && node tests/remote.test.mjs && php tests/php/api.test.php
 ```
 
 ---
