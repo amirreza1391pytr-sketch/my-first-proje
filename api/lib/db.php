@@ -140,6 +140,56 @@ function sn_group_code(): string
     for ($i = 0; $i < 5; $i++) $s .= $chars[random_int(0, strlen($chars) - 1)];
     return 'SN-' . $s;
 }
+/** آواتار: فقط کلیدهای مجدد با مقدار عددی محدود → JSON کوتاه و معتبر (حداکثر ۲۵۵ بایت = اندازهٔ ستون) */
+function sn_avatar_json($av, string $current = '{}'): string
+{
+    $base = json_decode($current, true); if (!is_array($base)) $base = [];
+    if (is_array($av)) {
+        foreach (['skin' => [0, 5], 'hair' => [0, 4], 'hairColor' => [0, 6], 'shirt' => [0, 7], 'wall' => [0, 5], 'desk' => [0, 3]] as $k => [$lo, $hi]) {
+            if (isset($av[$k]) && is_numeric($av[$k])) $base[$k] = max($lo, min($hi, (int)$av[$k]));
+        }
+        foreach (['glasses', 'phones', 'plant', 'lamp'] as $k) if (array_key_exists($k, $av)) $base[$k] = empty($av[$k]) ? 0 : 1;
+    }
+    $json = json_encode((object)$base, JSON_UNESCAPED_UNICODE);
+    return is_string($json) && strlen($json) <= 255 ? $json : '{}';
+}
+
+// ------------------------------------------------------------------ محدودیت نرخ (ضد brute-force / اسپم)
+/**
+ * شمارندهٔ پنجره‌ای در جدول throttle. true = مجاز.
+ * $count=false فقط نگاه می‌کند (بدون افزایش) — برای سقفِ «شکست‌ها» که فقط بعد از نتیجهٔ واقعی باید بشمارد.
+ * اگر جدول نبود (نصب قدیمی) یک بار ساخته می‌شود؛ اگر باز نشد، محدودیت فعال نمی‌شود (fail-open) تا سایت نشکند.
+ */
+function sn_rate(?PDO $db, string $bucket, int $max, int $windowSec, bool $count = true): bool
+{
+    if (!$db instanceof PDO || $bucket === '') return true;
+    $t = sn_tbl('throttle'); $bucket = mb_substr($bucket, 0, 190); $now = time();
+    try {
+        $row = sn_one($db, "SELECT hits, window_start FROM $t WHERE bucket = ?", [$bucket]);
+        if (!$row || (int)$row['window_start'] + $windowSec <= $now) {
+            if ($count) {
+                try { sn_q($db, "INSERT INTO $t (bucket, hits, window_start) VALUES (?,?,?)", [$bucket, 1, $now]); }
+                catch (PDOException $e) { sn_q($db, "UPDATE $t SET hits = 1, window_start = ? WHERE bucket = ?", [$now, $bucket]); }
+            }
+            return true;
+        }
+        $hits = (int)$row['hits'];
+        if ($count) { $hits++; sn_q($db, "UPDATE $t SET hits = ? WHERE bucket = ?", [$hits, $bucket]); }
+        if (random_int(1, 200) === 1) { try { sn_q($db, "DELETE FROM $t WHERE window_start + 86400 < ?", [$now]); } catch (Throwable $e) { /* */ } }   // خانه‌تکانی گاه‌به‌گاه
+        return $hits <= $max;
+    } catch (PDOException $e) {
+        if ((string)$e->getCode() === '42S02' || stripos($e->getMessage(), 'no such table') !== false) {
+            try { sn_q($db, "CREATE TABLE IF NOT EXISTS $t (bucket VARCHAR(190) NOT NULL, hits INT NOT NULL DEFAULT 1, window_start INT NOT NULL, PRIMARY KEY (bucket))"); } catch (Throwable $e2) { /* */ }
+        } else { error_log('Study Nest rate: ' . $e->getMessage()); }
+        return true;
+    }
+}
+function sn_rate_reset(?PDO $db, string $bucket): void
+{
+    if (!$db instanceof PDO) return;
+    try { sn_q($db, 'DELETE FROM ' . sn_tbl('throttle') . ' WHERE bucket = ?', [mb_substr($bucket, 0, 190)]); } catch (Throwable $e) { /* */ }
+}
+
 /** اعتبارسنجی شناسهٔ تولیدشده در کلاینت (مثل g_m3x9k2k3ab12cd) */
 function sn_client_id($id): ?string
 {
@@ -153,7 +203,7 @@ function sn_str(array $in, string $key, int $max = 255, string $default = ''): s
 {
     $v = $in[$key] ?? $default;
     if (is_array($v) || is_object($v)) return $default;
-    $v = trim(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', (string)$v) ?? '');
+    $v = trim(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', '', (string)$v) ?? '');   // کنترل‌ها + کاراکترهای تغییر جهت (RTL/LTR override)
     return mb_substr($v, 0, $max);
 }
 function sn_int(array $in, string $key, int $min, int $max, int $default): int

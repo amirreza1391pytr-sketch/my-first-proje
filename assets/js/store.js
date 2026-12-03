@@ -20,8 +20,15 @@ const Store = (() => {
     try { presence = JSON.parse(localStorage.getItem(PKEY) || '{}') || {}; } catch (e) { presence = {}; }
     if (!state || !state.users) { state = seed(); save(); }
   }
-  function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
-  function savePresence() { localStorage.setItem(PKEY, JSON.stringify(presence)); }
+  let quotaWarned = false;
+  function persist(key, val) {
+    try { localStorage.setItem(key, val); }
+    catch (e) {   // پر شدن فضای localStorage نباید جریان کار را بشکند
+      if (!quotaWarned) { quotaWarned = true; try { console.warn('[Study Nest] ذخیرهٔ محلی ناموفق:', e && e.name); if (typeof U !== 'undefined') U.toast('فضای ذخیره‌سازی مرورگر پر شده است؛ ممکن است بعضی تغییرات ذخیره نشوند.', 'warn', 6000); } catch (e2) { /* */ } }
+    }
+  }
+  function save() { persist(KEY, JSON.stringify(state)); }
+  function savePresence() { persist(PKEY, JSON.stringify(presence)); }
 
   function onChange(cb) { listeners.add(cb); return () => listeners.delete(cb); }
   function emit(src) { Array.from(listeners).forEach((cb) => { try { cb(src); } catch (e) { console.error(e); } }); }  // کپی می‌گیریم تا ثبت/حذف شنونده حین پیمایش حلقه نسازد
@@ -61,7 +68,16 @@ const Store = (() => {
     if (d.celebrations) { Object.assign(state.celebrations, d.celebrations); if (d.lastCelebrated) state.lastCelebrated = d.lastCelebrated; }
     const changed = before !== snap();
     if (changed) save();
-    if (d.presence) { presence = d.presence; savePresence(); emit('presence'); }
+    if (d.presence) {
+      const prev = JSON.stringify(presence);
+      presence = d.presence;
+      // «at» حضور ساعتِ سرور است؛ اگر ساعت دستگاه کاربر جلو/عقب باشد TTL ۹۰ ثانیه‌ای اشتباه می‌شد → به ساعت همین دستگاه تبدیل می‌کنیم
+      const st = d.t ? Date.parse(d.t) : NaN;
+      if (Number.isFinite(st)) { const off = Date.now() - st; if (Math.abs(off) > 5000) for (const p of Object.values(presence)) if (p && typeof p.at === 'number') p.at += off; }
+      const presenceChanged = JSON.stringify(presence) !== prev;
+      savePresence();
+      if (presenceChanged) emit('presence');   // فقط وقتی واقعاً چیزی عوض شده (نه هر poll)
+    }
     if (changed) emit('external');
     return changed;
   }
@@ -294,7 +310,7 @@ const Store = (() => {
   }
 
   return {
-    load, save, onChange, hydrate, mergeRemote, AVATAR_COLORS, defaultAvatar,
+    load, save, onChange, hydrate, mergeRemote, AVATAR_COLORS, defaultAvatar, server, remote,
     me, user, userName, register, login, logout, updateUser,
     createGroup, group, groupsOf, pendingOf, requestJoin, decideJoin, leaveGroup, updateGroup, chat,
     plan, savePlan, setSlotDone, customTasks, addTask, setTaskDone, removeTask, dayTasks,

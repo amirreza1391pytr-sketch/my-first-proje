@@ -93,7 +93,7 @@ const Avatar = (() => {
     const a = sanitize(raw);
     const shirt = SHIRTS[a.shirt], skin = SKINS[a.skin], hair = HAIR_COLORS[a.hairColor];
     const initials = U.esc((name || '?').trim().slice(0, 1));
-    return `<span class="avatar-chip" style="width:${size}px;height:${size}px;background:linear-gradient(135deg,${shirt},${shade(shirt, 0.6)})">
+    return `<span class="avatar-chip" style="width:${size}px;height:${size}px;background:${shirt}">
       <svg viewBox="90 40 120 110" aria-hidden="true"><circle cx="150" cy="86" r="38" fill="${skin}"/>${hairFront(a.hair, hair, shirt)}<path d="M104 160 Q104 120 150 112 Q196 120 196 160Z" fill="${shirt}"/><circle cx="136" cy="91" r="4" fill="#1f2937"/><circle cx="164" cy="91" r="4" fill="#1f2937"/><path d="M139 108 Q150 116 161 108" stroke="#7c2d12" stroke-width="3" fill="none" stroke-linecap="round"/>${a.glasses ? '<circle cx="136" cy="91" r="11" fill="none" stroke="#1f2937" stroke-width="3"/><circle cx="164" cy="91" r="11" fill="none" stroke="#1f2937" stroke-width="3"/>' : ''}</svg>
       <b class="avatar-initial">${initials}</b></span>`;
   }

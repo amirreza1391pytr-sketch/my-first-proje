@@ -282,3 +282,13 @@ CREATE TABLE IF NOT EXISTS sn_celebrations (
   created_at      DATETIME        NOT NULL,
   PRIMARY KEY (date_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- ۱۷) محدودیت نرخ (ضد brute-force / اسپم) — شمارندهٔ پنجره‌ای؛ اگر نباشد، کد یک‌بار خودش می‌سازد
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS sn_throttle (
+  bucket          VARCHAR(190)    NOT NULL,                     -- 'login:<username>' | 'loginip:<ip>' | 'regip:<ip>' | 'chat:<userId>' | 'gcreate:<userId>'
+  hits            INT UNSIGNED    NOT NULL DEFAULT 1,
+  window_start    INT UNSIGNED    NOT NULL,                     -- epoch ثانیه (شروع پنجره)
+  PRIMARY KEY (bucket)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

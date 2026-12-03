@@ -485,7 +485,7 @@ const Planner = (() => {
       if (!me) return;
       Store.savePlan(me.id, p);
       U.toast('برنامه ذخیره شد ✅ کارهای امروز سر میزت هستند.', 'success');
-      setTimeout(() => { location.hash = '#/desk'; }, 600);
+      setTimeout(() => { App.go('/desk'); }, 600);
     };
   }
 
