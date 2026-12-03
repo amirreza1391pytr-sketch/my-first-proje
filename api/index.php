@@ -6,6 +6,11 @@
  * احراز هویت: کوکی HttpOnly «sn_token» یا هدر «Authorization: Bearer <token>»
  */
 define('SN_API', true);
+// اگر این فایل اشتباهاً در ریشهٔ سایت کنار index.html قرار گرفته و مرورگر مستقیم آن را باز کرده باشد → به سایت برو
+if (PHP_SAPI !== 'cli' && empty($_GET['a']) && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && is_file(__DIR__ . '/index.html')
+    && isset($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'text/html') !== false) {
+    header('Location: ./index.html'); exit;
+}
 require __DIR__ . '/lib/bootstrap.php';
 
 if (!headers_sent()) {
