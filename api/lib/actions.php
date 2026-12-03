@@ -19,7 +19,7 @@ function sn_fail(string $msg, int $status = 200): array { return ['ok' => false,
 function sn_ok(array $data = []): array { return ['ok' => true] + $data; }
 
 // ================================================================================== ورودی
-function sn_dispatch(PDO $db, string $action, array $in, ?array $user, array $ctx): array
+function sn_dispatch(?PDO $db, string $action, array $in, ?array $user, array $ctx): array
 {
     $method = strtoupper((string)($ctx['method'] ?? 'POST'));
     if ($action === '') return sn_fail('action-missing', 400);
@@ -32,7 +32,16 @@ function sn_dispatch(PDO $db, string $action, array $in, ?array $user, array $ct
     $today = sn_is_day($in['today'] ?? null) ? $in['today'] : gmdate('Y-m-d');
 
     switch ($action) {
-        case 'ping':        return sn_ok(['api' => 'studynest', 'version' => SN_VERSION, 'time' => sn_iso(sn_utc()), 'auth' => (bool)$user]);
+        case 'ping':
+            // اتصال به دیتابیس را هم می‌سنجد؛ اگر نشد، کد خطا + راهنما برمی‌گرداند (بدون افشای رمز/جزئیات)
+            try {
+                $d = $db instanceof PDO ? $db : sn_db();
+                $d->query('SELECT 1')->fetchColumn();                     // اتصال واقعاً برقرار است؟
+                try { $server = (string)sn_val($d, 'SELECT VERSION()'); } catch (Throwable $ignore) { $server = ''; }
+                return sn_ok(['api' => 'studynest', 'version' => SN_VERSION, 'time' => sn_iso(sn_utc()), 'auth' => (bool)$user, 'db' => true, 'server' => $server]);
+            } catch (Throwable $e) {
+                $r = sn_fail('db-unavailable', 503); $r['code'] = sn_pdo_code($e); $r['hint'] = sn_pdo_hint($e); return $r;
+            }
         case 'register':    return sn_act_register($db, $in, (string)($ctx['ua'] ?? ''));
         case 'login':       return sn_act_login($db, $in, (string)($ctx['ua'] ?? ''));
         case 'claim':       return sn_act_claim($db, $in, (string)($ctx['ua'] ?? ''));

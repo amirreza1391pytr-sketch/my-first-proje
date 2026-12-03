@@ -52,8 +52,14 @@ const Remote = (() => {
     if (probed) return enabled;
     probed = true;
     if (cfg.disabled || typeof fetch !== 'function') return (enabled = false);
-    try { const r = await call('ping', {}, { method: 'GET', timeout: 4000 }); enabled = !!(r && r.ok && r.api === 'studynest'); }
-    catch (e) { enabled = false; }
+    try {
+      const r = await call('ping', {}, { method: 'GET', timeout: 5000 });
+      enabled = !!(r && r.ok && r.api === 'studynest' && r.db !== false);
+      if (r && r.ok === false && r.error === 'db-unavailable') {   // سرور هست ولی دیتابیس نه → کاربر بداند چرا حالت محلی است
+        const msg = `سرور پیدا شد ولی اتصال به دیتابیس برقرار نشد${r.code ? ' (کد ' + r.code + ')' : ''}؛ فعلاً حالت محلی فعال است. ` + (r.hint || '');
+        try { console.warn('[Study Nest]', msg); if (typeof U !== 'undefined') U.toast(msg, 'warn', 9000); } catch (e) { /* */ }
+      }
+    } catch (e) { enabled = false; }
     if (enabled) { try { localStorage.setItem(NOSEED, '1'); } catch (e) { /* */ } }   // در حالت سرور، دادهٔ نمونهٔ محلی ساخته نمی‌شود
     return enabled;
   }
