@@ -21,6 +21,8 @@ $SN_CONFIG = $GLOBALS['SN_CONFIG'] = (array)require $snCfgFile;   // در هر �
 foreach (['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASS'] as $k) {
     if (!array_key_exists($k, $SN_CONFIG)) { http_response_code(500); exit('config.php incomplete: ' . $k); }
 }
+// فاصله‌های ابتدا/انتهای مقادیر (اشتباه رایج هنگام تایپ در config.php) → خطای اتصال؛ پس trim می‌شوند (رمز دست‌نخورده می‌ماند)
+foreach (['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PORT', 'DB_PREFIX', 'TEST_KEY'] as $k) if (isset($SN_CONFIG[$k]) && is_string($SN_CONFIG[$k])) $SN_CONFIG[$k] = trim($SN_CONFIG[$k]);
 $SN_CONFIG += ['DB_PORT' => 3306, 'DB_PREFIX' => 'sn_', 'TOKEN_DAYS' => 30, 'TEST_KEY' => '', 'DEBUG' => false];
 $GLOBALS['SN_CONFIG'] = $SN_CONFIG;
 
