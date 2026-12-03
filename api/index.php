@@ -32,6 +32,29 @@ if ($method === 'POST') {
 foreach ($_GET as $k => $v) if (is_string($v) && !array_key_exists($k, $in)) $in[$k] = $v;
 $action = is_string($in['a'] ?? null) ? preg_replace('/[^a-z\/_-]/', '', $in['a']) : '';
 $action = is_string($action) ? $action : '';
+if ($action === '' && $method === 'GET') $action = 'ping';   // GET بدون ?a= → وضعیت (به‌جای خطای action-missing)
+
+// باز شدن مستقیم api/index.php در مرورگر بدون ?a= → صفحهٔ وضعیت (فقط نمایش؛ هیچ داده‌ای تغییر نمی‌کند)
+if ($action === '' && $method === 'GET' && strpos((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'text/html') !== false) {
+    $ping = null; $code = null; $hint = ''; $server = '';
+    try { $ping = sn_dispatch(null, 'ping', [], null, ['method' => 'GET']); } catch (Throwable $e) { $ping = ['ok' => false, 'error' => 'exception']; }
+    $dbOk = !empty($ping['ok']); $server = (string)($ping['server'] ?? ''); $code = $ping['code'] ?? null; $hint = (string)($ping['hint'] ?? ($ping['error'] ?? ''));
+    $base = rtrim(dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/api/index.php')), '/');
+    header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: no-store');
+    ?><!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>Study Nest API — وضعیت</title>
+    <style>body{font-family:Tahoma,sans-serif;background:#0f172a;color:#e2e8f0;padding:24px;line-height:1.9;max-width:720px;margin:auto}h1{font-size:19px}code{background:#1e293b;padding:2px 8px;border-radius:6px;direction:ltr;display:inline-block}.ok{color:#34d399}.bad{color:#f87171}.muted{color:#94a3b8}a{color:#67e8f9}li{margin:4px 0}</style></head><body>
+    <h1>🔌 Study Nest API</h1>
+    <p>PHP <code><?= htmlspecialchars(PHP_VERSION) ?></code> · نسخهٔ API <code><?= htmlspecialchars(SN_VERSION) ?></code><?= $server ? ' · MySQL <code>' . htmlspecialchars($server) . '</code>' : '' ?></p>
+    <p>اتصال به دیتابیس: <b class="<?= $dbOk ? 'ok' : 'bad' ?>"><?= $dbOk ? 'برقرار است ✅' : 'برقرار نشد ❌' ?></b>
+    <?php if (!$dbOk): ?><br><span class="muted">کد: <code><?= htmlspecialchars((string)$code) ?></code> — <?= htmlspecialchars($hint, ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?></p>
+    <h2>مراحل بعدی</h2><ol>
+      <li>ساخت جداول: <code><?= htmlspecialchars($base) ?>/install.php?key=TEST_KEY</code> (کلیدی که در config.php گذاشته‌ای)</li>
+      <li>تست کامل: <code><?= htmlspecialchars($base) ?>/test.php?key=TEST_KEY</code></li>
+      <li>سایت را باز کن؛ خودش از این API استفاده می‌کند (برنامه با <code>?a=ping</code> آن را می‌سنجد).</li>
+    </ol>
+    <p class="muted">این صفحه فقط برای مرورگر است؛ برنامه همیشه JSON می‌گیرد.</p></body></html><?php
+    exit;
+}
 
 // ---- محافظت CSRF تدافعی: درخواست‌های تغییردهنده باید هم‌مبدأ باشند
 if ($method === 'POST') {

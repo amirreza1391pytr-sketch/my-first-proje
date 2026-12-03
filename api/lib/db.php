@@ -86,7 +86,7 @@ function sn_pdo_hint(Throwable $e): string
     $msg = $e->getMessage(); $code = sn_pdo_code($e);
     if ($code === '1044') return 'نام دیتابیس (DB_NAME) اشتباه است یا کاربر MySQL به این دیتابیس اختصاص داده نشده (پنل → MySQL Databases → Add User To Database). هاست/کاربر/رمز درست‌اند.';
     if ($code === '1045') return 'نام کاربری یا رمز MySQL (DB_USER/DB_PASS) اشتباه است. DB_HOST درست است.';
-    if ($code === '2002' || stripos($msg, 'getaddrinfo') !== false || stripos($msg, 'No such file') !== false) return 'DB_HOST اشتباه است (نام هاست MySQL را از پنل کپی کن؛ «localhost» نیست) یا پورت.';
+    if (in_array($code, ['2002', '2003', '2006'], true) || stripos($msg, 'getaddrinfo') !== false || stripos($msg, 'No such file') !== false) return 'DB_HOST اشتباه است (نام هاست MySQL را از پنل کپی کن؛ «localhost» نیست) یا پورت.';
     if (strpos($msg, 'could not find driver') !== false) return 'افزونهٔ pdo_mysql در این نسخهٔ PHP فعال نیست؛ نسخهٔ PHP را در پنل عوض کن.';
     if (stripos($msg, 'Unknown database') !== false) return 'دیتابیس با این نام وجود ندارد؛ DB_NAME را از «List of MySQL Databases» پنل کپی کن.';
     return 'خطای اتصال به MySQL.';
