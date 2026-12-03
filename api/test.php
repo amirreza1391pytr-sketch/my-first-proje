@@ -31,7 +31,6 @@ if ($db) {
     $tables = ['users', 'auth_tokens', 'groups', 'group_members', 'join_requests', 'messages', 'break_requests', 'plans', 'plan_days', 'plan_slots', 'tasks', 'sessions', 'daily_stats', 'presence', 'learned', 'celebrations'];
     $schema = (string)sn_val($db, 'SELECT DATABASE()');
     $charset = (string)sn_val($db, 'SELECT DEFAULT_CHARACTER_SET_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?', [$schema]);
-    $check('charset', in_array($charset, ['utf8mb4'], true), 'charset دیتابیس: ' . $charset . ($charset === 'utf8mb4' ? '' : ' (پیشنهاد: utf8mb4؛ جداول خودشان utf8mb4 ساخته می‌شوند)'));
 
     $existing = [];
     foreach (sn_all($db, 'SELECT TABLE_NAME, TABLE_ROWS, TABLE_COLLATION FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME LIKE ?', [$schema, $prefix . '%']) as $t) $existing[(string)$t['TABLE_NAME']] = $t;
@@ -45,6 +44,9 @@ if ($db) {
         $check('table:' . $name, $exists, $exists ? "$cols ستون، $rows ردیف" : 'وجود ندارد — schema.sql را import کن');
     }
     $report['tables'] = $tableReport;
+    // مهم collation خودِ جدول‌هاست (نه پیش‌فرض دیتابیس): همه باید utf8mb4_* باشند
+    $nonUtf = array_keys(array_filter($existing, function ($t) { return stripos((string)($t['TABLE_COLLATION'] ?? ''), 'utf8mb4') !== 0; }));
+    $check('charset', !$nonUtf, $nonUtf ? 'این جدول‌ها utf8mb4 نیستند: ' . implode(', ', $nonUtf) : 'همهٔ جدول‌ها utf8mb4 (پیش‌فرض دیتابیس: ' . $charset . ' — مهم نیست)');
 
     // کلیدهای خارجی مورد انتظار
     $wantFk = ['fk_token_user', 'fk_groups_manager', 'fk_members_group', 'fk_members_user', 'fk_join_group', 'fk_join_user', 'fk_join_decider', 'fk_messages_group', 'fk_messages_user', 'fk_break_group', 'fk_break_user', 'fk_break_decider', 'fk_plans_user', 'fk_plan_days_user', 'fk_slots_day', 'fk_tasks_user', 'fk_sessions_user', 'fk_sessions_group', 'fk_daily_user', 'fk_presence_user', 'fk_presence_group', 'fk_learned_user'];
