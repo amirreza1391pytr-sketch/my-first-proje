@@ -13,6 +13,7 @@ if (!headers_sent()) {
     header('Cache-Control: no-store');
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: same-origin');
 }
 
 $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper((string)$_SERVER['REQUEST_METHOD']) : 'GET';
@@ -62,11 +63,13 @@ try {
 if (!empty($res['_token']) && is_string($res['_token'])) {
     $raw = $res['_token'];   // توکن در کوکی HttpOnly می‌نشیند؛ نسخهٔ JSON هم می‌ماند تا کلاینت بتواند Bearer بفرستد (اگر کوکی بسته باشد)
     if (!headers_sent()) {
-        setcookie('sn_token', $raw, [
-            'expires' => time() + max(1, (int)sn_config('TOKEN_DAYS', 30)) * 86400,
-            'path' => '/', 'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
-            'httponly' => true, 'samesite' => 'Lax',
-        ]);
+        $exp = time() + max(1, (int)sn_config('TOKEN_DAYS', 30)) * 86400;
+        $secure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+        if (PHP_VERSION_ID >= 70300) {
+            setcookie('sn_token', $raw, ['expires' => $exp, 'path' => '/', 'secure' => $secure, 'httponly' => true, 'samesite' => 'Lax']);
+        } else {   // PHP < 7.3: امضای قدیمی + SameSite از مسیر (ترفند رایج)
+            setcookie('sn_token', $raw, $exp, '/; SameSite=Lax', '', $secure, true);
+        }
     }
 }
 $status = (int)($res['_status'] ?? 200); unset($res['_status']);
