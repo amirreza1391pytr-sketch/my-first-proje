@@ -1,12 +1,11 @@
 <?php /** @var string $tab @var array $mine @var array $all @var array $pending @var int $online */ ?>
 <div class="page rooms-page">
-  <section class="hero-row">
-    <div class="hero-text"><span class="eyebrow">سالن مطالعه</span><h2>اتاق‌های مطالعه</h2>
-      <p class="muted">هر اتاق یک میز مشترک است: با هم شروع کنید، حضور و زمان زندهٔ هم را ببینید و در رتبه‌بندی روز رقابت کنید.</p></div>
-    <div class="hero-actions">
-      <a class="btn btn-primary" href="<?= e(url('/rooms/create')) ?>"><?= icon('plus') ?> ایجاد اتاق جدید</a>
+  <div class="dash-toolbar rooms-toolbar">
+    <?= \App\Core\View::partial('components/search_bar') ?>
+    <div class="toolbar-actions">
+      <a class="btn btn-ghost" href="<?= e(url('/rooms/create')) ?>"><?= icon('plus') ?> ایجاد اتاق جدید</a>
     </div>
-  </section>
+  </div>
 
   <?php if ($pending !== []): ?>
   <div class="notice-inline"><?= icon('clock') ?> درخواست تو برای این اتاق‌ها در انتظار تأیید مدیر است:
@@ -14,7 +13,7 @@
   </div>
   <?php endif; ?>
 
-  <div class="segmented segmented-page" id="roomFilter" data-initial="<?= e($tab) ?>">
+  <div class="segmented underline segmented-page" id="roomFilter" data-initial="<?= e($tab) ?>">
     <a class="seg <?= $tab === 'mine' ? 'is-active' : '' ?>" data-target="mine" href="<?= e(url('/rooms?tab=mine')) ?>">اتاق‌های خودم <span class="tab-count"><?= e(fa(count($mine))) ?></span></a>
     <a class="seg <?= $tab === 'all' ? 'is-active' : '' ?>" data-target="all" href="<?= e(url('/rooms?tab=all')) ?>">همهٔ اتاق‌ها <span class="tab-count"><?= e(fa(count($all))) ?></span></a>
     <button type="button" class="seg" data-target="join"><?= icon('key') ?> پیوستن با کد</button>
@@ -35,7 +34,7 @@
     <?php endif; ?>
   </div>
   <div class="rooms-panel" id="panel-join" hidden>
-    <form method="post" action="<?= e(url('/rooms/join')) ?>" class="card join-form inline-row">
+    <form method="post" action="<?= e(url('/rooms/join')) ?>" class="card inline-row">
       <?= csrf_field() ?>
       <label for="joinCode">کد اتاق</label>
       <input id="joinCode" name="code" dir="ltr" placeholder="SN-XXXXX" pattern="[A-Za-z0-9\-]{5,12}" required autocomplete="off">

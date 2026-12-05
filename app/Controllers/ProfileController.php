@@ -32,7 +32,7 @@ final class ProfileController extends Controller
         $total = Stats::totalMinutes($uid);
         $report = Stats::periodReport($uid, $period, $today);
         return Response::view('profile/show', [
-            'title' => $user->displayName(), 'page_js' => ['assets/js/profile.js'],
+            'title' => $user->displayName(), 'page_heading' => 'پروفایل', 'page_js' => ['assets/js/profile.js'],
             'profile' => $user, 'is_me' => $isMe, 'tab' => $tab, 'period' => $period,
             'level' => level_for($total), 'total' => $total,
             'followers' => Follow::followersCount($uid), 'following' => Follow::followingCount($uid),

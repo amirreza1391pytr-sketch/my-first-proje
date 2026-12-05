@@ -171,36 +171,59 @@ final class RoomService
         return array_map(static function (array $row): Room { return new Room($row); }, $rows);
     }
 
+    private const CARD_SELECT = "r.*, u.name AS owner_name, u.username AS owner_username,
+                (SELECT COUNT(*) FROM {t:room_members} rm WHERE rm.room_id = r.id AND rm.status = 'active') AS members_count,
+                (SELECT COUNT(*) FROM {t:room_members} rm JOIN {t:users} mu ON mu.id = rm.user_id WHERE rm.room_id = r.id AND rm.status = 'active' AND mu.last_seen_at >= ?) AS online_count,
+                (SELECT COUNT(*) FROM {t:study_sessions} s WHERE s.room_id = r.id AND s.ended_at IS NULL) AS studying_count";
+
     /** @return array<int, array<string, mixed>> */
     public static function publicRooms(string $excludeOwnedBy = ''): array
     {
-        $rows = Database::all('SELECT r.*, u.name AS owner_name,
-                (SELECT COUNT(*) FROM {t:room_members} rm WHERE rm.room_id = r.id AND rm.status = \'active\') AS members_count,
-                (SELECT COUNT(*) FROM {t:room_members} rm JOIN {t:users} mu ON mu.id = rm.user_id WHERE rm.room_id = r.id AND rm.status = \'active\' AND mu.last_seen_at >= ?) AS online_count,
-                (SELECT COUNT(*) FROM {t:study_sessions} s WHERE s.room_id = r.id AND s.ended_at IS NULL) AS studying_count
+        $rows = Database::all('SELECT ' . self::CARD_SELECT . "
             FROM {t:rooms} r JOIN {t:users} u ON u.id = r.owner_id
             WHERE r.is_public = 1 AND r.deleted_at IS NULL AND r.owner_id <> ?
               AND NOT EXISTS (SELECT 1 FROM {t:room_members} x WHERE x.room_id = r.id AND x.user_id = ?)
-            ORDER BY members_count DESC, r.created_at DESC LIMIT 60', [gmdate('Y-m-d H:i:s', time() - 300), $excludeOwnedBy, $excludeOwnedBy]);
-        return $rows;
+            ORDER BY members_count DESC, r.created_at DESC LIMIT 60", [gmdate('Y-m-d H:i:s', time() - 300), $excludeOwnedBy, $excludeOwnedBy]);
+        return self::enrich($rows);
     }
 
-    /** کارت اتاق برای داشبورد/فهرست (با شمارنده‌ها) */
+    /** کارت اتاق برای داشبورد/فهرست (با شمارنده‌ها، اعضای نمونه و سطح آن‌ها) */
     public static function cards(array $roomIds): array
     {
         if ($roomIds === []) { return []; }
         $in = implode(',', array_fill(0, count($roomIds), '?'));
-        $rows = Database::all("SELECT r.*, u.name AS owner_name,
-                (SELECT COUNT(*) FROM {t:room_members} rm WHERE rm.room_id = r.id AND rm.status = 'active') AS members_count,
-                (SELECT COUNT(*) FROM {t:room_members} rm JOIN {t:users} mu ON mu.id = rm.user_id WHERE rm.room_id = r.id AND rm.status = 'active' AND mu.last_seen_at >= ?) AS online_count,
-                (SELECT COUNT(*) FROM {t:study_sessions} s WHERE s.room_id = r.id AND s.ended_at IS NULL) AS studying_count,
-                (SELECT mu2.avatar_path FROM {t:room_members} rm2 JOIN {t:users} mu2 ON mu2.id = rm2.user_id WHERE rm2.room_id = r.id AND rm2.status = 'active' ORDER BY rm2.joined_at ASC LIMIT 4) AS sample_avatar
+        $rows = Database::all('SELECT ' . self::CARD_SELECT . "
             FROM {t:rooms} r JOIN {t:users} u ON u.id = r.owner_id
             WHERE r.id IN ($in) AND r.deleted_at IS NULL ORDER BY r.created_at DESC", array_merge([gmdate('Y-m-d H:i:s', time() - 300)], $roomIds));
+        return self::enrich($rows);
+    }
+
+    /**
+     * تکمیل کارت‌ها: اعضای نمونه (نام کاربری، آواتار، سطح) برای «صندلی‌های» روی تصویر و پشتهٔ آواتار
+     * @param array<int, array<string, mixed>> $rows
+     * @return array<int, array<string, mixed>>
+     */
+    private static function enrich(array $rows): array
+    {
+        if ($rows === []) { return $rows; }
+        $levels = [];
         foreach ($rows as &$r) {
-            $r['member_avatars'] = Database::all('SELECT u.id, u.name, u.avatar_path FROM {t:room_members} rm JOIN {t:users} u ON u.id = rm.user_id WHERE rm.room_id = ? AND rm.status = \'active\' ORDER BY rm.joined_at ASC LIMIT 5', [$r['id']]);
+            $r['member_avatars'] = Database::all("SELECT u.id, u.name, u.username, u.avatar_path FROM {t:room_members} rm JOIN {t:users} u ON u.id = rm.user_id WHERE rm.room_id = ? AND rm.status = 'active' ORDER BY rm.joined_at ASC LIMIT 6", [(string)$r['id']]);
+            foreach ($r['member_avatars'] as $m) { $levels[(string)$m['id']] = 0; }
+            $r['require_approval'] = (int)($r['require_approval'] ?? 0);
+            $r['is_public'] = (int)($r['is_public'] ?? 1);
         }
         unset($r);
+        if ($levels !== []) {
+            $ids = array_keys($levels);
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            foreach (Database::all("SELECT user_id, COALESCE(SUM(minutes), 0) AS m FROM {t:study_logs} WHERE user_id IN ($in) GROUP BY user_id", $ids) as $l) { $levels[(string)$l['user_id']] = (int)$l['m']; }
+            foreach ($rows as &$r) {
+                foreach ($r['member_avatars'] as &$m) { $m['level'] = level_for($levels[(string)$m['id']] ?? 0)['level']; $m['level_title'] = level_for($levels[(string)$m['id']] ?? 0)['title']; }
+                unset($m);
+            }
+            unset($r);
+        }
         return $rows;
     }
 

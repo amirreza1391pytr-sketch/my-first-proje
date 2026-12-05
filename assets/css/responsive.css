@@ -4,7 +4,7 @@
 /* لپ‌تاپ‌های کوچک */
 @media (max-width: 1280px) {
   :root { --sidebar-w: 240px; }
-  .today-chip { display: none; }
+  .pill-chip .clock-time { min-width: 0; }
   .desk-grid { grid-template-columns: 1fr 1fr; }
   .desk-timer { grid-column: 1 / -1; }
   .room-grid-2 { grid-template-columns: 1.4fr 1fr; }
@@ -17,13 +17,15 @@
   .sidebar.is-open { transform: translateX(0); }
   .sidebar-close { display: inline-flex; }
   .app-main, .sidebar-collapsed .app-main { margin-inline-start: 0; }
-  .menu-toggle { display: inline-flex; }
+  .topbar .menu-toggle { display: inline-flex; }
   .chat-drawer { inset-inline-end: 0; }
-  .dash-columns, .analytics-columns, .room-grid-2, .day-grid, .calendar-layout, .install-grid { grid-template-columns: 1fr; }
+  .dash-columns, .dash-columns-3, .profile-layout { grid-template-columns: 1fr; }
+  .profile-side { position: static; }
   .settings-layout { grid-template-columns: 1fr; }
   .settings-nav { flex-direction: row; overflow-x: auto; position: static; }
   .settings-nav a { white-space: nowrap; }
-  .clock { display: none; }
+  .pill-chip[data-countdown-days], .pill-chip.clock-chip { display: none; }
+  .page-sub { display: none; }
   .search { max-width: none; }
   .auth-wrap { grid-template-columns: 1fr; }
   .auth-brand { display: none; }
@@ -40,11 +42,21 @@
   .topbar-start { flex: 1; }
   .page-title { font-size: 1.05rem; }
   .topbar-end { gap: 6px; }
-  .online-pill, .status-pill { font-size: .75rem; padding: 5px 9px; }
-  .online-pill .icon { display: none; }
-  .search { order: 10; flex-basis: 100%; max-width: none; }
+  .pill-chip { display: none; }
+  .sq-btn { width: 34px; height: 34px; }
+  .study-chip { display: none; }
+  .dash-toolbar { flex-wrap: nowrap; }
+  .dash-toolbar .search { order: 10; flex-basis: 100%; max-width: none; }
+  .dash-toolbar .toolbar-actions { width: 100%; }
+  .dash-toolbar .toolbar-actions .btn { flex: 1; }
+  .info-meta { margin-inline-start: 0; }
+  .pstats { grid-template-columns: repeat(3, 1fr); }
+  .profile-tabs { gap: 14px; }
+  .day-strip { gap: 6px; }
   .card { padding: 16px; border-radius: 16px; }
-  .room-grid, .members-grid, .achievements-grid { grid-template-columns: 1fr; }
+  .room-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .room-card { width: auto; }
+  .members-grid, .achievements-grid { grid-template-columns: 1fr; }
   .desk-grid, .grid-2, .grid-3, .cons-grid, .focus-stats { grid-template-columns: 1fr; }
   .room-header { grid-template-columns: auto 1fr auto; padding: 16px; }
   .room-title h2 { font-size: 1.2rem; }
@@ -80,6 +92,8 @@
 @media (max-width: 420px) {
   .segmented { width: 100%; }
   .seg { flex: 1; justify-content: center; padding-inline: 8px; }
+  .pstats { grid-template-columns: repeat(2, 1fr); }
+  .profile-tabs { gap: 10px; }
   .room-cover { height: 110px; }
   .member-card { grid-template-columns: auto 1fr; }
 }

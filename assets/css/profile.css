@@ -1,30 +1,115 @@
 /* =====================================================================================
-   Study Nest — پروفایل: کارت کاربر، سطح، نمودار ستونی/روند، پیوستگی، دستاوردها
+   Study Nest — پروفایل: چیدمان دوستونه، تب‌های نارنجی، فیلتر، ۵ کارت آمار، نمودار weekly،
+   پارادایم مطالعه (نوار ۷ روز)، روند فعالیت، کارت کاربر (آواتار/سطح/XP)، دستاوردها
    ===================================================================================== */
-.profile-hero { display: grid; grid-template-columns: auto 1fr auto; gap: 20px; align-items: center; padding: 24px; background: linear-gradient(135deg, #ffffff 0%, #f8f5ff 60%, #fff7ed 100%); }
-.profile-avatar .avatar { box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--primary-soft); }
-.profile-id { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.profile-id h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.profile-bio { color: var(--text-2); margin: 0; }
-.profile-meta { display: flex; flex-wrap: wrap; gap: 8px; }
-.level-progress { display: flex; align-items: center; gap: 12px; max-width: 420px; }
-.level-progress .progress { flex: 1; }
-.profile-actions { display: flex; flex-direction: column; gap: 8px; }
-.profile-tabs { margin-bottom: 4px; }
+.profile-page { max-width: 1120px; width: 100%; margin: 0 auto; }
+.profile-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 26px; align-items: start; }
+.profile-main { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.profile-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.profile-handle { font-size: 1.02rem; font-weight: 700; color: var(--text-2); }
+.round-soft { width: 40px; height: 40px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); }
+.profile-section { margin-top: 8px; }
+.profile-section h3 { display: inline-flex; align-items: center; gap: 6px; font-size: 1rem; }
+.profile-section h3 .icon { width: 16px; height: 16px; color: var(--accent); }
+.chip-accent { background: var(--accent-soft); color: var(--accent-dark); }
+.chip-accent .icon { width: 14px; height: 14px; }
+.profile-side { display: flex; flex-direction: column; gap: 14px; position: sticky; top: calc(var(--topbar-h) + 14px); }
+.profile-side .card { padding: 18px; }
 
-.bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 180px; padding: 10px 4px 0; }
-.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; }
-.bar { width: 100%; max-width: 42px; border-radius: 10px 10px 4px 4px; background: linear-gradient(180deg, #a78bfa 0%, var(--primary) 100%); min-height: 4px; transition: height .5s var(--ease); }
-.bar-col.is-future .bar { background: var(--surface-3); }
-.bar-val { font-size: .68rem; color: var(--muted); white-space: nowrap; }
-.bar-label { font-size: .8rem; color: var(--muted); font-weight: 600; }
-.bar-chart.small { height: 120px; gap: 6px; }
-.bar-chart.small .bar { max-width: 26px; border-radius: 8px 8px 3px 3px; }
-.cons-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-.cons-grid > div { background: var(--surface-2); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
-.cons-grid strong { font-size: 1.05rem; }
+/* تب‌ها: نارنجی (مطابق مرجع) */
+.profile-tabs { border-bottom: 1px solid var(--line); padding: 0; gap: 10px; overflow: visible; justify-content: space-around; }
+.profile-tabs .tab { padding: 6px 4px 12px; font-size: .95rem; color: var(--muted); border-bottom-width: 2px; }
+.profile-tabs .tab.is-active { color: var(--accent-dark); border-color: var(--accent); }
+.profile-tabs .tab .icon { width: 17px; height: 17px; }
+
+/* فیلتر زمانی:-track خاکستری با آیتم فعال «بیرون‌زده» */
+.filter-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.filter-row .filter-track { flex: 1 1 100%; }
+.filter-track { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: #f3f0fc; border-radius: 12px; }
+.filter-track .seg { padding: 7px 16px; border-radius: 9px; font-size: .84rem; color: var(--text-2); border: 1px solid transparent; font-weight: 500; text-align: center; }
+.filter-track .seg:hover { color: var(--text); }
+.filter-track .seg.is-active { background: #fff; color: var(--primary); border-color: var(--chip-border); font-weight: 700; box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
+.filter-track .seg:not(.is-active) { font-weight: 600; }
+.filter-total { font-size: .78rem; }
+
+/* ۵ کارت آمار */
+.pstats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.pstat { display: flex; flex-direction: column; gap: 6px; min-height: 108px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; min-width: 0; }
+.pstat-label { font-size: .72rem; color: var(--muted); line-height: 1.35; min-height: 2.7em; }
+.pstat-dash { font-size: 1.6rem; color: #9ca3af; line-height: 1; margin-top: auto; font-weight: 700; }
+.pstat-chip { align-self: flex-start; font-size: .66rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--track); color: var(--muted); }
+.pstat-value { font-size: .98rem; font-weight: 800; margin-top: auto; line-height: 1.3; }
+.pstat.has-data { border-color: #ddd6fe; background: linear-gradient(180deg, #faf8ff 0%, #fff 100%); }
+
+/* نمودار weekly */
+.chart-card .card-head { margin-bottom: 6px; }
+.chart-card .card-head h3 { font-size: .92rem; color: var(--text-2); }
+.chart-card .card-head .icon { width: 16px; height: 16px; }
+.chart-card .icon-btn { width: 34px; height: 34px; border-radius: 10px; color: var(--primary); background: var(--primary-soft); }
+.chart-card .icon-btn .icon { width: 16px; height: 16px; }
+.bar-chart { display: flex; align-items: stretch; gap: 10px; height: 196px; padding: 30px 4px 0; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; min-width: 0; outline: none; padding: 4px; border-radius: 12px; }
+.bar-col .bar-label { order: -1; }
+.bar-col.is-today { background: var(--primary-soft); }
+.bar-col.is-today .bar-label { color: var(--primary); font-weight: 700; }
+.bar-col.is-today .bar-track { background: #fff; }
+.bar-track { flex: 1; width: 100%; background: var(--track); border: 1.5px solid transparent; border-radius: 10px; display: flex; align-items: flex-end; position: relative; transition: background .15s var(--ease); }
+.bar { width: 100%; border-radius: 10px; background: linear-gradient(180deg, #a78bfa 0%, var(--primary) 100%); transition: height .5s var(--ease); }
+.bar-col.is-future .bar-track { background: #fff; border: 1.5px dashed #d1d5db; }
+.bar-col.is-future .bar { background: #c4b5fd; }
+.bar-col:hover .bar-track, .bar-col:focus .bar-track { background: #ede9fe; }
+.bar-col:hover .bar-label, .bar-col:focus .bar-label { color: var(--accent-dark); font-weight: 700; }
+.bar-label { font-size: .7rem; color: var(--muted); white-space: nowrap; }
+.bar-tip { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); background: #1e1b2e; color: #fff; font-size: .7rem; padding: 4px 10px; border-radius: 999px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s var(--ease); z-index: 3; }
+.bar-col:hover .bar-tip, .bar-col:focus .bar-tip { opacity: 1; }
+.chart-note { text-align: center; margin-top: 10px; font-size: .72rem; }
+.bar-chart.small { height: 120px; gap: 6px; padding-top: 10px; }
+.bar-chart.small .bar-track { border-radius: 8px; }
+
+/* پارادایم مطالعه */
+.paradigm-card { padding: 16px 18px; }
+.paradigm-text { font-size: .9rem; margin: 0 0 12px; color: var(--text-2); }
+.paradigm-text strong { color: var(--text); }
+.day-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.day-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border: 1.5px dashed #d1d5db; border-radius: 10px; background: #fff; min-width: 0; transition: border-color .15s var(--ease); }
+.day-cell:hover { border-color: #a78bfa; }
+.day-cell.is-today { border-style: solid; border-color: var(--primary); background: var(--primary-soft); }
+.day-cell.is-empty { opacity: .8; }
+.day-strip.hide-empty .day-cell.is-empty { display: none; }
+.day-name { font-size: .7rem; color: var(--text-2); white-space: nowrap; }
+.day-cell.is-today .day-name { color: var(--primary); font-weight: 700; }
+.day-min { font-size: .66rem; color: var(--muted); white-space: nowrap; }
+.paradigm-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.paradigm-foot .switch { margin-inline-end: auto; font-size: .84rem; }
+.paradigm-foot .chip { font-size: .72rem; }
+
+/* روند فعالیت */
 .trend-svg { width: 100%; height: 120px; direction: ltr; }
 .trend-axis { display: flex; justify-content: space-between; font-size: .72rem; color: var(--muted); padding: 4px 2px 0; direction: ltr; }
+
+/* کارت کاربر (ستون کناری) */
+.user-card { display: flex; flex-direction: column; gap: 12px; }
+.user-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.user-stats { display: flex; gap: 16px; }
+.user-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 58px; text-align: center; }
+.user-stat strong { font-size: .95rem; }
+.user-stat small { font-size: .66rem; color: var(--muted); white-space: nowrap; }
+.user-stat-ic { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); display: block; margin-bottom: 2px; }
+.user-stat.is-flame .icon { width: 16px; height: 16px; color: var(--accent); margin-bottom: 2px; }
+.user-avatar { position: relative; flex: 0 0 auto; }
+.user-avatar .avatar { width: 72px; height: 72px; }
+.lv-badge { position: absolute; bottom: -3px; inset-inline-end: -8px; background: var(--grad-accent); color: #fff; font-size: .6rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; direction: ltr; border: 2px solid #fff; }
+.user-names { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.user-username { font-size: 1.02rem; }
+.user-display { color: var(--muted); font-weight: 600; }
+.user-bio { margin: 0; }
+.user-grade { font-size: .82rem; color: var(--text-2); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.level-progress { display: flex; flex-direction: column; gap: 6px; }
+.level-progress .progress { height: 10px; }
+.level-progress .muted { font-size: .72rem; }
+.profile-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+
+/* دستاوردها و سایر اجزای صفحه‌های مرتبط */
 .achievements-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
 .achievement { display: flex; align-items: center; gap: 12px; padding: 14px; }
 .achievement.is-locked { opacity: .7; }
@@ -32,6 +117,9 @@
 .achievement.is-locked .ach-icon { background: var(--surface-2); color: var(--muted); }
 .achievement > div:nth-child(2) { flex: 1; }
 .achievement p { margin: 0; }
+.cons-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.cons-grid > div { background: var(--surface-2); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.cons-grid strong { font-size: 1.05rem; }
 .avatar-editor { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
 .avatar-editor .form { flex: 1; min-width: 260px; }
 .avatar-suggest { margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--border); }

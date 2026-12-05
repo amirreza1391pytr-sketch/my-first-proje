@@ -28,7 +28,7 @@ final class DashboardController extends Controller
         $running = StudySession::running((string)$u->id);
         $goal = max(1, (int)($u->daily_goal_min ?? 180));
         return Response::view('dashboard/index', [
-            'title' => 'داشبورد',
+            'title' => 'داشبورد', 'page_heading' => 'سلام ' . $u->displayName(),
             'page_js' => ['assets/js/dashboard.js'],
             'today' => $today, 'today_jalali' => fa(Jalali::formatWithWeekday($today)),
             'cards' => $cards, 'others' => $others, 'online' => $online,
