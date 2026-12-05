@@ -61,6 +61,19 @@
     const C = { base: 5000, hidden: 15000, inFlight: false, timer: null, failures: 0 };
     function backoff(p) { return Math.min(p.max || p.base * 10, p.base * Math.pow(2, Math.min(p.failures, 4))); }
     function schedule(ms) { clearTimeout(P.timer); P.timer = setTimeout(presence, ms); }
+
+    /* ---- اسکلتِ فهرست اعضا: فقط در اولین بارگذاری، تیک‌های ۱ ثانیه‌ای ----
+       دادهٔ زنده آمد → در تیک بعدی کاربرها نشان داده می‌شوند؛ نیامده → اسکلت می‌ماند و ۱ ثانیه بعد دوباره بررسی می‌شود.
+       اگر ارتباط قطع باشد (۳ خطا یا آفلاین) محتوای رندرشدهٔ سرور نشان داده می‌شود تا اسکلت بی‌نهایت نماند. بعد از اولین نمایش، دیگر هرگز اسکلت نمی‌آید. */
+    const skel = { el: $('#membersSkeleton'), t0: Date.now(), data: false, done: false };
+    function revealMembers() { if (!skel.el || skel.done) { return; } skel.done = true; SN.skeleton(skel.el, true); }
+    function tickSkeleton() {
+      if (!skel.el || skel.done) { return; }
+      const offline = (SN.isOffline && SN.isOffline()) || P.failures >= 3;
+      if (skel.data || offline) { revealMembers(); return; }
+      setTimeout(tickSkeleton, 1000);
+    }
+    setTimeout(tickSkeleton, Math.max(0, 1000 - (Date.now() - skel.t0)));
     function scheduleChat(ms) { clearTimeout(C.timer); C.timer = setTimeout(pollChat, ms); }
 
     async function presence() {
@@ -76,7 +89,7 @@
         P.failures = 0;
         if (d.capped) { SN.toast('جلسهٔ مطالعه به سقف ۱۸۰ دقیقه رسید و خودکار بسته شد.', 'info'); setTimeout(() => location.reload(), 900); return; }
         applyPresence(d);
-        if (P.first) { P.first = false; const w = $('#membersSkeleton'); if (w) { SN.skeleton(w, true); } }
+        P.first = false; skel.data = true;   // نمایش در تیک ۱ ثانیه‌ایِ بعد (tickSkeleton)
         // دورهٔ ثابتِ ۱ ثانیه‌ای (زمان پاسخ را کم می‌کنیم تا فاصلهٔ واقعی درخواست‌ها ثابت بماند)
         schedule(Math.max(200, P.base - (Date.now() - t0)));
       } catch (e) {

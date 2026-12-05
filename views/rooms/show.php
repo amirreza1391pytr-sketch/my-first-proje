@@ -78,7 +78,7 @@ $tabs = [
         <div class="members-area">
           <div class="section-head"><h3>حاضرین اتاق <span class="tab-count" data-members-count><?= e(fa(count($members))) ?></span></h3><span class="muted small live-note"><span class="dot online"></span> به‌روزرسانی زنده</span></div>
           <div class="sk-wrap" id="membersSkeleton" aria-busy="true">
-            <div class="sk-skel" aria-hidden="true"><div class="sk-pulse members-grid"><?php for ($k = 0; $k < 3; $k++): ?><div class="sk-card"><span class="sk-bar sk-avatar"></span><span class="sk-lines"><span class="sk-bar w-60"></span><span class="sk-bar w-40"></span></span></div><?php endfor; ?></div></div>
+            <div class="sk-skel" aria-hidden="true"><div class="sk-pulse members-grid"><?php $skN = max(1, min(6, count($members))); for ($k = 0; $k < $skN; $k++): ?><div class="sk-card"><span class="sk-bar sk-avatar"></span><span class="sk-lines"><span class="sk-bar w-60"></span><span class="sk-bar w-40"></span></span></div><?php endfor; ?></div></div>
             <div class="sk-content"><div class="members-grid" id="membersGrid" data-me="<?= e((string)$me->id) ?>">
               <?= \App\Core\View::partial('rooms/_members', ['members' => $members, 'me_id' => (string)$me->id]) ?>
             </div></div>

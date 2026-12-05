@@ -626,6 +626,8 @@ $appJs = (string)file_get_contents(dirname(__DIR__, 2) . '/assets/js/app.js');
 check('app.js: شروع/پایان مطالعه بدون بارگذاری (SN.setRunning + رویداد sn:study)', strpos($appJs, 'SN.setRunning') !== false && strpos($appJs, 'sn:study') !== false && strpos($appJs, 'setTimeout(() => location.reload(), 350)') === false);
 check('دستاوردها: هفتهٔ پرکار، هدف‌گذار، رکوردشکن اضافه شدند (۱۳)', count(\App\Services\Stats::achievements((string)\App\Core\Auth::id(), Jalali::today())) === 13);
 $setApp = dispatch('GET', '/settings?s=app');
+check('نصب: راهنمای نصب مخصوص پلتفرم + تشخیص وضعیت (pwa.js) و فهرست وضعیت در تنظیمات', strpos((string)file_get_contents(App\Core\Config::root() . '/assets/js/pwa.js'), 'SN.pwaDiag') !== false && strpos((string)file_get_contents(App\Core\Config::root() . '/assets/js/pwa.js'), 'در انتظار مرورگر') !== false && strpos($setApp->body, 'data-pwa-diag') !== false && strpos($setApp->body, 'data-pwa-diag-run') !== false);
+check('سالن: اسکلت اعضا فقط در اولین بارگذاری با تیک ۱ ثانیه‌ای (rooms.js)', strpos((string)file_get_contents(App\Core\Config::root() . '/assets/js/rooms.js'), 'tickSkeleton') !== false && strpos($roomPage->body, 'id="membersSkeleton"') !== false);
 check('تنظیمات ← اپلیکیشن: دکمهٔ نصب + بررسی نسخه', $setApp->status === 200 && strpos($setApp->body, 'data-install-btn') !== false && strpos($setApp->body, 'data-install-btn hidden') === false && strpos($setApp->body, 'دانلود روی این دستگاه') !== false && strpos($setApp->body, 'data-sw-check') !== false);
 $authed = dispatch('GET', '/');
 check('GET / برای کاربر واردشده → داشبورد (guest)', $authed->status === 302 && strpos((string)($authed->headers['Location'] ?? ''), '/dashboard') !== false);

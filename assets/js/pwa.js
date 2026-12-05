@@ -52,17 +52,19 @@ window.SN = window.SN || {};
   }
   SN.install = function () { const b = installButtons()[0]; if (b) { b.click(); } };
   SN.isInstalled = () => installed;
+  let wantedInstall = false;   // کاربر دکمه را زده ولی مرورگر هنوز پنجرهٔ نصب را آماده نکرده بود
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault(); deferredPrompt = e; SN.installable = true;
     if (!installed) { setStatus('قابل نصب'); }
-    document.dispatchEvent(new CustomEvent('sn:installable'));
+    document.dispatchEvent(new CustomEvent('sn:installable')); window.dispatchEvent(new CustomEvent('sn:installable'));
+    if (wantedInstall) { wantedInstall = false; SN.toast('نصب ' + brandFa() + ' آماده است؛ دوباره دکمهٔ «دانلود اپلیکیشن» را بزن.', 'success', { duration: 6000 }); installButtons().forEach((b) => b.classList.add('is-ready')); }
   });
   document.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-install-btn]'); if (!btn) { return; }
     e.preventDefault();
     if (installed) { SN.toast(brandFa() + ' روی این دستگاه نصب است؛ از صفحهٔ اصلی (یا منوی اپ‌ها) بازش کن.', 'info'); return; }
     if (!secure) { SN.installGuide('insecure'); return; }
-    if (!deferredPrompt) { SN.installGuide(); return; }   // مرورگر پنجرهٔ نصب نمی‌دهد → راهنمای دستی
+    if (!deferredPrompt) { wantedInstall = true; SN.installGuide(); return; }   // مرورگر هنوز پنجرهٔ نصب نمی‌دهد → راهنما (+ منتظر آماده‌شدن)
     const promptEvt = deferredPrompt; deferredPrompt = null;
     promptEvt.prompt();
     try {
@@ -81,19 +83,24 @@ window.SN = window.SN || {};
   if (installed) { setStatus('نصب‌شده'); } else if (secure) { setStatus('در حالت وب'); }
   paintInstallButtons();
 
-  /** راهنمای نصب دستی (وقتی مرورگر beforeinstallprompt ندارد) */
+  /** راهنمای نصب: وقتی مرورگر پنجرهٔ نصب خودکار ندارد (iOS/Firefox/http) یا هنوز آن را آماده نکرده (کروم: چند ثانیه بعد از باز کردن صفحه) */
   SN.installGuide = function (kind) {
-    const ua = navigator.userAgent;
-    const ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    const android = /android/i.test(ua);
-    const firefox = /firefox\//i.test(ua);
-    const data = kind === 'insecure'
-      ? { title: 'نصب فقط با https', steps: ['آدرس سایت را با https باز کن (قفل کنار آدرس)؛ نصب اپ در حالت http ممکن نیست.'], note: '' }
-      : ios
-        ? { title: 'افزودن به صفحهٔ اصلی (آیفون/آیپد)', steps: ['صفحه را در Safari باز کن (یا منوی مرورگر فعلی).', 'دکمهٔ «Share» (مربع با فلش رو به بالا) را بزن.', '«Add to Home Screen» را انتخاب کن و «Add» را بزن.'], note: 'درس باکس مثل یک اپ بین آیکون‌ها قرار می‌گیرد.' }
-        : android
-          ? { title: 'نصب روی اندروید', steps: ['منوی مرورگر (⋮) را باز کن.', '«Install app» / «Add to Home screen» (نصب برنامه / افزودن به صفحهٔ اصلی) را بزن.', 'در پنجرهٔ تأیید «Install» را انتخاب کن.'], note: firefox ? 'در فایرفاکس: منو ← «Install»؛ اگر نبود، صفحه را بوکمارک کن.' : 'در کروم/سامسونگ/اج اگر پنجرهٔ نصب خودش آمد، «Install» را بزن.' }
-          : { title: 'نصب روی کامپیوتر', steps: ['آیکون نصب (نشانۀ + یا مانیتور) کنار نوار آدرس را بزن.', 'یا از منوی مرورگر: ⋮ ← «Cast, save, and share» ← «Install page as app» (کروم) · ⋯ ← Apps ← «Install this site as an app» (اج).', 'در پنجرهٔ تأیید «Install» را بزن.'], note: firefox ? 'فایرفاکس دسکتاپ نصب اپ ندارد؛ صفحه را بوکمارک کن.' : 'بعد از نصب، درس باکس از منوی اپ‌های ویندوز/مک باز می‌شود.' };
+    const pf = platformInfo();
+    const chromium = ['Chrome', 'Edge', 'Samsung Internet', 'Opera'].indexOf(pf.browser) !== -1 && !pf.ios;
+    let data;
+    if (kind === 'insecure') {
+      data = { intro: 'نصب اپ فقط با https ممکن است.', steps: ['آدرس سایت را با https باز کن (علامت قفل کنار آدرس)؛ اگر مرورگر هشدار گواهی می‌دهد، اول آن را برطرف کن.'], note: '' };
+    } else if (pf.ios) {
+      data = { intro: 'در آیفون/آیپد، نصب از «Share» انجام می‌شود:', steps: ['صفحه را در Safari باز کن (یا منوی مرورگر فعلی).', 'دکمهٔ «Share» (مربع با فلش رو به بالا) را بزن.', '«Add to Home Screen» را انتخاب کن و «Add» را بزن.'], note: 'درس باکس مثل یک اپ بین آیکون‌ها قرار می‌گیرد.' };
+    } else if (chromium) {
+      data = { intro: 'مرورگرت پنجرهٔ نصب دارد؛ دو راه:', steps: ['سریع‌ترین: منوی مرورگر (⋮) ← «Install app» / «Add to Home screen» (نصب برنامه / افزودن به صفحهٔ اصلی).', 'یا چند لحظه در همین صفحه بمان؛ کروم چند ثانیه بعد پنجرهٔ نصب را آماده می‌کند و دکمهٔ «نصب کن» پایین فعال می‌شود.'], note: pf.android ? 'در کروم اندروید: منو ← «Install app» یا آیکون نصب کنار آدرس.' : 'در کامپیوتر: آیکون نصب کنار نوار آدرس، یا منو ← «Cast, save, and share» ← «Install page as app» (کروم) / ⋯ ← Apps ← «Install this site as an app» (اج).' };
+    } else if (pf.browser === 'Firefox') {
+      data = pf.android
+        ? { intro: 'فایرفاکس اندروید پنجرهٔ نصب خودکار به سایت نمی‌دهد؛ از منو نصب کن:', steps: ['منوی مرورگر (⋮) را باز کن.', '«Install» (یا «Add to Home screen») را بزن و تأیید کن.'], note: 'اگر این گزینه نبود، صفحه را بوکمارک کن یا با کروم باز کن.' }
+        : { intro: 'فایرفاکس دسکتاپ نصب اپ ندارد؛ یک راه جایگزین:', steps: ['صفحه را بوکمارک کن (Ctrl+D) یا از منوی ☰ ← «Pin to toolbar» استفاده کن.', 'یا سایت را با کروم/اج باز کن تا دکمهٔ «نصب کن» فعال شود.'], note: '' };
+    } else {
+      data = { intro: 'این مرورگر پنجرهٔ نصب خودکار ندارد؛ دستی نصب کن:', steps: ['منوی مرورگر را باز کن.', '«Install app» / «Add to Home screen» را بزن و تأیید کن.'], note: 'اگر چنین گزینه‌ای نبود، صفحه را بوکمارک کن یا با کروم/اج باز کن.' };
+    }
     SN.closeModal();
     const root = document.getElementById('modalRoot') || document.body;
     const wrap = document.createElement('div'); wrap.className = 'modal-backdrop';
@@ -101,29 +108,141 @@ window.SN = window.SN || {};
       '<div class="modal-icon">' + SN.icon('download') + '</div>' +
       '<h3 id="installGuideTitle"></h3><p></p>' +
       '<ol class="install-steps"></ol>' +
-      (data.note ? '<p class="install-note"></p>' : '') +
-      '<div class="modal-actions"><button type="button" class="btn btn-primary pressable" data-guide-retry>نصب می‌کنم</button>' +
+      '<p class="install-note"></p>' +
+      '<div class="modal-actions"><button type="button" class="btn btn-primary pressable" data-guide-retry></button>' +
       '<button type="button" class="btn btn-ghost pressable" data-guide-close>بستن</button></div>';
     wrap.querySelector('h3').textContent = 'دانلود ' + brandFa();
-    wrap.querySelector('p').textContent = data.title + ' — ' + (kind === 'insecure' ? '' : 'این مرورگر پنجرهٔ نصب خودکار ندارد؛ دستی نصب کن:');
+    wrap.querySelector('p').textContent = data.intro;
     const ol = wrap.querySelector('ol');
     data.steps.forEach((t) => { const li = document.createElement('li'); li.textContent = t; ol.appendChild(li); });
-    if (data.note) { wrap.querySelector('.install-note').textContent = data.note; }
+    // دلیل نیامدنِ پنجرهٔ نصب (اگر تشخیص وضعیت اجرا شده یا مسئلهٔ واضحی هست)
+    let why = '';
+    if (kind !== 'insecure') {
+      if (!secure) { why = 'صفحه با http باز شده؛ نصب فقط با https.'; }
+      else if (inFrame()) { why = 'این صفحه داخل یک قاب (iframe/وب‌ویو) باز شده؛ مرورگر در این حالت پنجرهٔ نصب نمی‌دهد. آدرس را در تب جدید باز کن.'; }
+      else if (SN.lastDiag) { const bad = SN.lastDiag.filter((c) => !c.ok && c.id !== 'installable').map((c) => c.label + ': ' + c.text + (c.hint ? ' — ' + c.hint : '')); if (bad.length) { why = bad.join(' | '); } }
+    }
+    wrap.querySelector('.install-note').textContent = [data.note, why].filter(Boolean).join(' — ');
+    if (!wrap.querySelector('.install-note').textContent) { wrap.querySelector('.install-note').remove(); }
     root.appendChild(wrap);
-    const close = () => { document.removeEventListener('keydown', onKey); wrap.remove(); };
+    const retry = wrap.querySelector('[data-guide-retry]');
+    const canPrompt = () => !!deferredPrompt && !installed;
+    function paintRetry() {
+      if (installed) { retry.textContent = 'نصب‌شده ✓'; retry.disabled = true; return; }
+      if (canPrompt()) { retry.textContent = 'نصب کن'; retry.disabled = false; retry.classList.add('is-ready'); }
+      else { retry.textContent = chromium ? 'در انتظار مرورگر…' : 'متوجه شدم'; retry.disabled = chromium; retry.classList.remove('is-ready'); }
+    }
+    const close = () => { document.removeEventListener('keydown', onKey); window.removeEventListener('sn:installable', onReady); wrap.remove(); };
     const onKey = (ev) => { if (ev.key === 'Escape') { close(); } };
+    const onReady = () => { paintRetry(); };
+    const doPrompt = () => {
+      if (!canPrompt()) { return; }
+      const p = deferredPrompt; deferredPrompt = null; close();
+      p.prompt();
+      p.userChoice.then((c) => { if (c && c.outcome === 'accepted') { markInstalled(); SN.toast(brandFa() + ' نصب شد؛ از صفحهٔ اصلی گوشی یا منوی اپ‌ها بازش کن.', 'success'); } else { setStatus('قابل نصب'); } }).catch(() => { setStatus('قابل نصب'); });
+    };
     wrap.querySelector('[data-guide-close]').addEventListener('click', close);
-    wrap.querySelector('[data-guide-retry]').addEventListener('click', () => {
-      close();
-      if (installed) { SN.toast(brandFa() + ' روی این دستگاه نصب است.', 'info'); return; }
-      if (deferredPrompt) { deferredPrompt.prompt(); const p = deferredPrompt; deferredPrompt = null; p.userChoice.then((c) => { if (c && c.outcome === 'accepted') { markInstalled(); SN.toast(brandFa() + ' نصب شد.', 'success'); } }).catch(() => {}); }
-      else { SN.toast('راهنما را دنبال کن؛ اگر بعداً پنجرهٔ نصب آمد «Install» را بزن.', 'info'); }
-    });
+    retry.addEventListener('click', () => { if (canPrompt()) { doPrompt(); } else if (installed) { close(); } else { close(); } });
+    window.addEventListener('sn:installable', onReady);
+    window.addEventListener('appinstalled', () => { paintRetry(); });
     wrap.addEventListener('click', (ev) => { if (ev.target === wrap) { close(); } });
     document.addEventListener('keydown', onKey);
-    wrap.querySelector('[data-guide-close]').focus();
+    paintRetry();
+    (canPrompt() ? retry : wrap.querySelector('[data-guide-close]')).focus();
   };
+
+  /* بررسی دستی نسخهٔ جدید (تنظیمات ← اپلیکیشن) */
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sw-check]'); if (!b) { return; }
+    e.preventDefault(); b.disabled = true;
+    if (!('serviceWorker' in navigator) || !secure) { SN.toast('نصب/به‌روزرسانی فقط در حالت https (یا localhost) فعال است.', 'info'); b.disabled = false; return; }
+    navigator.serviceWorker.getRegistration(SN.url('/')).then((reg) => (reg ? reg.update() : Promise.reject(new Error('no-reg'))))
+      .then(() => SN.toast('بررسی شد؛ اگر نسخهٔ جدیدی باشد چند لحظهٔ دیگر دکمهٔ «به‌روزرسانی» می‌آید.', 'info'))
+      .catch(() => SN.toast('بررسی نسخه ممکن نشد؛ صفحه را دوباره باز کن.', 'error'))
+      .finally(() => { b.disabled = false; });
+  });
   function brandFa() { return (SN.brand && SN.brand.fa) ? SN.brand.fa : 'درس باکس'; }
+
+  /* ---------------------------------------------------------------- تشخیص وضعیت نصب (تنظیمات ← اپلیکیشن) */
+  function platformInfo() {
+    const ua = navigator.userAgent || '';
+    const ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const android = /android/i.test(ua);
+    const webview = /fbiav|fbios|instagram|line\/|micromessenger|telegrambot|twitter|whatsapp|snapchat|; wv\)/i.test(ua) ? ' (وب‌ویو داخل یک اپ)' : '';
+    const browser = /edg\//i.test(ua) ? 'Edge' : /opr\/|opera/i.test(ua) ? 'Opera' : /samsungbrowser/i.test(ua) ? 'Samsung Internet' : /firefox\//i.test(ua) ? 'Firefox' : /chrome\//i.test(ua) ? 'Chrome' : /safari\//i.test(ua) ? 'Safari' : 'ناشناخته';
+    return { ios, android, webview, browser, label: (ios ? 'آیفون/آیپد' : android ? 'اندروید' : 'کامپیوتر') + ' · ' + browser + webview };
+  }
+  function inFrame() { try { return window.top !== window.self; } catch (e) { return true; } }
+  async function swState() {
+    if (!('serviceWorker' in navigator) || !secure) { return { ok: false, text: secure ? 'مرورگر پشتیبانی نمی‌کند' : 'بدون https فعال نیست', hint: 'Service Worker فقط در https فعال است.' }; }
+    try {
+      const reg = await navigator.serviceWorker.getRegistration(SN.url('/'));
+      if (!reg) { return { ok: false, text: 'ثبت نشده', hint: 'فایل sw.js در ریشهٔ سایت در دسترس نیست یا ثبت آن خطا داده؛ کنسول مرورگر (F12) را ببین.' }; }
+      if (reg.active) { return { ok: true, text: 'فعال' }; }
+      if (reg.installing) { return { ok: false, text: 'در حال نصب…', hint: 'یک لحظه صبر کن و دوباره بررسی کن.' }; }
+      if (reg.waiting) { return { ok: true, text: 'نسخهٔ جدید در انتظار', hint: 'دکمهٔ «به‌روزرسانی» را بزن.' }; }
+      return { ok: false, text: 'نامشخص' };
+    } catch (e) { return { ok: false, text: 'خطا: ' + (e && e.message ? e.message : e), hint: 'معمولاً گواهی https نامعتبر است (هشدار کنار آدرس) یا sw.js با MIME اشتباه سرو می‌شود.' }; }
+  }
+  async function manifestCheck() {
+    const link = document.querySelector('link[rel="manifest"]');
+    if (!link) { return { ok: false, text: 'تگ manifest در صفحه نیست' }; }
+    try {
+      const r = await fetch(link.href, { cache: 'no-store', credentials: 'same-origin' });
+      const ct = (r.headers.get('content-type') || '');
+      const m = await r.json();
+      const probs = [];
+      if (!m.name && !m.short_name) { probs.push('name/short_name'); }
+      if (!m.start_url) { probs.push('start_url'); }
+      if (['standalone', 'fullscreen', 'minimal-ui'].indexOf(m.display) === -1) { probs.push('display'); }
+      const sizes = (m.icons || []).map((i) => String(i.sizes || ''));
+      if (sizes.indexOf('192x192') === -1 || sizes.indexOf('512x512') === -1) { probs.push('icons 192/512'); }
+      if (probs.length) { return { ok: false, text: 'ناقص: ' + probs.join('، ') }; }
+      const goodType = /json|manifest/i.test(ct);
+      return { ok: r.ok && goodType, text: r.ok ? 'OK (' + ct.split(';')[0] + ')' : 'HTTP ' + r.status, hint: goodType ? '' : 'نوع محتوا باید application/manifest+json یا JSON باشد.', data: m };
+    } catch (e) { return { ok: false, text: 'خوانده نشد', hint: 'manifest یا در دسترس نیست یا JSON معتبر برنمی‌گرداند.' }; }
+  }
+  async function iconsCheck(m) {
+    if (!m || !m.icons) { return { ok: false, text: 'بدون manifest' }; }
+    const pick = (sz) => m.icons.find((i) => String(i.sizes) === sz && (i.purpose || 'any') === 'any');
+    const list = [pick('192x192'), pick('512x512')].filter(Boolean);
+    if (list.length < 2) { return { ok: false, text: 'آیکون ۱۹۲ یا ۵۱۲ تعریف نشده' }; }
+    const out = await Promise.all(list.map(async (i) => { try { const r = await fetch(new URL(i.src, location.href).href, { cache: 'no-store' }); return r.ok && /image\//.test(r.headers.get('content-type') || ''); } catch (e) { return false; } }));
+    return out.every(Boolean) ? { ok: true, text: list.map((i) => i.sizes).join(' + ') + ' بارگذاری شد' } : { ok: false, text: 'بعضی آیکون‌ها بارگذاری نشدند', hint: 'فایل‌های assets/img/icons باید روی هاست باشند.' };
+  }
+  /** SN.pwaDiag() → Promise<Array<{id,label,ok,text,hint}>> */
+  SN.pwaDiag = async function () {
+    const pf = platformInfo();
+    const manifest = await manifestCheck();
+    const [sw, icons] = await Promise.all([swState(), iconsCheck(manifest.data)]);
+    return [
+      { id: 'secure', label: 'اتصال امن (https معتبر)', ok: secure && window.isSecureContext !== false, text: secure ? (window.isSecureContext === false ? 'گواهی نامعتبر (isSecureContext=false)' : 'https') : 'http', hint: 'اگر کنار آدرس هشدار گواهی می‌بینی، مرورگر Service Worker و نصب را فعال نمی‌کند؛ اول هشدار را برطرف کن.' },
+      { id: 'frame', label: 'صفحه داخل قاب (iframe) نیست', ok: !inFrame(), text: inFrame() ? 'داخل iframe' : 'تب مستقل', hint: 'مرورگر داخل iframe پنجرهٔ نصب نمی‌دهد؛ آدرس سایت را در تب جدید باز کن.' },
+      { id: 'sw', label: 'Service Worker', ok: sw.ok, text: sw.text, hint: sw.hint || '' },
+      { id: 'manifest', label: 'Manifest', ok: manifest.ok, text: manifest.text, hint: manifest.hint || '' },
+      { id: 'icons', label: 'آیکون‌های ۱۹۲ و ۵۱۲', ok: icons.ok, text: icons.text, hint: icons.hint || '' },
+      { id: 'installable', label: 'مرورگر پنجرهٔ نصب می‌دهد', ok: !!deferredPrompt || installed, text: installed ? 'نصب‌شده' : (deferredPrompt ? 'بله (beforeinstallprompt)' : 'هنوز نه'), hint: pf.ios ? 'در iOS مرورگر پنجرهٔ نصب به سایت نمی‌دهد؛ نصب از Share ← Add to Home Screen.' : (pf.browser === 'Firefox' ? 'فایرفاکس beforeinstallprompt ندارد؛ نصب از منوی مرورگر.' : 'در کروم/اج اگر همهٔ موارد بالا ✔ است، چند ثانیه صبر کن تا Service Worker فعال شود یا صفحه را رفرش کن؛ از منوی مرورگر هم می‌توانی «Install app» را بزنی.') },
+      { id: 'mode', label: 'حالت اجرا', ok: true, text: isStandalone() ? 'standalone (از آیکون اپ)' : 'مرورگر' },
+      { id: 'browser', label: 'مرورگر / دستگاه', ok: true, text: pf.label },
+    ];
+  };
+  SN.lastDiag = null;
+  async function renderDiag(list) {
+    const ul = document.querySelector('[data-pwa-diag]'); if (!ul) { return; }
+    ul.innerHTML = '';
+    list.forEach((c) => {
+      const li = document.createElement('li'); li.className = 'diag-item ' + (c.ok ? 'is-ok' : 'is-bad');
+      const dot = document.createElement('span'); dot.className = 'diag-dot'; dot.setAttribute('aria-hidden', 'true');
+      const body = document.createElement('div'); body.className = 'diag-body';
+      const b = document.createElement('b'); b.textContent = c.label;
+      const s = document.createElement('small'); s.textContent = c.text + (c.hint && !c.ok ? ' — ' + c.hint : '');
+      body.appendChild(b); body.appendChild(s); li.appendChild(dot); li.appendChild(body); ul.appendChild(li);
+    });
+  }
+  async function runDiag() { SN.lastDiag = await SN.pwaDiag(); renderDiag(SN.lastDiag); return SN.lastDiag; }
+  SN.runDiag = runDiag;
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-pwa-diag-run]')) { e.preventDefault(); runDiag(); } });
+  if (document.querySelector('[data-pwa-diag]')) { setTimeout(runDiag, 2500); }   // بعد از ثبت SW
 
   /* ---------------------------------------------------------------- Service Worker + به‌روزرسانی */
   SN.swReady = false;
