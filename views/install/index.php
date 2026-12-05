@@ -17,6 +17,7 @@ if ($dbError !== '') { $tables = []; }
       <span class="chip <?= $installed ? 'chip-live' : 'chip-soft' ?>"><?= $installed ? 'نصب‌شده' : 'نصب نشده' ?></span>
       <?php if (!empty($state['marker'])): ?><span class="chip chip-muted">آخرین اجرا: <?= e(jdatetime((string)$state['marker'])) ?></span><?php endif; ?>
     </div>
+    <?php if (!$configured): ?><p class="muted small">فایل <code dir="ltr">config/database.php</code> هنوز ساخته نشده (عمداً در پروژه نیست، چون رمز دیتابیس داخلش می‌رود). فرم زیر را پر کن تا خودش ساخته شود، یا <code dir="ltr">config/database.sample.php</code> را به <code dir="ltr">config/database.php</code> کپی کن و مقادیر را بنویس.</p><?php endif; ?>
   </div>
 
   <?php if ($report !== null): ?>
