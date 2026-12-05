@@ -87,6 +87,13 @@ foreach (glob($ROOT . '/app/*.php') + glob($ROOT . '/app/*/*.php') + glob($ROOT 
         || preg_match('/\b(mixed|never|readonly)\b/', $src) || preg_match('/\benum\s+[A-Z]/', $src) || preg_match('/catch\s*\(\s*[\\\\A-Za-z_]+\s*\)/', $src)) { $php8Only[] = basename($f); }
 }
 check('PHP 7.4: ساختار فقط-PHP-8 در app/ نیست', $php8Only === [], implode(',', $php8Only));
+// open_basedir (InfinityFree): مسیر خارج از htdocs مجاز نیست → نباید حتی is_dir/mkdir روی آن صدا شود
+$ifOb = '/php_sessions:/home/uploads:/home/tmp:/var/www/errors:/home/vol15_2/infinityfree.com/if0_43582146/darsbox.rf.gd/htdocs';
+check('open_basedir: htdocs مجاز، <home>/sn-config ممنوع، بدون open_basedir همه مجاز', \App\Core\Config::allowedByOpenBaseDir('/home/vol15_2/infinityfree.com/if0_43582146/darsbox.rf.gd/htdocs/config', $ifOb) === true
+    && \App\Core\Config::allowedByOpenBaseDir('/home/vol15_2/infinityfree.com/if0_43582146/darsbox.rf.gd/sn-config', $ifOb) === false
+    && \App\Core\Config::allowedByOpenBaseDir('/home/vol15_2/infinityfree.com/if0_43582146/darsbox.rf.gd/htdocsX', $ifOb) === false
+    && \App\Core\Config::allowedByOpenBaseDir('/anywhere/sn-config', '') === true);
+check('قیدهای خارجی v1: در SQLite کاری نمی‌کند (آرایهٔ خالی) و ensureSchema کلید dropped_fks را برمی‌گرداند', Installer::dropLegacyForeignKeys() === [] && array_key_exists('dropped_fks', $again) && $again['dropped_fks'] === []);
 $prefixed = SchemaDef::mysqlSchema('sn_');
 check('پیشوند sn_ در DDL', substr_count($prefixed, '`sn_') >= $nT);
 check('database/schema.sql شامل DDL تولیدشده است', is_file($ROOT . '/database/schema.sql') && strpos((string)file_get_contents($ROOT . '/database/schema.sql'), trim($mysql)) !== false);

@@ -26,6 +26,7 @@ if ($dbError !== '') { $tables = []; }
       <li>فایل تنظیمات: <?php if (!empty($report['config']['ok'])): ?><span class="ok">نوشته شد در <?= e(str_replace(\App\Core\Config::root(), '…', (string)$report['config']['file'])) ?></span> (<?= !empty($report['config']['outside_root']) ? 'خارج از ریشهٔ عمومی' : 'داخل پروژه؛ با config/.htaccess محافظت می‌شود' ?>)<?php else: ?><span class="bad">نوشته نشد؛ محتوای زیر را دستی در فایل تنظیمات بگذار</span><pre><?= e((string)($report['config']['content'] ?? '')) ?></pre><?php endif; ?></li>
       <li>جداول ساخته‌شده: <strong><?= $report['schema']['created'] === [] ? '—' : e(implode('، ', $report['schema']['created'])) ?></strong></li>
       <li>ستون‌های افزوده‌شده: <?php $al = $report['schema']['altered']; if ($al === []): ?>—<?php else: foreach ($al as $t => $cols): ?><strong><?= e($t) ?></strong>: <?= e(implode('، ', $cols)) ?> <?php endforeach; endif; ?></li>
+      <li>قیدهای خارجی نسخهٔ قبلی (به groups) حذف‌شده: <strong><?= ($report['schema']['dropped_fks'] ?? []) === [] ? '—' : e(implode('، ', (array)$report['schema']['dropped_fks'])) ?></strong></li>
       <li>انتقال داده‌های نسخهٔ قبلی: <?php foreach ((array)$report['migrated'] as $k => $n): ?><span class="chip chip-soft"><?= e($k) ?>: <?= e(fa((int)$n)) ?></span> <?php endforeach; ?></li>
       <?php $errs = array_merge($report['schema']['errors'] ?? [], $report['errors'] ?? []); if ($errs !== []): ?><li class="bad">خطاها: <?= e(implode(' | ', $errs)) ?></li><?php endif; ?>
     </ul>

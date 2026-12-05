@@ -70,7 +70,34 @@ final class Installer
                 }
             }
         }
+        $report['dropped_fks'] = self::dropLegacyForeignKeys();
         return $report;
+    }
+
+    /**
+     * کلیدهای خارجی نسخهٔ قبلی را از جداولی که v2 دوباره استفاده می‌کند حذف می‌کند وقتی به جداولِ فقط-v1
+     * (مثل groups) اشاره می‌کنند: در v2 اتاق‌ها در rooms هستند و این قیدها درج پیام/درخواست استراحت/حضور را
+     * با خطای 1452 «Cannot add or update a child row» می‌شکنند. فقط قید حذف می‌شود، نه داده؛ قابل اجرای مکرر.
+     * (SQLite در تست FK ندارد؛ آن‌جا کاری نمی‌کند.) @return array<int, string>
+     */
+    public static function dropLegacyForeignKeys(): array
+    {
+        if (Database::isSqlite()) { return []; }
+        $v2 = array_map(static fn(string $t): string => Database::t($t), array_keys(Schema::tables()));
+        $in = implode(',', array_fill(0, count($v2), '?'));
+        $rows = Database::all("SELECT TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME FROM information_schema.KEY_COLUMN_USAGE
+            WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL AND TABLE_NAME IN ($in) AND REFERENCED_TABLE_NAME NOT IN ($in)
+            GROUP BY TABLE_NAME, CONSTRAINT_NAME, REFERENCED_TABLE_NAME", array_merge($v2, $v2));
+        $dropped = [];
+        foreach ($rows as $r) {
+            try {
+                Database::pdo()->exec(sprintf('ALTER TABLE `%s` DROP FOREIGN KEY `%s`', (string)$r['TABLE_NAME'], (string)$r['CONSTRAINT_NAME']));
+                $dropped[] = (string)$r['CONSTRAINT_NAME'] . ' (' . (string)$r['TABLE_NAME'] . ' → ' . (string)$r['REFERENCED_TABLE_NAME'] . ')';
+            } catch (\Throwable $e) {
+                Logger::error('install: drop legacy fk failed', ['fk' => (string)$r['CONSTRAINT_NAME'], 'e' => $e->getMessage()]);
+            }
+        }
+        return $dropped;
     }
 
     /** خطاهای مرحله‌ای آخرین اجرای migrateV1 (برای نمایش در گزارش نصب) @var array<int, string> */
@@ -181,9 +208,9 @@ final class Installer
     public static function writeDatabaseConfig(array $cfg): array
     {
         $root = Config::root();
-        $docRoot = (string)($_SERVER['DOCUMENT_ROOT'] ?? '');
         $targets = [];
-        if ($docRoot !== '') { $targets[] = rtrim(dirname($docRoot), '/\\') . '/sn-config'; }
+        $outside = Config::outsideDirCandidate($root);   // با open_basedir (InfinityFree) null → فقط config/ داخل پروژه
+        if ($outside !== null) { $targets[] = $outside; }
         $targets[] = $root . '/config';
         $content = "<?php\n// Study Nest — تنظیمات دیتابیس (این فایل را به اشتراک نگذار؛ در گیت نادیده گرفته می‌شود)\nreturn [\n"
             . "    'DB_HOST'   => " . var_export((string)$cfg['DB_HOST'], true) . ",\n"

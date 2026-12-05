@@ -102,7 +102,14 @@
 - صفحهٔ نصب پیام‌های فلش را رندر می‌کند (قبلاً حتی خطای «اتصال برقرار نشد» دیده نمی‌شد) و **«آخرین خطاهای ثبت‌شده»** را با مسیر دقیق لاگ نشان می‌دهد — مسیر ممکن است خارج از `htdocs` باشد (`<home>/sn-config/storage/logs`).
 - اگر `session.save_path` هاست قابل‌نوشتن نباشد، نشست‌ها به `<storage>/sessions` می‌روند.
 
-تست یکپارچه: **۲۲۹ سبز / ۰ قرمز**.
+### لاگ واقعی هاست (InfinityFree) و دو رفع بعدی
+
+| خط در لاگ | علت | رفع |
+|---|---|---|
+| `open_basedir restriction … /darsbox.rf.gd/sn-config` (Config.php:92, InstallController.php:60) | هاست فقط `…/htdocs` (+ `/php_sessions`, `/home/tmp`, `/home/uploads`) را مجاز می‌کند؛ کد دنبال پوشهٔ «خارج از ریشهٔ عمومی» می‌گشت | `Config::outsideDirCandidate()` با `open_basedir` بررسی می‌کند؛ اگر مجاز نبود، اصلاً `is_dir/mkdir` صدا نمی‌شود و تنظیمات/لاگ داخل پروژه می‌مانند (`config/database.php`، `storage/logs`؛ هر دو با `.htaccess` بسته). با `.htaccess` چیزی عوض نمی‌شود — `open_basedir` تنظیم PHP هاست است. |
+| `1452 Cannot add or update a child row … sn_messages fk_messages_group → sn_groups` روی /dashboard و /rooms | جداول مشترک v1 (messages/break_requests/presence) کلید خارجی به `sn_groups` داشتند؛ v2 اتاق‌ها را در `rooms` می‌سازد و شناسهٔ اتاق جدید در `sn_groups` نیست | `Installer::dropLegacyForeignKeys()` (فقط MySQL): همهٔ FKهای جداول v2 که به جداولِ فقط-v1 اشاره می‌کنند را با `ALTER TABLE … DROP FOREIGN KEY` حذف می‌کند — فقط قید، نه داده؛ قابل اجرای مکرر؛ در گزارش نصب فهرست می‌شود. |
+
+تست یکپارچه: **۲۳۱ سبز / ۰ قرمز**.
 
 ## ۷) چک‌لیست تأیید روی هاست (بعد از آپلود)
 

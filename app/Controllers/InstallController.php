@@ -54,10 +54,11 @@ final class InstallController extends Controller
             if (!is_dir($dir)) { @mkdir($dir, 0775, true); }
             $out[$k] = (is_dir($dir) && is_writable($dir)) ? 'قابل نوشتن' : 'قابل نوشتن نیست';
         }
-        $docRoot = (string)($_SERVER['DOCUMENT_ROOT'] ?? '');
-        if ($docRoot !== '') {
-            $outside = rtrim(dirname($docRoot), '/\\') . '/sn-config';
+        $outside = Config::outsideDirCandidate($root);
+        if ($outside !== null) {
             $out['sn-config (خارج از htdocs)'] = (is_dir($outside) && is_writable($outside)) ? 'قابل نوشتن' : 'وجود ندارد / قابل نوشتن نیست (اختیاری)';
+        } else {
+            $out['sn-config (خارج از htdocs)'] = 'با open_basedir مجاز نیست → config/database.php داخل پروژه (با config/.htaccess محافظت می‌شود)';
         }
         return $out;
     }
@@ -87,7 +88,7 @@ final class InstallController extends Controller
             Session::flash('error', 'اتصال به پایگاه داده برقرار نشد: ' . self::safeError($e));
             return Response::redirect(url('/install'));
         }
-        $report = ['config' => ['ok' => false], 'schema' => ['created' => [], 'altered' => [], 'errors' => []], 'migrated' => [], 'errors' => []];
+        $report = ['config' => ['ok' => false], 'schema' => ['created' => [], 'altered' => [], 'errors' => [], 'dropped_fks' => []], 'migrated' => [], 'errors' => []];
         // هر مرحله جدا: خطای یک مرحله نباید نصب را نیمه‌کاره و بی‌پیام رها کند
         try { $report['config'] = Installer::writeDatabaseConfig($cfg); } catch (\Throwable $e) { $report['errors'][] = 'تنظیمات دیتابیس نوشته نشد: ' . $e->getMessage(); }
         try { $report['schema'] = Installer::ensureSchema(); } catch (\Throwable $e) { $report['errors'][] = 'ساخت جداول: ' . $e->getMessage(); }

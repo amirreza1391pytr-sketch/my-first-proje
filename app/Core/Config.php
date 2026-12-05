@@ -84,13 +84,37 @@ final class Config
     }
 
     /** <بالای DOCUMENT_ROOT>/sn-config — فقط وقتی آن پوشه وجود دارد و قابل نوشتن است */
-    private static function outsideDir(string $root): ?string
+    public static function outsideDir(string $root): ?string
+    {
+        $dir = self::outsideDirCandidate($root);
+        if ($dir === null || !is_dir($dir)) { return null; }
+        return $dir;
+    }
+
+    /**
+     * مسیر پیشنهادیِ خارج از ریشهٔ عمومی؛ null اگر open_basedir (مثل InfinityFree: فقط htdocs) اجازهٔ آن مسیر را نمی‌دهد.
+     * با این بررسی، قبل از هر is_dir/mkdir مطمئن می‌شویم warning «open_basedir restriction» تولید نمی‌شود.
+     */
+    public static function outsideDirCandidate(string $root): ?string
     {
         $docRoot = (string)($_SERVER['DOCUMENT_ROOT'] ?? '');
         $base = $docRoot !== '' ? dirname($docRoot) : dirname($root);
         $dir = rtrim($base, '/\\') . '/sn-config';
-        if (!is_dir($dir)) { return null; }
-        return $dir;
+        return self::allowedByOpenBaseDir($dir) ? $dir : null;
+    }
+
+    /** آیا مسیر داخل یکی از مسیرهای مجاز open_basedir است؟ (بدون open_basedir = مجاز) */
+    public static function allowedByOpenBaseDir(string $path, ?string $openBasedir = null): bool
+    {
+        $ob = $openBasedir ?? (string)ini_get('open_basedir');
+        if ($ob === '') { return true; }
+        $p = rtrim(str_replace('\\', '/', $path), '/');
+        foreach (explode(PATH_SEPARATOR, $ob) as $allowed) {
+            $a = rtrim(str_replace('\\', '/', trim($allowed)), '/');
+            if ($a === '') { continue; }
+            if ($p === $a || strpos($p . '/', $a . '/') === 0) { return true; }
+        }
+        return false;
     }
 
     private static function outsideConfigFile(string $root): ?string
