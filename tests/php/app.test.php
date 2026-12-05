@@ -526,6 +526,7 @@ check('خروجی نام کاربر escape شده (بدون تگ خام)', strpo
 $ht = implode("\n", array_filter(explode("\n", (string)file_get_contents(dirname(__DIR__, 2) . '/.htaccess')), static fn(string $l): bool => strpos(ltrim($l), '#') !== 0));
 check('.htaccess: بدون Options/php_flag/Header', stripos($ht, 'Options ') === false && stripos($ht, 'php_flag') === false && preg_match('/^\s*Header\s/m', $ht) === 0);
 check('.htaccess: <۱۰ کیلوبایت و RewriteRule → index.php', strlen($ht) < 10240 && strpos($ht, 'RewriteRule ^ index.php [L]') !== false);
+check('.htaccess: مسیر /tools (هم‌نام پوشهٔ tools/) قبل از قاعدهٔ مسدودسازی به index.php می‌رود', ($r1 = strpos($ht, 'RewriteRule ^tools(/lab)?/?$ index.php [L]')) !== false && ($r2 = strpos($ht, 'RewriteRule ^(app|config|storage|database|tests|tools|legacy)(/|$) - [F,L]')) !== false && $r1 < $r2 && $r1 < strpos($ht, 'RewriteCond %{REQUEST_FILENAME} -f [OR]'));
 check('.htaccess: مسیرهای داخلی بسته (app/config/storage)', strpos($ht, '(app|config|storage|database|tests|tools|legacy)') !== false);
 $uploadsHt = (string)file_get_contents(dirname(__DIR__, 2) . '/uploads/.htaccess');
 check('uploads/.htaccess: اجرای PHP ممنوع', strpos($uploadsHt, 'php') !== false && strpos($uploadsHt, 'Require all denied') !== false);

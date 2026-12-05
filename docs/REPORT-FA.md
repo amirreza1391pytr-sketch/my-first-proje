@@ -109,13 +109,14 @@
 | `open_basedir restriction … /darsbox.rf.gd/sn-config` (Config.php:92, InstallController.php:60) | هاست فقط `…/htdocs` (+ `/php_sessions`, `/home/tmp`, `/home/uploads`) را مجاز می‌کند؛ کد دنبال پوشهٔ «خارج از ریشهٔ عمومی» می‌گشت | `Config::outsideDirCandidate()` با `open_basedir` بررسی می‌کند؛ اگر مجاز نبود، اصلاً `is_dir/mkdir` صدا نمی‌شود و تنظیمات/لاگ داخل پروژه می‌مانند (`config/database.php`، `storage/logs`؛ هر دو با `.htaccess` بسته). با `.htaccess` چیزی عوض نمی‌شود — `open_basedir` تنظیم PHP هاست است. |
 | `1452 Cannot add or update a child row … sn_messages fk_messages_group → sn_groups` روی /dashboard و /rooms | جداول مشترک v1 (messages/break_requests/presence) کلید خارجی به `sn_groups` داشتند؛ v2 اتاق‌ها را در `rooms` می‌سازد و شناسهٔ اتاق جدید در `sn_groups` نیست | `Installer::dropLegacyForeignKeys()` (فقط MySQL): همهٔ FKهای جداول v2 که به جداولِ فقط-v1 اشاره می‌کنند را با `ALTER TABLE … DROP FOREIGN KEY` حذف می‌کند — فقط قید، نه داده؛ قابل اجرای مکرر؛ در گزارش نصب فهرست می‌شود. |
 
+| صفحهٔ خطای InfinityFree برای `/tools` | مسیر برنامهٔ `/tools` با پوشهٔ فیزیکی `tools/` (ابزار توسعه) هم‌نام است؛ قاعدهٔ مسدودسازی پوشه‌های داخلی در `.htaccess` قبل از Front Controller آن را ۴۰۳ می‌کرد (در تست PHP و پیش‌نمایش محلی دیده نمی‌شود چون `.htaccess` ندارند) | قاعدهٔ `RewriteRule ^tools(/lab)?/?$ index.php [L]` قبل از قاعدهٔ مسدودسازی اضافه شد + تست ترتیب قواعد |
 | `1062 Duplicate entry … uq_study_logs_session_id` روی `/study/stop` | مهاجرت برای **همهٔ** جلسه‌ها (حتی باز/در حال اجرا) لاگ می‌ساخت؛ جلسهٔ باز بعداً با «پایان» دوباره لاگ می‌گرفت → کلید یکتا | مهاجرت: جلسهٔ بازماندهٔ v1 همان لحظهٔ شروع بسته می‌شود و لاگ فقط برای جلسه‌های بسته؛ مرحلهٔ ترمیم «جلسهٔ باز + لاگ موجود» را می‌بندد؛ `close()` هم اگر لاگ هست دوباره نمی‌نویسد |
 
 تست یکپارچه: **۲۳۷ سبز / ۰ قرمز**.
 
 ## ۷) چک‌لیست تأیید روی هاست (بعد از آپلود)
 
-**آدرس فعلی سایت: `https://studynest.xo.je`** (همان حساب InfinityFree و همان دیتابیس؛ آدرس قبلی `darsbox.rf.gd`). بررسی از بیرون در ۱۴۰۵/۰۹/۱۴: صفحهٔ ورود و `/install` سالم، PHP 8.4.28، همهٔ ۲۰ جدول `ok`، فایل‌های CSS/JS آخرین نسخه، لاگ بدون خطا.
+**آدرس فعلی سایت: `https://studynest.xo.je`** (همان حساب InfinityFree و همان دیتابیس؛ آدرس قبلی `darsbox.rf.gd`). **از ایران بدون VPN باز می‌شود** (برخلاف آدرس قبلی). بررسی از بیرون در ۱۴۰۵/۰۹/۱۴: صفحهٔ ورود و `/install` سالم، PHP 8.4.28، همهٔ ۲۰ جدول `ok`، فایل‌های CSS/JS آخرین نسخه، لاگ بدون خطا.
 
 1. آپلود همهٔ فایل‌ها با حفظ ساختار؛ `config/database.sample.php` → `config/database.php` با مقادیر واقعی و `TEST_KEY`.
 2. `https://domain/install` → ساخت جداول → مهاجرت v1 (اختیاری) → گزارش بدون خطا.
