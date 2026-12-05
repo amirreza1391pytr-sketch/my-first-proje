@@ -19,8 +19,14 @@ final class Middleware
     public static function register(Router $router): void
     {
         $router->middleware('installed', static function (Request $r, callable $next): Response {
-            if (Config::get('db.DB_NAME', '') === '' || !Installer::isInstalled()) {
-                if ($r->wantsJson()) { return Response::json(['ok' => false, 'error' => 'not-installed'], 503); }
+            if (Config::get('db.DB_NAME', '') === '') {
+                // تنظیمات دیتابیس نیست (مثلاً config/database.php با آپلود دوباره پاک شده)
+                if ($r->wantsJson()) { return Response::json(['ok' => false, 'error' => 'not-installed', 'reason' => 'db-not-configured', 'missing' => []], 503); }
+                return Response::redirect(url('/install'));
+            }
+            $missing = Installer::missingTables();
+            if ($missing !== []) {
+                if ($r->wantsJson()) { return Response::json(['ok' => false, 'error' => 'not-installed', 'reason' => 'tables-missing', 'missing' => $missing], 503); }
                 return Response::redirect(url('/install'));
             }
             return $next();

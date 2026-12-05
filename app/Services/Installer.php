@@ -13,15 +13,38 @@ use PDO;
  */
 final class Installer
 {
+    /** کش «جداول غایب» در همین درخواست (هر درخواست فقط یک کوئری SHOW TABLES) @var array<int, string>|null */
+    private static ?array $missingCache = null;
+
     /** وضعیت نصب: آیا همهٔ جداول v2 وجود دارند؟ */
     public static function isInstalled(): bool
     {
+        return self::missingTables() === [];
+    }
+
+    /**
+     * جداول v2 که در دیتابیس نیستند (با یک SHOW TABLES، نه ۲۰ کوئری information_schema).
+     * اگر اتصال/کوئری شکست بخورد، ['<db-error: …>'] برمی‌گرداند تا علت در پاسخ 503 دیده شود.
+     * @return array<int, string>
+     */
+    public static function resetCache(): void { self::$missingCache = null; }
+
+    public static function missingTables(): array
+    {
+        if (self::$missingCache !== null) { return self::$missingCache; }
         try {
-            foreach (array_keys(Schema::tables()) as $t) {
-                if (!Database::tableExists($t)) { return false; }
-            }
-            return true;
-        } catch (\Throwable $e) { return false; }
+            $pdo = Database::pdo();
+            $rows = $pdo->getAttribute(\PDO::ATTR_DRIVER_NAME) === 'sqlite'
+                ? $pdo->query('SELECT name FROM sqlite_master WHERE type = \'table\'')->fetchAll(\PDO::FETCH_COLUMN)
+                : $pdo->query('SHOW TABLES')->fetchAll(\PDO::FETCH_COLUMN);
+            $have = array_map('strval', is_array($rows) ? $rows : []);
+            $missing = [];
+            foreach (array_keys(Schema::tables()) as $t) { if (!in_array(Database::t($t), $have, true)) { $missing[] = $t; } }
+        } catch (\Throwable $e) {
+            $missing = ['<db-error: ' . $e->getMessage() . '>'];
+        }
+        self::$missingCache = $missing;
+        return $missing;
     }
 
     /** نسخهٔ PHP و افزونه‌ها */
@@ -71,6 +94,7 @@ final class Installer
             }
         }
         $report['dropped_fks'] = self::dropLegacyForeignKeys();
+        self::$missingCache = null;   // جداول تازه ساخته شدند؛ وضعیت نصب دوباره حساب شود
         return $report;
     }
 

@@ -33,6 +33,11 @@ window.SN = window.SN || {};
     else { data = { ok: res.ok, html: await res.text(), status: res.status }; }
     if (res.status === 401 && !opts.silent401) { location.href = SN.url('/login?next=' + encodeURIComponent(location.pathname + location.search)); throw Object.assign(new Error('unauthorized'), { data }); }
     if (res.status === 419) { location.reload(); throw Object.assign(new Error('csrf'), { data }); }
+    if (res.status === 503 && data && data.error === 'not-installed') {
+      // برنامه نصب نشده (تنظیمات دیتابیس نیست یا جدولی کم است) — یک بار در صفحه بگو
+      if (!SN._notInstalledShown) { SN._notInstalledShown = true; if (SN.toast) { SN.toast('برنامه نصب نشده است (' + (data.reason === 'tables-missing' ? 'جدول‌های غایب: ' + (data.missing || []).join('، ') : 'تنظیمات دیتابیس نیست') + ') — صفحهٔ /install را اجرا کن.', 'error'); } }
+      throw Object.assign(new Error('not-installed'), { data });
+    }
     return { ok: res.ok && !(data && data.ok === false), status: res.status, data };
   }
   SN.api = {

@@ -171,6 +171,14 @@ $unauth = dispatch('GET', '/rooms');
 check('دسترسی مهمان به /rooms → /login?next', $unauth->status === 302 && strpos((string)($unauth->headers['Location'] ?? ''), '/login?next=%2Frooms') !== false, json_encode($unauth->headers));
 $api401 = dispatch('GET', '/api/poll');
 check('API بدون ورود → 401 JSON', $api401->status === 401 && strpos($api401->body, 'unauthorized') !== false);
+// جدول غایب → JSON 503 not-installed با علت؛ صفحه → /install
+$pdo->exec('DROP TABLE sn_consultations'); Installer::resetCache();
+$ni = dispatch('GET', '/api/clock');
+check('installed: جدول غایب → /api/* 503 JSON با reason و نام جدول', $ni->status === 503 && strpos($ni->body, '"error":"not-installed"') !== false && strpos($ni->body, 'tables-missing') !== false && strpos($ni->body, 'consultations') !== false, $ni->body);
+$niH = dispatch('GET', '/dashboard');
+check('installed: جدول غایب → صفحه → /install', $niH->status === 302 && strpos((string)($niH->headers['Location'] ?? ''), '/install') !== false, json_encode($niH->headers));
+Installer::ensureSchema();
+check('پس از ساخت دوباره، isInstalled و بدون کش قدیمی', Installer::isInstalled() && Installer::missingTables() === []);
 $nextBad = dispatch('POST', '/auth/login', ['username' => 'ali', 'password' => 'Test1234pass', 'next' => '//evil.com/x']);
 check('Open Redirect: next=//evil.com نادیده گرفته می‌شود', strpos((string)($nextBad->headers['Location'] ?? ''), 'evil') === false);
 
