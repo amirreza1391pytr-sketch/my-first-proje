@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Study Nest — لایهٔ ارتباط با سرور (fetch + CSRF + JSON؛ بدون کتابخانه)
+   DarsBox — لایهٔ ارتباط با سرور (fetch + CSRF + JSON؛ بدون کتابخانه)
    ========================================================================== */
 'use strict';
 window.SN = window.SN || {};
@@ -32,6 +32,7 @@ window.SN = window.SN || {};
     if (ct.indexOf('application/json') !== -1) { try { data = await res.json(); } catch (e) { data = null; } }
     else { data = { ok: res.ok, html: await res.text(), status: res.status }; }
     if (res.status === 401 && !opts.silent401) { location.href = SN.url('/login?next=' + encodeURIComponent(location.pathname + location.search)); throw Object.assign(new Error('unauthorized'), { data }); }
+    if (res.status === 503 && data && data.error === 'offline') { if (SN.netOffline) { SN.netOffline(); } throw Object.assign(new Error('offline'), { data }); }
     if (res.status === 419) { location.reload(); throw Object.assign(new Error('csrf'), { data }); }
     if (res.status === 503 && data && data.error === 'not-installed') {
       // برنامه نصب نشده (تنظیمات دیتابیس نیست یا جدولی کم است) — یک بار در صفحه بگو

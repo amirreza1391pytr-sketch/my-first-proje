@@ -1,43 +1,21 @@
 /* ==========================================================================
-   Study Nest — هستهٔ رابط: ساعت همگام با سرور، تایمرهای زنده، نظرسنجی، ضربان،
-   نوار کناری، منوهای کشویی، جست‌وجو، اعلان‌ها، فرم‌های AJAX، توست، مودال، تأیید
+   DarsBox — هستهٔ رابط: ساعت همگام با سرور، تایمرهای زنده، نظرسنجی، ضربان،
+   نوار کناری، منوهای کشویی، جست‌وجو، اعلان‌ها، فرم‌های AJAX، شروع/پایان مطالعه بدون بارگذاری
    ========================================================================== */
 'use strict';
 (function (SN) {
-  const $ = (sel, root) => (root || document).querySelector(sel);
-  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
-  const FA = '۰۱۲۳۴۵۶۷۸۹';
-  const fa = (v) => String(v).replace(/\d/g, (d) => FA[+d]);
+  // ابزارهای مشترک (fa/esc/toast/confirm/icon) در motion.js تعریف شده‌اند
+  const $ = SN.$, $$ = SN.$$, fa = SN.fa, esc = SN.esc;
   const pad = (n) => String(n).padStart(2, '0');
-  SN.$ = $; SN.$$ = $$; SN.fa = fa;
 
-  /* ---------------------------------------------------------------- توست */
-  SN.toast = function (message, type) {
-    const box = $('#toasts'); if (!box) return;
-    const el = document.createElement('div');
-    el.className = 'toast toast-' + (type || 'info');
-    el.innerHTML = '<span class="icon-wrap"></span><span></span>';
-    el.lastChild.textContent = message;
-    el.querySelector('.icon-wrap').outerHTML = SN.icon(type === 'error' ? 'alert' : type === 'success' ? 'check-circle' : 'info');
-    box.appendChild(el);
-    setTimeout(() => { el.classList.add('is-leaving'); setTimeout(() => el.remove(), 260); }, 3600);
-  };
-  const ICONS = {
-    'check-circle': '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/>',
-    'alert': '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
-    'info': '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
-    'x': '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
-    'users': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
-  };
-  SN.icon = (name) => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || ICONS.info) + '</svg>';
-
-  /* ---------------------------------------------------------------- تأیید و مودال */
-  SN.confirm = (msg) => Promise.resolve(window.confirm(msg || 'مطمئنی؟'));
+  /* ---------------------------------------------------------------- تأیید مبتنی بر مودال برای فرم‌های data-confirm */
   document.addEventListener('submit', (e) => {
     const f = e.target;
-    if (f.hasAttribute('data-confirm') && !f.dataset.confirmed) { e.preventDefault(); SN.confirm(f.getAttribute('data-confirm')).then((ok) => { if (ok) { f.dataset.confirmed = '1'; f.requestSubmit ? f.requestSubmit() : f.submit(); } }); }
+    if (f.hasAttribute('data-confirm') && !f.dataset.confirmed) {
+      e.preventDefault();
+      SN.confirm(f.getAttribute('data-confirm'), { danger: true }).then((ok) => { if (ok) { f.dataset.confirmed = '1'; f.requestSubmit ? f.requestSubmit() : f.submit(); } });
+    }
   });
-  SN.closeModal = () => { $$('.modal').forEach((m) => { m.hidden = true; }); };
   document.addEventListener('click', (e) => { if (e.target.closest('[data-close-modal]')) SN.closeModal(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { SN.closeModal(); closeDropdowns(); closeSidebar(); } });
 
@@ -134,8 +112,6 @@
       list.innerHTML = items.map((n) => '<li class="is-unread"><a href="' + SN.url(n.link || '/notifications') + '"><strong>' + esc(n.title) + '</strong><br><span class="muted">' + esc(n.body) + '</span></a></li>').join('') + '<li><a class="link-btn" href="' + SN.url('/notifications') + '">همهٔ اعلان‌ها</a></li>';
     } catch (e) { /* ignore */ }
   }
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  SN.esc = esc;
   function setUnread(n) { $$('[data-unread]').forEach((b) => { if (n > 0) { b.textContent = fa(n); b.hidden = false; } else { b.hidden = true; } }); }
   SN.setUnread = setUnread;
 
@@ -148,7 +124,8 @@
       const r = await SN.api.get('/api/poll', { silent401: true });
       if (!r.data || !r.data.ok) return;
       setUnread(r.data.unread | 0);
-      $$('[data-online]').forEach((el) => { el.textContent = fa(r.data.online | 0); });
+      lastOnline = fa(r.data.online | 0);
+      $$('[data-online]').forEach((el) => { el.textContent = lastOnline; });
     } catch (e) { /* ignore */ }
   }
   async function heartbeat() {
@@ -197,7 +174,7 @@
       }
       if (d.message) SN.toast(d.message, 'success');
       const action = form.getAttribute('formaction') || form.getAttribute('action') || '';
-      if (form.hasAttribute('data-ajax') && /\/(start|stop)$/.test(action)) { setTimeout(() => location.reload(), 350); return; }
+      if (/\/(start|stop)$/.test(action)) { studyChanged(d, /\/start$/.test(action), form); return; }
       if (d.reload !== false && form.hasAttribute('data-reload')) { setTimeout(() => location.reload(), 400); return; }
       if (form.hasAttribute('data-reload-page')) { setTimeout(() => location.reload(), 400); }
     } catch (e) {
@@ -210,6 +187,43 @@
     if (f.hasAttribute('data-confirm') && !f.dataset.confirmed) return;
     e.preventDefault(); submitAjax(f);
   });
+
+  /* ---------------------------------------------------------------- وضعیت مطالعه (بدون بارگذاری صفحه) */
+  let lastOnline = (() => { const el = $('[data-online]'); return el ? el.textContent : ''; })();
+  function studyChipHtml(since) {
+    const rp = $('#roomPage'); const href = rp ? SN.url('/rooms/' + rp.getAttribute('data-slug')) : SN.url('/desk');
+    return '<a class="study-chip is-studying" href="' + href + '" title="برای دیدن جلسه کلیک کن"><span class="dot"></span> در حال مطالعه · <span class="live-timer" data-since="' + esc(since) + '">۰۰:۰۰</span></a>';
+  }
+  function onlineHtml() { return '<span class="dot online"></span> <span data-online>' + fa(lastOnline) + '</span> نفر آنلاین‌اند'; }
+  /** همهٔ نشانگرهای «در حال مطالعه» صفحه را با زمان شروع سرور همگام می‌کند */
+  SN.setRunning = function (since, slug) {
+    $$('[data-running-since]').forEach((el) => { if (since) el.setAttribute('data-running-since', since); else el.setAttribute('data-running-since', ''); });
+    $$('form[data-study="start"]').forEach((f) => { f.hidden = !!since; });
+    $$('form[data-study="stop"]').forEach((f) => { f.hidden = !since; });
+    $$('[data-study-state]').forEach((el) => { el.textContent = since ? 'در حال مطالعه' : 'آماده‌ای؟'; });
+    $$('.live-timer.big[data-since], .timer-big[data-since]').forEach((el) => { if (since) { el.setAttribute('data-since', since); el.hidden = false; } else { el.setAttribute('data-since', ''); if (el.classList.contains('live-timer')) el.hidden = true; } });
+    const fl = $('[data-focus-label]'); if (fl) fl.textContent = since ? 'از ' + jalaliHm(since) : 'برای شروع، «شروع مطالعه» را بزن';
+    const ft = $('[data-focus-timer]'); if (ft) ft.textContent = since ? '۰۰:۰۰:۰۰' : '—';
+    const sub = $('.page-sub'); if (sub) sub.innerHTML = since ? studyChipHtml(since) : onlineHtml();
+    $$('.nav-live').forEach((d) => d.remove());
+    const roomsLink = $('.sidebar-nav a[href$="/rooms"], .sidebar-nav a[href$="/desk"]'); if (since && roomsLink && !$('.nav-live', roomsLink)) roomsLink.insertAdjacentHTML('beforeend', '<span class="nav-live" title="در حال مطالعه"></span>');
+    document.dispatchEvent(new CustomEvent('sn:study', { detail: { since: since || null, slug: slug || null } }));
+    tick();
+  };
+  function jalaliHm(since) { const t = new Date(String(since).replace(' ', 'T') + 'Z'); return isNaN(t) ? '' : fa(hmFmt.format(t)); }
+  SN.setTodayMinutes = function (text) { $$('[data-my-today]').forEach((el) => { el.textContent = text; }); };
+  function studyChanged(d, isStart, form) {
+    if (isStart) {
+      const s = d.session || {}; const since = s.started_at || null;
+      SN.setRunning(since, s.room_id ? (form && form.getAttribute('data-room')) || null : null);
+      SN.toast('مطالعه شروع شد؛ زمان از حالا ثبت می‌شود.', 'success');
+    } else {
+      SN.setRunning(null);
+      if (d.today_minutes !== undefined && typeof SN.fmtMinutes === 'function') SN.setTodayMinutes(SN.fmtMinutes(d.today_minutes));
+      SN.toast(d.minutes > 0 ? 'جلسه ثبت شد: ' + (typeof SN.fmtMinutes === 'function' ? SN.fmtMinutes(d.minutes) : fa(d.minutes) + ' دقیقه') + ' مطالعه.' : 'جلسهٔ فعالی در جریان نبود.', d.minutes > 0 ? 'success' : 'info');
+    }
+  }
+  SN.fmtMinutes = function (min) { min = +min || 0; if (min <= 0) return 'بدون داده'; const h = Math.floor(min / 60), m = min % 60; if (!h) return fa(m) + ' دقیقه'; return fa(h) + ' ساعت' + (m ? ' و ' + fa(m) + ' دقیقه' : ''); };
 
   /* ---------------------------------------------------------------- شروع */
   syncClock().then(tick);

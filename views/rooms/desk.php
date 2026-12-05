@@ -11,9 +11,9 @@ $me = current_user(); $pct = min(100, (int)round(100 * $today_minutes / max(1, $
       <div class="timer-display"><span class="timer-big" data-since="<?= e($running !== null ? (string)$running->started_at : '') ?>"><?= $running !== null ? '۰۰:۰۰:۰۰' : '۰۰:۰۰:۰۰' ?></span>
         <span class="timer-state" data-study-state><?= $running !== null ? 'در حال مطالعه — از ' . e(jdatetime((string)$running->started_at)) : 'آماده‌ای؟' ?></span></div>
       <div class="timer-actions">
-        <form method="post" action="<?= e(url('/study/start')) ?>" class="inline-form" data-ajax="1" data-room="" <?= $running !== null ? 'hidden' : '' ?>"><?= csrf_field() ?><button class="btn btn-accent btn-lg" type="submit"><?= icon('play') ?> شروع مطالعه</button></form>
-        <form method="post" action="<?= e(url('/study/stop')) ?>" class="inline-form" data-ajax="1" data-room="" <?= $running === null ? 'hidden' : '' ?>><?= csrf_field() ?><button class="btn btn-dark btn-lg" type="submit"><?= icon('stop') ?> پایان مطالعه</button></form>
-        <a class="btn btn-ghost" href="<?= e(url('/tools?w=timer')) ?>"><?= icon('timer') ?> پومودورو</a>
+        <form method="post" action="<?= e(url('/study/start')) ?>" class="inline-form" data-ajax="1" data-study="start" <?= $running !== null ? 'hidden' : '' ?>"><?= csrf_field() ?><button class="btn btn-accent btn-lg pressable" type="submit"><?= icon('play') ?> شروع مطالعه</button></form>
+        <form method="post" action="<?= e(url('/study/stop')) ?>" class="inline-form" data-ajax="1" data-study="stop" <?= $running === null ? 'hidden' : '' ?>><?= csrf_field() ?><button class="btn btn-dark btn-lg pressable" type="submit"><?= icon('stop') ?> پایان مطالعه</button></form>
+        <a class="btn btn-ghost" href="<?= e(url('/tools/lab?w=timer')) ?>"><?= icon('timer') ?> پومودورو</a>
       </div>
       <div class="timer-foot">
         <div class="progress" role="progressbar" aria-valuenow="<?= $pct ?>"><span style="width: <?= $pct ?>%"></span></div>

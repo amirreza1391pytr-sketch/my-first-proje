@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 /**
- * Study Nest — لاگ خطاها در فایل (خارج از خروجی صفحه)
+ * DarsBox — لاگ خطاها در فایل (خارج از خروجی صفحه)
  * مسیر: <storage>/logs/app-YYYY-MM-DD.log  (storage = پوشهٔ خارج از ریشهٔ عمومی اگر موجود باشد، وگرنه storage/ پروژه)
  */
 final class Logger

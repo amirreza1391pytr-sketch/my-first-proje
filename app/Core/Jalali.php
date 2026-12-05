@@ -6,7 +6,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 
 /**
- * Study Nest — تاریخ شمسی (الگوریتم jalaali؛ تبدیل دقیق میلادی↔جلالی) + قالب‌بندی
+ * DarsBox — تاریخ شمسی (الگوریتم jalaali؛ تبدیل دقیق میلادی↔جلالی) + قالب‌بندی
  * ایندکس روز هفته: ۰ = شنبه … ۶ = جمعه
  */
 final class Jalali

@@ -6,7 +6,7 @@ use App\Core\Database;
 use App\Core\Jalali;
 
 /**
- * Study Nest — آمار و تحلیل مطالعه (همه از پایگاه داده؛ هیچ عدد ساختگی نیست)
+ * DarsBox — آمار و تحلیل مطالعه (همه از پایگاه داده؛ هیچ عدد ساختگی نیست)
  */
 final class Stats
 {
@@ -168,6 +168,12 @@ final class Stats
         $tasks = (int)Database::val('SELECT COUNT(*) FROM {t:tasks} WHERE user_id = ? AND is_done = 1', [$userId]);
         $rooms = (int)Database::val("SELECT COUNT(*) FROM {t:room_members} WHERE user_id = ? AND status = 'active'", [$userId]);
         $tests = (int)Database::val("SELECT COALESCE(SUM(count), 0) FROM {t:study_logs} WHERE user_id = ? AND type = 'test'", [$userId]);
+        // دستاوردهای هفتگی: روزهای مطالعه در هفتهٔ جاری + روزهایی که هدف روزانه کامل شده
+        $week = \App\Core\Jalali::period('this_week', $todayKey);
+        $weekDays = (int)Database::val("SELECT COUNT(DISTINCT day) FROM {t:study_logs} WHERE user_id = ? AND type = 'study' AND minutes > 0 AND day BETWEEN ? AND ?", [$userId, $week['from'], $week['to']]);
+        $goal = max(1, (int)Database::val('SELECT daily_goal_min FROM {t:users} WHERE id = ?', [$userId]));
+        $goalDays = 0;
+        foreach (Database::all("SELECT day, SUM(minutes) AS m FROM {t:study_logs} WHERE user_id = ? AND type = 'study' GROUP BY day", [$userId]) as $row) { if ((int)$row['m'] >= $goal) { $goalDays++; } }
         return [
             ['id' => 'first', 'title' => 'اولین قدم', 'desc' => 'نخستین جلسهٔ مطالعه را تمام کن', 'unlocked' => $total >= 1],
             ['id' => 'h10', 'title' => 'ده ساعت', 'desc' => 'مجموع ۱۰ ساعت مطالعه', 'unlocked' => $total >= 600],
@@ -179,6 +185,9 @@ final class Stats
             ['id' => 'tasks10', 'title' => 'برنامه‌ریز', 'desc' => '۱۰ کار را انجام‌شده علامت بزن', 'unlocked' => $tasks >= 10],
             ['id' => 'tests100', 'title' => 'تست‌زن', 'desc' => '۱۰۰ تست بزن و ثبت کن', 'unlocked' => $tests >= 100],
             ['id' => 'social', 'title' => 'هم‌مسیر', 'desc' => 'عضو ۲ اتاق مطالعه شو', 'unlocked' => $rooms >= 2],
+            ['id' => 'week5', 'title' => 'هفتهٔ پرکار', 'desc' => 'در ۵ روز مختلفِ این هفته مطالعه کن', 'unlocked' => $weekDays >= 5, 'weekly' => true],
+            ['id' => 'goal3', 'title' => 'هدف‌گذار', 'desc' => 'در ۳ روز، هدف روزانه‌ات را کامل کن', 'unlocked' => $goalDays >= 3, 'weekly' => true],
+            ['id' => 'record', 'title' => 'رکوردشکن', 'desc' => 'در یک روز ۴ ساعت یا بیشتر مطالعه کن', 'unlocked' => ($best['minutes'] ?? 0) >= 240],
         ];
     }
 

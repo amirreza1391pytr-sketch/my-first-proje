@@ -147,3 +147,23 @@
 - **پروفایل:** ردیف @نام‌کاربری + دکمهٔ تنظیمات، تب‌های زیرخطی «تحلیل‌گر / دستاوردها»، بخش «نمای کلی» (فیلتر بازهٔ پهن + ۵ کارت آمار با حالت «بدون داده»)، «جدول این هفته» (برچسب روز بالای ستون، روز جاری هایلایت، روزهای آینده خط‌چین)، «پارادایم مطالعه» (متن خلاصه + نوار ۷ روز + سوییچ «فقط روزهای فعال» + چیپ‌های مجموع/بهترین رکورد)، «روند فعالیت»، فرم ثبت دستی و آخرین جلسه‌ها؛ کارت کاربر (آمار دنبال‌کننده/دنبال‌شونده/روز پیاپی، آواتار ۷۲px با نشان سطح، XP تا سطح بعد) در ستون کناری.
 - تست یکپارچه پس از تغییرات: **۲۲۶ سبز / ۰ قرمز**.
 
+
+## ۱۰) ارتقای جامع «Study Nest → DarsBox» (۱۴۰۵/۰۹/۱۴)
+
+مأموریت کاربر: تغییر برند، لندینگ، PWA کامل، انیمیشن‌های VibeFarsi، بازطراحی سالن مطالعه با حضور زنده و شروع/پایان بدون رفرش، بهبود بخش‌ها، استانداردها، سیستم طراحی یکپارچه، کارایی و تست واقعی. معماری (PHP/MySQL/PDO/vanilla JS)، ساختار احراز هویت و همهٔ امکانات قبلی دست‌نخورده مانده‌اند؛ هیچ داده‌ای حذف نشده و تغییر اسکیما لازم نبود.
+
+| بخش | چه چیزی | کجا |
+|---|---|---|
+| ۱ برند | `name=DarsBox`، `name_fa=درس باکس`، نسخهٔ `3.0.0`، رنگ تم `#6d28d9`؛ `brand()`/`brand_mark()`/`asset()` نسخه‌دار (`?v=filemtime`)؛ عنوان صفحه‌ها «… · DarsBox»؛ جای‌گذاری متن برند در `app/`, `views/`, `assets/`, `api/`, `legacy/`, `README`, نصب‌کننده، `schema.sql` | `config/app.php`, `app/Helpers/helpers.php`, `app/Helpers/Icons.php`, `app/Helpers/JsBridge.php`, `views/components/head.php` |
+| ۲ لندینگ | `/` برای مهمان → `LandingController`؛ هیرو با عنوان/زیرعنوان خواسته‌شده، دکمهٔ «شروع یادگیری» و «مشاهده امکانات»، پیش‌نمایش داشبورد (ماک)، آمار واقعی فقط اگر دادهٔ معتبر باشد، ۶ امکان، ۳ گام، CTA، فوتر؛ SEO/Open Graph | `views/landing/index.php`, `views/layouts/landing.php`, `assets/css/landing.css`, `assets/js/landing.js` |
+| ۳ PWA | `manifest.webmanifest` پویا، Service Worker (`sw.js`، نسخهٔ کش = نسخهٔ برنامه)، آیکون‌های ۱۹۲/۵۱۲/maskable/apple، `display: standalone`، صفحهٔ `/offline` اختصاصی، دکمهٔ نصب فقط بعد از `beforeinstallprompt`، تشخیص نصب‌شده، اعلان «نسخهٔ جدید» + بررسی دستی در تنظیمات←اپلیکیشن، وضعیت آنلاین/آفلاین در UI؛ کش: شبکه-اول برای صفحه‌های عمومی (`/`, `/offline`)، stale-while-revalidate برای `/assets`، `/api/*` هرگز (آفلاین → 503 `offline`)؛ CSP با `worker-src 'self'; manifest-src 'self'`؛ `Cache-Control`: HTML `private, max-age=0, must-revalidate`، JSON `no-store`، `sw.js`/manifest `no-cache` | `app/Controllers/PwaController.php`, `sw.js`, `assets/js/pwa.js`, `views/errors/offline.php`, `app/Core/Response.php`, `.htaccess` |
+| ۴ انیمیشن‌ها | Line Rise، Text Reveal، Word Rotate (هیرو)؛ Matrix Loader فقط در لندینگ تا اولین رندر؛ Skeleton Reveal (کارت‌های داشبورد، فهرست حاضرین، آمار)؛ Error Shake (ورود/ثبت‌نام)؛ Animated Tabs (تب‌های اتاق)؛ همه با `transform/opacity`، `prefers-reduced-motion`، بدون جابه‌جایی چیدمان؛ اسکلت فقط با `.js` (بدون JS محتوا دیده می‌شود) + failsafe ۶ ثانیه | `assets/css/motion.css`, `assets/js/motion.js` |
+| ۵ سالن مطالعه | هدر (تعداد حاضر، آنلاین، در حال مطالعه)، تب‌های انیمیشنی، فهرست شرکت‌کنندگان با وضعیت هر نفر، تایمر مطالعه، شروع/پایان با `fetch` (دکمهٔ فوری برمی‌گردد، تایمر از `started_at` سرور، ذخیره در DB، توست)، حضور زنده با polling هوشمند ۱ ثانیه (diff-only، بدون رندر کامل، ۱۵ ثانیه وقتی تب پنهان، backoff کنترل‌شده، خطای شبکه تایمر را نمی‌شکند)، heartbeat/`last_seen` سمت سرور (throttle ۸ ثانیه) | `assets/js/rooms.js`, `views/rooms/show.php`, `app/Controllers/ApiController.php::presence`, `app/Services/SessionService.php` |
+| ۶ بخش‌ها | داشبورد/میز شخصی: فرم‌های شروع/پایان جدا؛ تنظیمات←«اپلیکیشن» (نصب/بررسی نسخه)؛ `api.js` حالت آفلاین؛ `auth.js` لرزش خطا؛ ۳ دستاورد جدید (۱۳ مجموع) | `views/dashboard/index.php`, `views/rooms/desk.php`, `views/settings/index.php`, `app/Services/Stats.php` |
+| ۹ کارایی | CSS/JS نسخه‌دار، `defer`، بدون کتابخانهٔ انیمیشن، بدون CLS، بدون درخواست تکراری (poll با `inFlight` و diff) | — |
+| ۱۰ تست | هارنس یکپارچه: **۲۹۰ سبز / ۰ قرمز** (بخش §۱۴ برند/لندینگ/PWA/موشن/سالن زنده اضافه شد)؛ lint همهٔ PHP و JS؛ بررسی دستی صفحات در پیش‌نمایش محلی | `tests/php/app.test.php` |
+
+نکته‌ها:
+- در پیش‌نمایش محلی (php-wasm) فایل `views/errors/offline.php` به‌خاطر بسته‌شدن تگ با `%>` (به‌جای `?>`) خطای parse می‌داد؛ اصلاح شد.
+- چیدمان‌ها (`layouts/app|bare|landing.php`) حالا `head` را با `echo View::partial(...)` داخل بلوک PHP چاپ می‌کنند (قبلاً `<?=` داخل PHP بود).
+- آپلود روی هاست: علاوه بر فایل‌های تغییرکرده، `.htaccess` ریشه (MIME برای `manifest.webmanifest`) و `sw.js` در ریشهٔ `htdocs` لازم است.

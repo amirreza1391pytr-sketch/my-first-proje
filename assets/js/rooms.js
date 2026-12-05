@@ -1,21 +1,41 @@
 /* ==========================================================================
-   Study Nest — صفحهٔ اتاق: تب‌ها، حضور زندهٔ اعضا (نظرسنجی)، گفتگو، شمارنده‌ها
+   DarsBox — سالن مطالعه (صفحهٔ اتاق): حضور زندهٔ اعضا با نظرسنجی هوشمند ۱ ثانیه‌ای،
+   اعمال فقط تغییرات در DOM (بدون رندر دوبارهٔ کل لیست)، شروع/پایان بدون بارگذاری،
+   تب‌های لغزان، رتبه‌بندی زنده، گفتگو. زمان تایمر از started_at سرور + SN.offset (در app.js).
    ========================================================================== */
 'use strict';
 (function (SN) {
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const fa = SN.fa, esc = SN.esc;
-  function fmtMin(min) { min = +min || 0; if (min <= 0) return 'بدون داده'; const h = Math.floor(min / 60), m = min % 60; if (!h) return fa(m) + ' دقیقه'; return fa(h) + ' ساعت' + (m ? ' و ' + fa(m) + ' دقیقه' : ''); }
+  const fmtMin = (min) => SN.fmtMinutes ? SN.fmtMinutes(min) : (fa(+min || 0) + ' دقیقه');
   const page = $('#roomPage');
-  if (page) initRoomPage();
-  if ($('#roomFilter')) initFilter();
+  if (page) { initRoomPage(); }
+  if ($('#roomFilter')) { initFilter(); }
 
-  function initFilter() {
-    const f = $('#roomFilter');
-    const initial = f.getAttribute('data-initial');
-    if (initial && $('.seg[data-target="' + initial + '"]', f)) { /* حالت اولیه از سرور */ }
+  function initFilter() { /* فیلتر داشبورد/اتاق‌ها در app.js (showPanel) */ }
+
+  /** فقط اگر مقدار عوض شده باشد بنویس (بدون layout shift) */
+  function setAll(sel, text) { $$(sel).forEach((el) => { if (el.textContent !== text) { el.textContent = text; } }); }
+
+  function avatarHtml(m, size) {
+    const name = m.display_name || m.name || m.username || '؟';
+    const path = String(m.avatar_path || '').replace(/^\/+/, '');
+    if (path) { return '<img class="avatar" src="' + SN.url('/uploads/' + path) + '" alt="' + esc(name) + '" width="' + size + '" height="' + size + '" loading="lazy">'; }
+    const initial = esc(String(name).trim().charAt(0) || '؟');
+    const pal = [['#ede9fe', '#6d28d9'], ['#ffedd5', '#c2410c'], ['#dcfce7', '#15803d'], ['#e0f2fe', '#0369a1'], ['#fce7f3', '#be185d'], ['#fef9c3', '#a16207']];
+    let sum = 0; const id = String(m.id || 'x'); for (let i = 0; i < id.length; i++) { sum += id.charCodeAt(i); }
+    const p = pal[sum % pal.length];
+    return '<span class="avatar avatar-initial" style="width:' + size + 'px;height:' + size + 'px"><svg viewBox="0 0 64 64" width="' + size + '" height="' + size + '"><rect width="64" height="64" rx="32" fill="' + p[0] + '"/><text x="32" y="43" font-size="30" text-anchor="middle" font-family="Tahoma,sans-serif" fill="' + p[1] + '">' + initial + '</text></svg></span>';
   }
+  function statusChip(studying, online, onBreak) {
+    if (studying) { return '<span class="chip chip-live"><span class="dot"></span> در حال مطالعه</span>'; }
+    if (onBreak) { return '<span class="chip chip-soft">استراحت</span>'; }
+    if (online) { return '<span class="chip chip-soft">آنلاین</span>'; }
+    return '<span class="chip chip-muted">آفلاین</span>';
+  }
+  function flags(m) { return { studying: +m.is_studying === 1, online: !!m.online, onBreak: +m.on_break > 0, since: +m.is_studying === 1 ? String(m.studying_since || '') : '' }; }
+  function signature(m, f) { return [f.studying ? 1 : 0, f.online ? 1 : 0, f.onBreak ? 1 : 0, f.since, +m.today_minutes || 0, m.display_name || m.name || '', m.username || ''].join('|'); }
 
   function initRoomPage() {
     const slug = page.getAttribute('data-slug');
@@ -23,79 +43,165 @@
     const chatOn = page.getAttribute('data-chat') === '1';
     let lastSeq = parseInt(page.getAttribute('data-last-seq') || '0', 10);
     let unreadChat = 0;
-    let lastPendingBreaks = null;
+    let lastPendingBreaks = null, lastPendingJoins = null;
 
-    /* تب‌ها بدون بارگذاری */
-    $$('.room-tabs .tab').forEach((a) => a.addEventListener('click', (e) => {
-      e.preventDefault();
-      const id = a.getAttribute('data-tab');
-      $$('.room-tabs .tab').forEach((t) => t.classList.toggle('is-active', t === a));
+    /* ---------------------------------------------------------------- تب‌های لغزان (بدون بارگذاری) */
+    function selectTab(id, push) {
+      $$('.room-tabs .tab').forEach((t) => { const on = t.getAttribute('data-tab') === id; t.classList.toggle('is-active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
       $$('.room-tab-panel').forEach((p) => { p.hidden = p.id !== 'tab-' + id; });
-      history.replaceState(null, '', SN.url('/rooms/' + slug + '?tab=' + id));
-    }));
+      if (push !== false) { try { history.replaceState(null, '', SN.url('/rooms/' + slug + '?tab=' + id)); } catch (e) { /* ignore */ } }
+      if (typeof SN.initTabs === 'function') { SN.initTabs($('.room-tabs')); }
+      if (id === 'study' || id === 'ranking') { schedule(0); }
+    }
+    $$('.room-tabs .tab').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); selectTab(a.getAttribute('data-tab')); }));
+    if (typeof SN.initTabs === 'function') { SN.initTabs($('.room-tabs')); }
 
-    /* حضور و رتبه‌بندی */
+    /* ---------------------------------------------------------------- حضور زنده: نظرسنجی هوشمند */
+    const P = { base: 1000, hidden: 15000, max: 10000, failures: 0, inFlight: false, timer: null, first: true, offlineToast: false };
+    const C = { base: 5000, hidden: 15000, inFlight: false, timer: null, failures: 0 };
+    function backoff(p) { return Math.min(p.max || p.base * 10, p.base * Math.pow(2, Math.min(p.failures, 4))); }
+    function schedule(ms) { clearTimeout(P.timer); P.timer = setTimeout(presence, ms); }
+    function scheduleChat(ms) { clearTimeout(C.timer); C.timer = setTimeout(pollChat, ms); }
+
     async function presence() {
-      if (!isMember) return;
+      if (!isMember) { return; }
+      if (P.inFlight) { return schedule(300); }                 // درخواست روی هم انباشته نمی‌شود
+      if (document.hidden) { return schedule(P.hidden); }        // تب مخفی: تعداد درخواست کم می‌شود
+      P.inFlight = true;
+      const t0 = Date.now();
       try {
-        const r = await SN.api.get('/api/rooms/' + slug + '/presence');
-        const d = r.data; if (!d || !d.ok) return;
+        const r = await SN.api.get('/api/rooms/' + slug + '/presence', { silent401: true });
+        const d = r.data;
+        if (!d || !d.ok) { P.failures++; return schedule(backoff(P)); }
+        P.failures = 0;
         if (d.capped) { SN.toast('جلسهٔ مطالعه به سقف ۱۸۰ دقیقه رسید و خودکار بسته شد.', 'info'); setTimeout(() => location.reload(), 900); return; }
-        renderMembers(d.members || []);
-        renderRanking(d.ranking || []);
-        const me = $('[data-me]', $('#membersGrid'));
-        $$('[data-online-members]').forEach((el) => { el.textContent = fa(d.online | 0); });
-        $$('[data-studying-count]').forEach((el) => { el.textContent = fa(d.studying_count | 0); });
-        const breaks = (d.pending_breaks || []).length;
-        if (lastPendingBreaks !== null && breaks > lastPendingBreaks) { SN.toast('درخواست استراحت جدید دارید (تب جزئیات).', 'info'); if (!$('#tab-details').hidden) setTimeout(() => location.reload(), 1200); }
-        lastPendingBreaks = breaks;
-        // وضعیت مطالعهٔ خودم (اگر جای دیگری شروع/پایان شده)
-        const runningHere = !!$('[data-running-since]').getAttribute('data-running-since');
-        if ((!!d.running) !== runningHere) { location.reload(); }
-      } catch (e) { /* ignore */ }
+        applyPresence(d);
+        if (P.first) { P.first = false; const w = $('#membersSkeleton'); if (w) { SN.skeleton(w, true); } }
+        // دورهٔ ثابتِ ۱ ثانیه‌ای (زمان پاسخ را کم می‌کنیم تا فاصلهٔ واقعی درخواست‌ها ثابت بماند)
+        schedule(Math.max(200, P.base - (Date.now() - t0)));
+      } catch (e) {
+        P.failures++;
+        const offline = (e && e.data && e.data.error === 'offline') || (SN.isOffline && SN.isOffline());
+        if (offline && !P.offlineToast) { P.offlineToast = true; SN.toast('ارتباط با سرور قطع است؛ وضعیت اعضا بعد از اتصال به‌روز می‌شود. تایمر تو متوقف نشده.', 'warn', { duration: 6000 }); }
+        schedule(backoff(P));
+      } finally { P.inFlight = false; }
     }
-    function avatarHtml(m, size) {
-      const name = m.display_name || m.name || m.username || '؟';
-      const initial = esc(String(name).trim().charAt(0) || '؟');
-      const pal = [['#ede9fe', '#6d28d9'], ['#ffedd5', '#c2410c'], ['#dcfce7', '#15803d'], ['#e0f2fe', '#0369a1'], ['#fce7f3', '#be185d'], ['#fef9c3', '#a16207']];
-      let sum = 0; for (const ch of String(m.id || 'x')) sum += ch.charCodeAt(0);
-      const p = pal[sum % pal.length];
-      return '<span class="avatar avatar-initial" style="width:' + size + 'px;height:' + size + 'px"><svg viewBox="0 0 64 64" width="' + size + '" height="' + size + '"><rect width="64" height="64" rx="32" fill="' + p[0] + '"/><text x="32" y="43" font-size="30" text-anchor="middle" font-family="Tahoma,sans-serif" fill="' + p[1] + '">' + initial + '</text></svg></span>';
+
+    function applyPresence(d) {
+      setAll('[data-online-members]', fa(d.online | 0));
+      setAll('[data-studying-count]', fa(d.studying_count | 0));
+      renderMembers(d.members || []);
+      renderRanking(d.ranking || []);
+      if (d.my_today !== undefined) { SN.setTodayMinutes(fmtMin(+d.my_today)); }
+      // نشان‌های مدیر (درخواست‌های پیوستن/استراحت)
+      const breaks = (d.pending_breaks || []).length, joins = d.pending_joins | 0;
+      setAll('[data-pending-breaks]', fa(breaks)); setAll('[data-pending-joins]', fa(joins));
+      if (lastPendingBreaks !== null && breaks > lastPendingBreaks) { SN.toast('درخواست استراحت جدید داری (تب «جزئیات»).', 'info'); }
+      if (lastPendingJoins !== null && joins > lastPendingJoins) { SN.toast('درخواست پیوستن جدید داری (تب «جزئیات»).', 'info'); }
+      lastPendingBreaks = breaks; lastPendingJoins = joins;
+      // همگام‌سازی وضعیت مطالعهٔ خودم (مثلاً از مرورگر دیگر)
+      const runningHere = !!page.getAttribute('data-running-since');
+      if (!!d.running !== runningHere) { SN.setRunning(d.running ? d.running.started_at : null, slug); }
+      else if (d.running) { page.setAttribute('data-running-since', d.running.started_at); }
     }
-    function renderMembers(members) {
-      const grid = $('#membersGrid'); if (!grid) return;
+
+    /* ---- کارت‌های اعضا: هر کارت با data-user کلید می‌خورد؛ فقط فیلدهای تغییرکرده عوض می‌شوند ---- */
+    function memberCardHtml(m, f, isMe) {
+      return '<div class="member-avatar">' + avatarHtml(m, 52) + (f.online ? '<span class="presence-dot" title="آنلاین"></span>' : '') + '</div>' +
+        '<div class="member-info"><a class="member-name" href="' + SN.url('/profile/' + esc(m.username)) + '">' + esc(m.display_name) + '</a><span class="member-username" dir="ltr">@' + esc(m.username) + '</span></div>' +
+        '<div class="member-status">' + statusChip(f.studying, f.online, f.onBreak) + '</div>' +
+        '<div class="member-duration"><span class="duration-live" ' + (f.studying ? '' : 'hidden') + ' data-live-timer data-since="' + esc(f.since) + '">' + (f.studying ? '۰۰:۰۰' : '') + '</span><span class="duration-today">امروز ' + fmtMin(m.today_minutes) + '</span></div>';
+    }
+    function patchMemberCard(card, m, f, isMe) {
+      card.classList.toggle('is-me', isMe); card.classList.toggle('is-studying', f.studying);
+      card.setAttribute('data-since', f.since);
+      const dot = $('.presence-dot', card);
+      if (f.online && !dot) { $('.member-avatar', card).insertAdjacentHTML('beforeend', '<span class="presence-dot" title="آنلاین"></span>'); }
+      if (!f.online && dot) { dot.remove(); }
+      const st = $('.member-status', card); const chip = statusChip(f.studying, f.online, f.onBreak);
+      if (st.getAttribute('data-chip') !== chip) { st.setAttribute('data-chip', chip); st.innerHTML = chip; }
+      const live = $('.duration-live', card); if (live) { live.hidden = !f.studying; if (f.studying) { live.setAttribute('data-since', f.since); } else { live.removeAttribute('data-since'); live.textContent = ''; } }
+      const today = $('.duration-today', card); const t = 'امروز ' + fmtMin(m.today_minutes); if (today && today.textContent !== t) { today.textContent = t; }
+      const name = $('.member-name', card); if (name && name.textContent !== (m.display_name || '')) { name.textContent = m.display_name || m.username; }
+    }
+    function renderMembers(list) {
+      const grid = $('#membersGrid'); if (!grid) { return; }
       const meId = grid.getAttribute('data-me');
       const focus = page.getAttribute('data-focus') === '1';
-      const list = focus ? members.filter((m) => +m.is_studying === 1) : members;
-      grid.innerHTML = list.length ? list.map((m) => {
-        const studying = +m.is_studying === 1, online = !!m.online, onBreak = +m.on_break > 0, isMe = String(m.id) === meId;
-        const status = studying ? '<span class="chip chip-live"><span class="dot"></span> در حال مطالعه</span>' : onBreak ? '<span class="chip chip-soft">استراحت</span>' : online ? '<span class="chip chip-soft">آنلاین</span>' : '<span class="chip chip-muted">آفلاین</span>';
-        const since = studying && m.studying_since ? new Date(m.studying_since.replace(' ', 'T') + 'Z').getTime() / 1000 : 0;
-        return '<article class="member-card ' + (isMe ? 'is-me ' : '') + (studying ? 'is-studying' : '') + '" data-user="' + esc(m.id) + '" data-since="' + esc(m.studying_since || '') + '">' +
-          '<div class="member-avatar">' + avatarHtml(m, 52) + (online ? '<span class="presence-dot" title="آنلاین"></span>' : '') + '</div>' +
-          '<div class="member-info"><a class="member-name" href="' + SN.url('/profile/' + esc(m.username)) + '">' + esc(m.display_name) + '</a><span class="member-username">@' + esc(m.username) + '</span></div>' +
-          '<div class="member-status">' + status + '</div>' +
-          '<div class="member-duration"><span class="duration-live" ' + (studying ? '' : 'hidden') + ' data-live-timer data-since="' + esc(m.studying_since || '') + '">' + (studying ? '۰۰:۰۰' : '') + '</span><span class="duration-today">امروز ' + fmtMin(m.today_minutes) + '</span></div></article>';
-      }).join('') : '<div class="empty-state"><div class="empty-icon">' + SN.icon('users') + '</div><h3>عضوی در حال مطالعه نیست</h3><p>در حالت تمرکز فقط اعضای در حال مطالعه نمایش داده می‌شوند.</p></div>';
-      $$('[data-members-count]').forEach((el) => { el.textContent = fa(members.length); });
-    }
-    function renderRanking(ranking) {
-      const body = $('#rankingBody'); if (!body) return;
-      const meId = ($('#membersGrid') || page).getAttribute('data-me');
-      body.innerHTML = ranking.map((m, i) => '<tr class="' + (String(m.id) === meId ? 'is-me' : '') + '"><td>' + fa(i + 1) + '</td><td class="rank-user">' + avatarHtml(m, 32) + '<span>' + esc(m.display_name) + '</span></td><td>' + (+m.is_studying === 1 ? '<span class="chip chip-live">در حال مطالعه</span>' : m.online ? '<span class="chip chip-soft">آنلاین</span>' : '<span class="chip chip-muted">آفلاین</span>') + '</td><td><strong>' + fmtMin(m.today_minutes) + '</strong></td></tr>').join('');
+      const shown = focus ? list.filter((m) => +m.is_studying === 1) : list;
+      const existing = new Map(); $$('.member-card', grid).forEach((c) => existing.set(c.getAttribute('data-user'), c));
+      const order = [];
+      shown.forEach((m) => {
+        const key = String(m.id); const f = flags(m); const isMe = key === meId;
+        let card = existing.get(key);
+        if (!card) {
+          card = document.createElement('article'); card.className = 'member-card is-new' + (isMe ? ' is-me' : '');
+          card.setAttribute('data-user', esc(key)); card.setAttribute('data-since', esc(f.since)); card.setAttribute('data-sig', signature(m, f));
+          card.innerHTML = memberCardHtml(m, f, isMe);
+          setTimeout(() => card.classList.remove('is-new'), 480);
+        } else {
+          existing.delete(key);
+          const sig = signature(m, f);
+          if (card.getAttribute('data-sig') !== sig) { card.setAttribute('data-sig', sig); patchMemberCard(card, m, f, isMe); }
+        }
+        order.push(card);
+      });
+      existing.forEach((card) => { card.classList.add('is-leaving'); setTimeout(() => card.remove(), 240); });
+      const current = $$('.member-card:not(.is-leaving)', grid);
+      let reorder = current.length !== order.length;
+      for (let i = 0; !reorder && i < order.length; i++) { if (current[i] !== order[i]) { reorder = true; } }
+      if (reorder) { order.forEach((c) => grid.appendChild(c)); }
+      let empty = $('.members-empty', grid);
+      if (!shown.length) {
+        const html = '<div class="empty-state"><div class="empty-icon">' + SN.icon('users') + '</div><h3>' + (list.length ? 'عضوی در حال مطالعه نیست' : 'عضوی در اتاق نیست') + '</h3><p>' + (list.length ? 'در حالت تمرکز فقط اعضای در حال مطالعه نمایش داده می‌شوند.' : 'با کد اتاق دوستانت را دعوت کن.') + '</p></div>';
+        if (empty) { if (empty.getAttribute('data-html') !== html) { empty.setAttribute('data-html', html); empty.innerHTML = html; } } else { empty = document.createElement('div'); empty.className = 'members-empty'; empty.setAttribute('data-html', html); empty.innerHTML = html; grid.appendChild(empty); }
+      } else if (empty) { empty.remove(); }
+      setAll('[data-members-count]', fa(list.length));
     }
 
-    /* گفتگو */
+    /* ---- رتبه‌بندی: ردیف‌ها با data-user کلید می‌شوند؛ فقط وضعیت/دقیقه‌ها عوض می‌شوند ---- */
+    function renderRanking(list) {
+      const body = $('#rankingBody'); if (!body) { return; }
+      const meId = ($('#membersGrid') || page).getAttribute('data-me');
+      const existing = new Map(); $$('tr[data-user]', body).forEach((tr) => existing.set(tr.getAttribute('data-user'), tr));
+      const order = [];
+      list.forEach((m, i) => {
+        const key = String(m.id); const f = flags(m);
+        let tr = existing.get(key);
+        if (!tr) {
+          tr = document.createElement('tr'); tr.setAttribute('data-user', esc(key)); tr.className = 'rank-row is-new' + (key === meId ? ' is-me' : '');
+          tr.innerHTML = '<td class="rank-n"></td><td class="rank-user">' + avatarHtml(m, 32) + '<span class="rank-name"></span></td><td class="rank-status"></td><td><strong class="rank-min"></strong></td>';
+          setTimeout(() => tr.classList.remove('is-new'), 480);
+        } else { existing.delete(key); }
+        tr.classList.toggle('is-me', key === meId);
+        const n = $('.rank-n', tr); const nt = fa(i + 1); if (n.textContent !== nt) { n.textContent = nt; }
+        const nm = $('.rank-name', tr); const nmt = m.display_name || m.username || ''; if (nm.textContent !== nmt) { nm.textContent = nmt; }
+        const st = $('.rank-status', tr); const chip = statusChip(f.studying, f.online, false); if (st.getAttribute('data-chip') !== chip) { st.setAttribute('data-chip', chip); st.innerHTML = chip; }
+        const mn = $('.rank-min', tr); const mt = fmtMin(m.today_minutes); if (mn.textContent !== mt) { mn.textContent = mt; }
+        order.push(tr);
+      });
+      existing.forEach((tr) => tr.remove());
+      const current = $$('tr[data-user]', body);
+      let reorder = current.length !== order.length;
+      for (let i = 0; !reorder && i < order.length; i++) { if (current[i] !== order[i]) { reorder = true; } }
+      if (reorder) { order.forEach((t) => body.appendChild(t)); }
+    }
+
+    /* ---------------------------------------------------------------- شروع/پایان مطالعه: بدون بارگذاری */
+    document.addEventListener('sn:study', () => { schedule(0); });
+    // اگر مطالعه در همین اتاق از جای دیگری تمام شد و «حالت تمرکز» فعال است، لیست خودش تازه می‌شود (renderMembers)
+
+    /* ---------------------------------------------------------------- گفتگو */
     const drawer = $('#chatDrawer');
-    function openChat() { if (!drawer) return; drawer.hidden = false; unreadChat = 0; updateBadge(); scrollChat(); }
-    function closeChat() { if (drawer) drawer.hidden = true; }
-    function updateBadge() { const b = $('#chatBadge'); if (!b) return; b.hidden = unreadChat === 0; b.textContent = fa(unreadChat); }
-    function scrollChat() { const b = $('#chatBody'); if (b) b.scrollTop = b.scrollHeight; }
+    function openChat() { if (!drawer) { return; } drawer.hidden = false; unreadChat = 0; updateBadge(); scrollChat(); }
+    function closeChat() { if (drawer) { drawer.hidden = true; } }
+    function updateBadge() { const b = $('#chatBadge'); if (!b) { return; } b.hidden = unreadChat === 0; b.textContent = fa(unreadChat); }
+    function scrollChat() { const b = $('#chatBody'); if (b) { b.scrollTop = b.scrollHeight; } }
     function appendMsgs(msgs) {
-      const body = $('#chatBody'); if (!body || !msgs.length) return;
+      const body = $('#chatBody'); if (!body || !msgs.length) { return; }
       const wasOpen = drawer && !drawer.hidden;
       msgs.forEach((m) => {
-        if ($('.msg[data-seq="' + m.seq + '"]', body)) return;
+        if ($('.msg[data-seq="' + m.seq + '"]', body)) { return; }
         const mine = String(m.user_id || '') === String(SN.uid);
         const el = document.createElement('div');
         el.className = 'msg ' + (+m.is_system === 1 ? 'is-system' : mine ? 'is-mine' : '');
@@ -107,37 +213,46 @@
         el.querySelector('.msg-time').textContent = time;
         body.appendChild(el);
         lastSeq = Math.max(lastSeq, +m.seq);
-        if (!mine && +m.is_system !== 1 && !wasOpen) unreadChat++;
+        if (!mine && +m.is_system !== 1 && !wasOpen) { unreadChat++; }
       });
-      while (body.children.length > 120) body.removeChild(body.firstChild);
-      updateBadge(); if (wasOpen) scrollChat();
+      while (body.children.length > 120) { body.removeChild(body.firstChild); }
+      updateBadge(); if (wasOpen) { scrollChat(); }
     }
     async function pollChat() {
-      if (!chatOn || !isMember) return;
+      if (!chatOn || !isMember) { return; }
+      if (C.inFlight) { return scheduleChat(500); }
+      if (document.hidden) { return scheduleChat(C.hidden); }
+      C.inFlight = true;
       try {
         const r = await SN.api.get('/api/rooms/' + slug + '/chat?after=' + lastSeq);
-        const d = r.data; if (!d || !d.ok) return;
-        if (!d.messages.length && d.last_seq < lastSeq) lastSeq = 0; // ریست
+        const d = r.data; if (!d || !d.ok) { C.failures++; return scheduleChat(backoff(C)); }
+        C.failures = 0;
+        if (!d.messages.length && d.last_seq < lastSeq) { lastSeq = 0; }
         appendMsgs(d.messages);
-        if (d.last_seq > lastSeq + 60) lastSeq = d.last_seq - 60;
-      } catch (e) { /* ignore */ }
+        if (d.last_seq > lastSeq + 60) { lastSeq = d.last_seq - 60; }
+        scheduleChat(C.base);
+      } catch (e) { C.failures++; scheduleChat(backoff(C)); } finally { C.inFlight = false; }
     }
     const chatForm = $('#chatForm');
-    if (chatForm) chatForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const input = chatForm.querySelector('input'); const text = input.value.trim(); if (!text) return;
-      input.value = ''; input.disabled = true;
-      try {
-        const r = await SN.api.postForm('/rooms/' + slug + '/chat', new FormData(chatForm));
-        if (!r.ok) { SN.toast((r.data && r.data.error) || 'ارسال نشد.', 'error'); input.value = text; }
-        else { await pollChat(); }
-      } catch (err) { SN.toast('ارتباط با سرور برقرار نشد.', 'error'); input.value = text; }
-      finally { input.disabled = false; input.focus(); }
-    });
-    const ct = $('#chatToggle'); if (ct) ct.addEventListener('click', openChat);
-    const cc = $('#chatClose'); if (cc) cc.addEventListener('click', closeChat);
+    if (chatForm) {
+      chatForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = chatForm.querySelector('input'); const text = input.value.trim(); if (!text) { return; }
+        input.value = ''; input.disabled = true;
+        try {
+          const r = await SN.api.postForm('/rooms/' + slug + '/chat', new FormData(chatForm));
+          if (!r.ok) { SN.toast((r.data && r.data.error) || 'ارسال نشد.', 'error'); input.value = text; }
+          else { await pollChat(); }
+        } catch (err) { SN.toast('ارتباط با سرور برقرار نشد.', 'error'); input.value = text; }
+        finally { input.disabled = false; input.focus(); }
+      });
+    }
+    const ct = $('#chatToggle'); if (ct) { ct.addEventListener('click', openChat); }
+    const cc = $('#chatClose'); if (cc) { cc.addEventListener('click', closeChat); }
 
-    if (isMember) { setInterval(presence, 15000); if (chatOn) setInterval(pollChat, 5000); }
-    if (chatOn) setTimeout(pollChat, 1500);
+    /* ---------------------------------------------------------------- شروع/توقف با وضعیت تب */
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { P.failures = 0; C.failures = 0; schedule(0); if (chatOn) { scheduleChat(0); } } });
+    document.addEventListener('sn:online', () => { P.failures = 0; C.failures = 0; schedule(0); if (chatOn) { scheduleChat(0); } });
+    if (isMember) { schedule(0); if (chatOn) { scheduleChat(1500); } }
   }
 })(window.SN);

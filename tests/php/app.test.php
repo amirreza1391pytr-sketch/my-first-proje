@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * Study Nest v2 — تست‌های یکپارچه PHP (SQLite در حافظه؛ اجرا با php-wasm یا php CLI)
+ * DarsBox v3 — تست‌های یکپارچه PHP (SQLite در حافظه؛ اجرا با php-wasm یا php CLI)
  *   php tests/php/app.test.php        (نیاز به اکستنشن pdo_sqlite)
  * پوشش: نصب/مهاجرت غیرمخرب، احراز هویت، CSRF، اتاق‌ها، مطالعه (زمان سروری)، تقویم، پروفایل،
  * تنظیمات، ابزارها/دستیار، اعلان‌ها، خطاها، آدرس‌های تمیز، DDL MySQL، هدرهای امنیتی، .htaccess
@@ -513,11 +513,11 @@ check('هیچ لینک/اکشن داخلی با پسوند .php/.html نیست',
 $missing = [];
 foreach ($allLinks as $l) {
     if (strpos($l, '/assets/') === 0) { if (!is_file($ROOT . $l)) { $missing[] = $l; } continue; }
-    if (preg_match('#^/(dashboard|rooms|desk|profile|calendar|settings|notifications|tools|consultation|support|admin|search|install|login|register|api|auth|study)(/|$)#u', $l) !== 1 && $l !== '/') { $missing[] = $l; }
+    if (preg_match('#^/(dashboard|rooms|desk|profile|calendar|settings|notifications|tools|consultation|support|admin|search|install|login|register|api|auth|study|offline)(/|$)#u', $l) !== 1 && $l !== '/' && !preg_match('#^/(manifest\.webmanifest|sw\.js)$#', $l)) { $missing[] = $l; }
 }
 check('همهٔ دارایی‌های ارجاع‌شده وجود دارند و مسیرها شناخته‌اند', $missing === [], implode(' ', array_slice($missing, 0, 5)));
 $resp = dispatch('GET', '/dashboard');
-check('هدرهای امنیتی (CSP، nosniff، frame-options)', isset(Response::securityHeaders()['Content-Security-Policy']) && strpos(Response::securityHeaders()['Content-Security-Policy'], "script-src 'self'") !== false && Response::securityHeaders()['X-Content-Type-Options'] === 'nosniff');
+check('هدرهای امنیتی (CSP، nosniff، frame-options)', isset(Response::securityHeaders()['Content-Security-Policy']) && strpos(Response::securityHeaders()['Content-Security-Policy'], "script-src 'self'") !== false && strpos(Response::securityHeaders()['Content-Security-Policy'], "worker-src 'self'") !== false && strpos(Response::securityHeaders()['Content-Security-Policy'], "manifest-src 'self'") !== false && Response::securityHeaders()['X-Content-Type-Options'] === 'nosniff');
 check('بدون اسکریپت قابل‌اجرای درون‌خطی (CSP script-src self)', preg_match('#<script(?![^>]*\ssrc=)(?![^>]*application/json)#i', $resp->body) === 0);
 check('دادهٔ راه‌اندازی در بلوک JSON (بدون رمز)', strpos($resp->body, 'id="sn-boot"') !== false && strpos($resp->body, 'pass') === false);
 check('رمز دیتابیس در HTML نیست', strpos($resp->body, 'DB_PASS') === false && strpos($resp->body, 'sql213') === false);
@@ -535,11 +535,11 @@ check('test.php با TEST_KEY محافظت شده', strpos($testPhp, 'hash_equal
 check('config/database.php در .gitignore', strpos((string)file_get_contents(dirname(__DIR__, 2) . '/.gitignore'), 'config/database.php') !== false);
 foreach (['app/.htaccess', 'config/.htaccess', 'storage/.htaccess', 'database/.htaccess', 'uploads/.htaccess', 'tests/.htaccess'] as $f) { check("وجود $f", is_file(dirname(__DIR__, 2) . '/' . $f)); }
 $installPage = dispatch('GET', '/install');
-check('GET /install 200 (نصب‌کننده)', $installPage->status === 200 && strpos($installPage->body, 'نصب Study Nest') !== false);
+check('GET /install 200 (نصب‌کننده)', $installPage->status === 200 && strpos($installPage->body, 'نصب درس باکس') !== false);
 check('صفحهٔ نصب: پیام‌های فلش + بخش «آخرین خطاهای ثبت‌شده» (مسیر لاگ) رندر می‌شود', strpos($installPage->body, 'flash-list') === false && strpos($installPage->body, 'آخرین خطاهای ثبت‌شده') !== false && strpos($installPage->body, 'logs') !== false);
 $jsFiles = ['api', 'app', 'auth', 'calendar', 'dashboard', 'profile', 'rooms', 'settings', 'timer', 'tools'];
 foreach ($jsFiles as $j) { check("assets/js/$j.js وجود دارد و non-empty", is_file($ROOT . "/assets/js/$j.js") && filesize($ROOT . "/assets/js/$j.js") > 200); }
-foreach (['variables', 'layout', 'sidebar', 'components', 'dashboard', 'rooms', 'profile', 'calendar', 'tools', 'settings', 'auth', 'responsive'] as $c) { check("assets/css/$c.css وجود دارد", is_file($ROOT . "/assets/css/$c.css")); }
+foreach (['variables', 'layout', 'sidebar', 'components', 'dashboard', 'rooms', 'profile', 'calendar', 'tools', 'settings', 'auth', 'responsive', 'motion', 'landing'] as $c) { check("assets/css/$c.css وجود دارد", is_file($ROOT . "/assets/css/$c.css")); }
 check('فونت ماهور موجود', is_file($ROOT . '/assets/fonts/Mahoor-Regular.woff2') && is_file($ROOT . '/assets/fonts/Mahoor-Bold.woff2'));
 check('بدون Bootstrap/CDN در قالب‌ها', stripos($resp->body, 'bootstrap') === false && stripos($resp->body, 'cdn.') === false);
 
@@ -550,6 +550,79 @@ check('round-trip', Jalali::toGregorian(...Jalali::toJalali('2026-03-20')) === '
 $w = Jalali::weekOf('2026-12-05');
 check('هفته از شنبه شروع می‌شود', count($w['days']) === 7 && Jalali::weekdayIndex($w['start']) === 0);
 check('بازهٔ this_week شامل امروز', Jalali::period('this_week', '2026-12-05')['from'] <= '2026-12-05' && Jalali::period('this_week', '2026-12-05')['to'] >= '2026-12-05');
+
+/* ================================================================ ۱۴) برند DarsBox، لندینگ، PWA، انیمیشن‌ها، سالن زنده */
+section('برند DarsBox، لندینگ، PWA، انیمیشن‌ها');
+$brandPages = ['/dashboard', '/rooms', '/desk', '/profile', '/calendar', '/settings?s=app', '/settings', '/notifications', '/tools', '/tools/lab', '/consultation', '/support', '/search?q=ریاضی', '/install'];
+$brandHits = [];
+foreach ($brandPages as $p) { $r = dispatch('GET', $p); if ($r->status === 200 && (stripos($r->body, 'Study Nest') !== false || strpos($r->body, 'استادی نست') !== false || strpos($r->body, 'استادي نست') !== false)) { $brandHits[] = $p; } }
+check('برند: هیچ «Study Nest» در صفحه‌های کاربر نیست (فقط DarsBox / درس باکس)', $brandHits === [], implode(' ', $brandHits));
+check('برند: config/app.php نام DarsBox و درس باکس', Config::get('app.name') === 'DarsBox' && Config::get('app.name_fa') === 'درس باکس' && brand('fa') === 'درس باکس');
+$dashBrand = dispatch('GET', '/dashboard');
+check('برند: عنوان صفحه با «· DarsBox» و manifest/theme-color در چیدمان', strpos($dashBrand->body, '· DarsBox</title>') !== false && strpos($dashBrand->body, 'rel="manifest"') !== false && strpos($dashBrand->body, 'name="theme-color"') !== false && strpos($dashBrand->body, 'apple-touch-icon') !== false);
+check('برند: سایدبار نشان و نام «درس باکس» + دکمهٔ نصب', strpos($dashBrand->body, 'brand-svg') !== false && strpos($dashBrand->body, '<strong>درس باکس</strong>') !== false && strpos($dashBrand->body, 'data-install-btn') !== false);
+check('چیدمان: motion.css / motion.js / pwa.js بارگذاری می‌شوند', strpos($dashBrand->body, 'css/motion.css') !== false && strpos($dashBrand->body, 'js/motion.js') !== false && strpos($dashBrand->body, 'js/pwa.js') !== false);
+check('چیدمان: دارایی‌ها نسخه‌بندی‌شده (?v=…)', preg_match('#css/variables\.css\?v=\d+#', $dashBrand->body) === 1);
+check('سیاست کش: HTML خصوصی، JSON بدون کش', strpos((string)($dashBrand->finalHeaders()['Cache-Control'] ?? ''), 'private') !== false && (dispatch('GET', '/api/clock')->finalHeaders()['Cache-Control'] ?? '') === 'no-store' && strpos((string)(dispatch('GET', '/manifest.webmanifest')->finalHeaders()['Cache-Control'] ?? ''), 'no-cache') !== false);
+resetSession();
+$land = dispatch('GET', '/');
+check('GET / (مهمان) → 200 لندینگ', $land->status === 200 && strpos($land->body, 'class="landing"') !== false);
+check('لندینگ: نام برند + CTAهای «شروع یادگیری» و «مشاهده امکانات»', strpos($land->body, 'درس باکس') !== false && strpos($land->body, 'شروع یادگیری') !== false && strpos($land->body, 'مشاهده امکانات') !== false);
+check('لندینگ: تیتر و زیرعنوان پیشنهادی', strpos($land->body, 'درس خوندن، وقتی هوشمندانه باشه،') !== false && strpos($land->body, 'نتیجه') !== false && strpos($land->body, 'برنامه‌ریزی کن، پیشرفتت رو دنبال کن، با دیگران رقابت کن') !== false);
+check('لندینگ: Line Rise / Text Reveal / Word Rotate / Matrix Loader / پیش‌نمایش داشبورد', substr_count($land->body, 'class="lr') >= 3 && substr_count($land->body, 'class="tr-in"') >= 2 && strpos($land->body, 'data-word-rotate=') !== false && strpos($land->body, 'class="mx"') !== false && strpos($land->body, 'class="ln-mock') !== false);
+check('لندینگ: آمار واقعی از دیتابیس (کاربران واقعی) بدون عدد ساختگی', strpos($land->body, 'data-stat="users"') !== false && strpos($land->body, 'data-stat="sessions"') !== false);
+$realUsers = (int)Database::val('SELECT COUNT(*) FROM {t:users} WHERE is_sample = 0');
+check('لندینگ: عدد آمار کاربران با دیتابیس برابر است', strpos($land->body, '>' . fa($realUsers) . '</strong><span>دانش‌آموز') !== false, (string)$realUsers);
+check('لندینگ: SEO/Open Graph (og:title, og:description, og:image, description)', strpos($land->body, 'property="og:title"') !== false && strpos($land->body, 'property="og:description"') !== false && strpos($land->body, 'property="og:image"') !== false && strpos($land->body, 'name="description"') !== false);
+check('لندینگ: بدون «Study Nest»', stripos($land->body, 'Study Nest') === false);
+check('لندینگ: manifest/SW ثبت و دکمهٔ نصب', strpos($land->body, 'js/pwa.js') !== false && strpos($land->body, 'data-install-btn') !== false);
+$landLinks = internalLinks($land->body);
+$landMissing = array_values(array_filter($landLinks, static fn(string $l): bool => strpos($l, '/assets/') !== 0 && !in_array($l, ['/', '/login', '/register', '/support', '/manifest.webmanifest', '/offline'], true)));
+check('لندینگ: همهٔ پیوندهای داخلی مسیرهای شناخته‌شده‌اند', $landMissing === [], implode(' ', $landMissing));
+$man = dispatch('GET', '/manifest.webmanifest');
+$manJson = json_decode($man->body, true);
+check('manifest.webmanifest → 200 با Content-Type manifest', $man->status === 200 && strpos((string)($man->headers['Content-Type'] ?? ''), 'manifest') !== false);
+check('manifest: name/short_name DarsBox، standalone، fa/rtl، theme/background', is_array($manJson) && $manJson['short_name'] === 'DarsBox' && strpos($manJson['name'], 'DarsBox') !== false && $manJson['display'] === 'standalone' && $manJson['lang'] === 'fa' && $manJson['dir'] === 'rtl' && $manJson['theme_color'] === '#6d28d9' && $manJson['background_color'] === '#ffffff' && $manJson['start_url'] === '/' && $manJson['scope'] === '/');
+$iconSizes = is_array($manJson) ? array_map(static fn($i): string => (string)$i['sizes'], $manJson['icons']) : [];
+check('manifest: آیکون‌های ۱۹۲ و ۵۱۲ و maskable تعریف شده‌اند', in_array('192x192', $iconSizes, true) && in_array('512x512', $iconSizes, true) && (bool)array_filter(is_array($manJson) ? $manJson['icons'] : [], static fn($i): bool => $i['purpose'] === 'maskable'));
+$iconFiles = is_array($manJson) ? array_map(static fn($i): string => (string)parse_url($i['src'], PHP_URL_PATH), $manJson['icons']) : [];
+check('manifest: فایل همهٔ آیکون‌ها وجود دارد', $iconFiles !== [] && count(array_filter($iconFiles, static fn(string $f): bool => !is_file($ROOT . $f))) === 0, implode(' ', $iconFiles));
+check('manifest: میان‌برها (داشبورد/سالن/تقویم)', is_array($manJson) && count($manJson['shortcuts'] ?? []) === 3);
+$off = dispatch('GET', '/offline');
+check('GET /offline → 200، خودکفا (بدون CSS/JS خارجی، با نام برند و دکمهٔ تلاش دوباره)', $off->status === 200 && strpos($off->body, 'اینترنت قطع است') !== false && strpos($off->body, 'تلاش دوباره') !== false && preg_match('#<link[^>]+stylesheet|<script[^>]+src=#i', $off->body) === 0);
+$sw = (string)file_get_contents(dirname(__DIR__, 2) . '/sw.js');
+check('sw.js: نسخه‌بندی کش، network-first برای ناوبری، fallback آفلاین، stale-while-revalidate دارایی‌ها', strpos($sw, 'const VERSION') !== false && strpos($sw, 'handleNavigation') !== false && strpos($sw, 'OFFLINE_URL') !== false && strpos($sw, 'staleWhileRevalidate') !== false && strpos($sw, 'SKIP_WAITING') !== false);
+check('sw.js: /api و /install و auth/study هرگز کش نمی‌شوند؛ آفلاین → JSON offline', strpos($sw, 'isNeverCached') !== false && strpos($sw, "'api/'") !== false && strpos($sw, '"offline"') !== false);
+check('sw.js: فقط صفحه‌های عمومی کش می‌شوند (نه صفحهٔ کاربر)', preg_match("#PUBLIC_PATHS\s*=\s*\[\s*''\s*,\s*'offline'\s*\]#", $sw) === 1);
+check('sw.js: کش‌های قدیمی در activate پاک می‌شوند و clients.claim', strpos($sw, 'caches.delete') !== false && strpos($sw, 'clients.claim') !== false);
+$pwaJs = (string)file_get_contents(dirname(__DIR__, 2) . '/assets/js/pwa.js');
+check('pwa.js: ثبت SW، beforeinstallprompt، appinstalled، standalone، toast به‌روزرسانی، offline/online', strpos($pwaJs, 'serviceWorker.register') !== false && strpos($pwaJs, 'beforeinstallprompt') !== false && strpos($pwaJs, 'appinstalled') !== false && strpos($pwaJs, 'display-mode: standalone') !== false && strpos($pwaJs, 'SKIP_WAITING') !== false && strpos($pwaJs, "'offline'") !== false && strpos($pwaJs, "'online'") !== false);
+foreach (['assets/js/motion.js', 'assets/js/landing.js', 'assets/css/motion.css', 'assets/css/landing.css', 'assets/img/favicon.svg', 'assets/img/icons/icon-192.png', 'assets/img/icons/icon-512.png', 'assets/img/icons/icon-512-maskable.png', 'assets/img/icons/apple-touch-icon.png'] as $f) { check("وجود $f", is_file(dirname(__DIR__, 2) . '/' . $f) && filesize(dirname(__DIR__, 2) . '/' . $f) > 50); }
+$motionCss = (string)file_get_contents(dirname(__DIR__, 2) . '/assets/css/motion.css');
+check('انیمیشن‌ها: کلیدفریم‌های ۷گانهٔ مرجع + prefers-reduced-motion', strpos($motionCss, '@keyframes line-rise') !== false && strpos($motionCss, '@keyframes wipe-in') !== false && strpos($motionCss, '@keyframes word-in') !== false && strpos($motionCss, '@keyframes matrix-pulse') !== false && strpos($motionCss, '@keyframes pulse-soft') !== false && strpos($motionCss, '@keyframes error-shake') !== false && strpos($motionCss, 'inset-inline-start') !== false && strpos($motionCss, 'prefers-reduced-motion') !== false);
+$motionJs = (string)file_get_contents(dirname(__DIR__, 2) . '/assets/js/motion.js');
+check('motion.js: IntersectionObserver، word rotate با data-sizer، تب‌ها با --tab-i، shake بدون remount، toast با action، confirm مودال', strpos($motionJs, 'IntersectionObserver') !== false && strpos($motionJs, 'data-sizer') !== false && strpos($motionJs, '--tab-i') !== false && strpos($motionJs, 'offsetWidth') !== false && strpos($motionJs, 'toast-action') !== false && strpos($motionJs, 'modal-backdrop') !== false);
+$ht2 = (string)file_get_contents(dirname(__DIR__, 2) . '/.htaccess');
+check('.htaccess: نوع manifest و کش دارایی‌ها (mod_mime/mod_expires در IfModule)، بدون Header', strpos($ht2, 'AddType application/manifest+json .webmanifest') !== false && strpos($ht2, 'ExpiresByType font/woff2') !== false && preg_match('/^\s*Header\s/m', $ht2) === 0);
+// سالن زنده
+loginAs('ali', 'NewPass1234');   // رمز علی در بخش تنظیمات تغییر کرد
+$roomSlug = basename((string)Database::val("SELECT slug FROM {t:rooms} WHERE owner_id = ? AND slug NOT LIKE 'me-%' ORDER BY created_at LIMIT 1", [(string)\App\Core\Auth::id()]));
+$roomPage = dispatch('GET', '/rooms/' . $roomSlug . '?tab=study');
+check('سالن: تب‌های لغزان (data-tabs-animated)، اسکلت اعضا، فرم‌های شروع/پایان با data-study، نشان‌های مدیر', $roomPage->status === 200 && strpos($roomPage->body, 'data-tabs-animated') !== false && strpos($roomPage->body, 'id="membersSkeleton"') !== false && strpos($roomPage->body, 'data-study="start"') !== false && strpos($roomPage->body, 'data-study="stop"') !== false && strpos($roomPage->body, 'data-pending-breaks') !== false);
+check('سالن: «به‌روزرسانی زنده» به‌جای «هر ۱۵ ثانیه»، ردیف‌های رتبه‌بندی با data-user', strpos($roomPage->body, 'به‌روزرسانی زنده') !== false && strpos($roomPage->body, 'هر ۱۵ ثانیه') === false && strpos($roomPage->body, 'data-user="') !== false);
+$pres = dispatch('GET', '/api/rooms/' . $roomSlug . '/presence');
+$presJ = json_decode($pres->body, true);
+check('API حضور: members/members_count/online/studying_count/running/ranking/my_today/pending_*', $pres->status === 200 && is_array($presJ) && array_key_exists('members_count', $presJ) && array_key_exists('online', $presJ) && array_key_exists('my_today', $presJ) && array_key_exists('pending_breaks', $presJ) && array_key_exists('pending_joins', $presJ), $pres->body);
+$roomsJs = (string)file_get_contents(dirname(__DIR__, 2) . '/assets/js/rooms.js');
+check('rooms.js: نظرسنجی ۱ ثانیه‌ای غیرانباشته، کاهش در تب مخفی، backoff، اعمال تفاوتی (data-sig)', strpos($roomsJs, 'base: 1000') !== false && strpos($roomsJs, 'inFlight') !== false && strpos($roomsJs, 'document.hidden') !== false && strpos($roomsJs, 'backoff') !== false && strpos($roomsJs, 'data-sig') !== false);
+check('rooms.js: فقط یک location.reload (سقف ۱۸۰ دقیقه)؛ شروع/پایان بدون بارگذاری', substr_count(preg_replace('#//[^\n]*#', '', $roomsJs), 'location.reload') === 1);
+$appJs = (string)file_get_contents(dirname(__DIR__, 2) . '/assets/js/app.js');
+check('app.js: شروع/پایان مطالعه بدون بارگذاری (SN.setRunning + رویداد sn:study)', strpos($appJs, 'SN.setRunning') !== false && strpos($appJs, 'sn:study') !== false && strpos($appJs, 'setTimeout(() => location.reload(), 350)') === false);
+check('دستاوردها: هفتهٔ پرکار، هدف‌گذار، رکوردشکن اضافه شدند (۱۳)', count(\App\Services\Stats::achievements((string)\App\Core\Auth::id(), Jalali::today())) === 13);
+$setApp = dispatch('GET', '/settings?s=app');
+check('تنظیمات ← اپلیکیشن: دکمهٔ نصب + بررسی نسخه', $setApp->status === 200 && strpos($setApp->body, 'data-install-btn') !== false && strpos($setApp->body, 'data-sw-check') !== false);
+$authed = dispatch('GET', '/');
+check('GET / برای کاربر واردشده → داشبورد (guest)', $authed->status === 302 && strpos((string)($authed->headers['Location'] ?? ''), '/dashboard') !== false);
 
 /* ================================================================ خلاصه */
 echo "\n----------------------------------------\n";

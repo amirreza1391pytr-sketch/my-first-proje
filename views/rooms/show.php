@@ -21,14 +21,14 @@ $tabs = [
     </div>
     <div class="room-title">
       <h2><?= e($room->name) ?></h2>
-      <p class="room-sub">مدیر: <?= e($owner_name) ?> · کد <code dir="ltr" class="copy-code" title="کپی"><?= e($room->code) ?></code> · <span data-online-members><?= e(fa($online_members)) ?></span> آنلاین از <?= e(fa(count($members))) ?> عضو</p>
+      <p class="room-sub">مدیر: <?= e($owner_name) ?> · کد <code dir="ltr" class="copy-code" title="کپی"><?= e($room->code) ?></code> · <span data-online-members><?= e(fa($online_members)) ?></span> آنلاین از <span data-members-count><?= e(fa(count($members))) ?></span> عضو · <span data-studying-count><?= e(fa($studying_count)) ?></span> در حال مطالعه</p>
     </div>
     <div class="room-header-side">
       <?php if ($chat_enabled && $isMember): ?><button class="icon-btn" id="chatToggle" type="button" title="گفتگو"><?= icon('chat') ?><span class="badge" id="chatBadge" hidden>۰</span></button><?php endif; ?>
     </div>
   </header>
 
-  <nav class="tabs room-tabs"><?php foreach ($tabs as $t): ?><a class="tab <?= $t['active'] ? 'is-active' : '' ?>" href="<?= e($t['href']) ?>" data-tab="<?= e($t['id']) ?>"><?= e($t['label']) ?><?php if (!empty($t['count'])): ?><span class="tab-count"><?= e(fa($t['count'])) ?></span><?php endif; ?></a><?php endforeach; ?></nav>
+  <nav class="tabs room-tabs tabs-slide" data-tabs-animated role="tablist" aria-label="بخش‌های اتاق"><?php foreach ($tabs as $t): ?><a class="tab <?= $t['active'] ? 'is-active' : '' ?>" role="tab" aria-selected="<?= $t['active'] ? 'true' : 'false' ?>" href="<?= e($t['href']) ?>" data-tab="<?= e($t['id']) ?>"><?= e($t['label']) ?><?php if ($t['id'] === 'details' && $is_owner): ?><span class="tab-count" data-pending-joins="<?= e(fa(count($pending))) ?>" title="درخواست‌های پیوستن در انتظار"><?= e(fa(count($pending))) ?></span><span class="tab-count" data-pending-breaks="<?= e(fa(count($pending_breaks))) ?>" title="درخواست‌های استراحت در انتظار"><?= icon('coffee') ?> <?= e(fa(count($pending_breaks))) ?></span><?php endif; ?></a><?php endforeach; ?></nav>
 
   <?php if (!$isMember && $status !== 'pending'): ?>
   <section class="card join-banner">
@@ -47,11 +47,11 @@ $tabs = [
       <div class="live-clock-wrap"><span class="live-timer big" data-since="<?= e($running !== null ? (string)$running->started_at : '') ?>" <?= $running === null ? 'hidden' : '' ?>>۰۰:۰۰:۰۰</span>
         <span class="study-state" data-study-state><?= $running !== null ? 'در حال مطالعه' : 'آماده‌ای؟' ?></span></div>
       <div class="study-actions">
-        <form method="post" action="<?= e(url('/study/start')) ?>" class="inline-form" data-ajax="1" data-room="<?= e($room->slug) ?>" <?= $running !== null ? 'hidden' : '' ?>>
-          <?= csrf_field() ?><input type="hidden" name="room" value="<?= e($room->slug) ?>"><button class="btn btn-accent" type="submit"><?= icon('play') ?> شروع مطالعه</button>
+        <form method="post" action="<?= e(url('/study/start')) ?>" class="inline-form" data-ajax="1" data-study="start" data-room="<?= e($room->slug) ?>" <?= $running !== null ? 'hidden' : '' ?>>
+          <?= csrf_field() ?><input type="hidden" name="room" value="<?= e($room->slug) ?>"><button class="btn btn-accent btn-lg pressable" type="submit"><?= icon('play') ?> شروع مطالعه</button>
         </form>
-        <form method="post" action="<?= e(url('/study/stop')) ?>" class="inline-form" data-ajax="1" data-room="<?= e($room->slug) ?>" <?= $running === null ? 'hidden' : '' ?>>
-          <?= csrf_field() ?><input type="hidden" name="room" value="<?= e($room->slug) ?>"><button class="btn btn-dark" type="submit"><?= icon('stop') ?> پایان مطالعه</button>
+        <form method="post" action="<?= e(url('/study/stop')) ?>" class="inline-form" data-ajax="1" data-study="stop" data-room="<?= e($room->slug) ?>" <?= $running === null ? 'hidden' : '' ?>>
+          <?= csrf_field() ?><input type="hidden" name="room" value="<?= e($room->slug) ?>"><button class="btn btn-dark btn-lg pressable" type="submit"><?= icon('stop') ?> پایان مطالعه</button>
         </form>
         <?php if ($my_break === null): ?>
         <form method="post" action="<?= e(url('/rooms/' . $room->slug . '/break')) ?>" class="inline-row break-form">
@@ -76,20 +76,23 @@ $tabs = [
     <section class="room-tab-panel" id="tab-study" <?= $tab === 'study' ? '' : 'hidden' ?>>
       <div class="room-grid-2">
         <div class="members-area">
-          <div class="section-head"><h3>حاضرین اتاق <span class="tab-count" data-members-count><?= e(fa(count($members))) ?></span></h3><span class="muted small">به‌روزرسانی خودکار هر ۱۵ ثانیه</span></div>
-          <div class="members-grid" id="membersGrid" data-me="<?= e((string)$me->id) ?>">
-            <?= \App\Core\View::partial('rooms/_members', ['members' => $members, 'me_id' => (string)$me->id]) ?>
+          <div class="section-head"><h3>حاضرین اتاق <span class="tab-count" data-members-count><?= e(fa(count($members))) ?></span></h3><span class="muted small live-note"><span class="dot online"></span> به‌روزرسانی زنده</span></div>
+          <div class="sk-wrap" id="membersSkeleton" aria-busy="true">
+            <div class="sk-skel" aria-hidden="true"><div class="sk-pulse members-grid"><?php for ($k = 0; $k < 3; $k++): ?><div class="sk-card"><span class="sk-bar sk-avatar"></span><span class="sk-lines"><span class="sk-bar w-60"></span><span class="sk-bar w-40"></span></span></div><?php endfor; ?></div></div>
+            <div class="sk-content"><div class="members-grid" id="membersGrid" data-me="<?= e((string)$me->id) ?>">
+              <?= \App\Core\View::partial('rooms/_members', ['members' => $members, 'me_id' => (string)$me->id]) ?>
+            </div></div>
           </div>
         </div>
         <aside class="focus-panel card" id="focusPanel">
           <div class="card-head"><h3><?= icon('timer') ?> تمرکز من</h3></div>
           <div class="focus-time"><span class="focus-big" data-focus-timer><?= $running !== null ? '۰۰:۰۰:۰۰' : '—' ?></span><small data-focus-label><?= $running !== null ? 'از ' . e(jdatetime((string)$running->started_at)) : 'برای شروع، «شروع مطالعه» را بزن' ?></small></div>
           <div class="focus-stats">
-            <div><span class="muted small">امروز</span><strong data-my-today><?= e(minutes_fmt(\App\Services\SessionService::todayMinutes((string)$me->id))) ?></strong></div>
+            <div><span class="muted small">امروز</span><strong data-my-today data-my-today-src="presence"><?= e(minutes_fmt(\App\Services\SessionService::todayMinutes((string)$me->id))) ?></strong></div>
             <div><span class="muted small">هدف روزانه</span><strong><?= e(minutes_fmt(max(1, (int)($me->daily_goal_min ?? 180)))) ?></strong></div>
           </div>
           <div class="focus-tools" id="focusTools" data-room="<?= e($room->slug) ?>">
-            <a class="btn btn-ghost btn-sm" href="<?= e(url('/tools?w=timer')) ?>"><?= icon('timer') ?> تایمر پومودورو</a>
+            <a class="btn btn-ghost btn-sm" href="<?= e(url('/tools/lab?w=timer')) ?>"><?= icon('timer') ?> تایمر پومودورو</a>
             <a class="btn btn-ghost btn-sm" href="<?= e(url('/calendar')) ?>"><?= icon('calendar') ?> کارهای امروز</a>
           </div>
         </aside>
@@ -100,9 +103,9 @@ $tabs = [
       <div class="section-head"><h3>رتبه‌بندی امروز <span class="muted small">(<?= e(fa(\App\Core\Jalali::format($today))) ?>)</span></h3></div>
       <div class="card ranking-card"><table class="table ranking-table"><thead><tr><th>#</th><th>عضو</th><th>وضعیت</th><th>مطالعهٔ امروز</th></tr></thead>
         <tbody id="rankingBody"><?php foreach ($ranking as $i => $m): ?>
-          <tr class="<?= (string)$m['id'] === (string)$me->id ? 'is-me' : '' ?>"><td><?= e(fa($i + 1)) ?></td><td class="rank-user"><?php $u = new \App\Models\User($m); ?><?= avatar_html($u, 32) ?><span><?= e($m['display_name']) ?></span></td>
-            <td><?php if ((int)$m['is_studying'] === 1): ?><span class="chip chip-live">در حال مطالعه</span><?php elseif ($m['online']): ?><span class="chip chip-soft">آنلاین</span><?php else: ?><span class="chip chip-muted">آفلاین</span><?php endif; ?></td>
-            <td><strong data-rank-min><?= e(minutes_fmt((int)$m['today_minutes'])) ?></strong></td></tr>
+          <tr class="rank-row <?= (string)$m['id'] === (string)$me->id ? 'is-me' : '' ?>" data-user="<?= e((string)$m['id']) ?>"><td class="rank-n"><?= e(fa($i + 1)) ?></td><td class="rank-user"><?php $u = new \App\Models\User($m); ?><?= avatar_html($u, 32) ?><span class="rank-name"><?= e($m['display_name']) ?></span></td>
+            <td class="rank-status"><?php if ((int)$m['is_studying'] === 1): ?><span class="chip chip-live">در حال مطالعه</span><?php elseif ($m['online']): ?><span class="chip chip-soft">آنلاین</span><?php else: ?><span class="chip chip-muted">آفلاین</span><?php endif; ?></td>
+            <td><strong class="rank-min" data-rank-min><?= e(minutes_fmt((int)$m['today_minutes'])) ?></strong></td></tr>
         <?php endforeach; ?></tbody></table></div>
     </section>
 

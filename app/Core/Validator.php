@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 /**
- * Study Nest — اعتبارسنجی ورودی سمت سرور
+ * DarsBox — اعتبارسنجی ورودی سمت سرور
  * قواعد: required | min:n | max:n | email | regex:/…/ | in:a,b,c | numeric | same:field | username | password | date | time | url
  */
 final class Validator

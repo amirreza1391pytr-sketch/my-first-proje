@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 /**
- * Study Nest — خواندن تنظیمات (config/app.php ، config/security.php ، config/database.php)
+ * DarsBox — خواندن تنظیمات (config/app.php ، config/security.php ، config/database.php)
  * فایل دیتابیس به‌ترتیب از این مکان‌ها خوانده می‌شود (اولین مورد موجود):
  *   1) مسیرِ تعیین‌شده در متغیر محیطی  SN_CONFIG_FILE
  *   2) پوشهٔ خارج از ریشهٔ عمومی:  <بالای htdocs>/sn-config/database.php   (اگر هاست اجازهٔ نوشتن بدهد)

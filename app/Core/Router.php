@@ -5,7 +5,7 @@ namespace App\Core;
 use App\Controllers\ErrorController;
 
 /**
- * Study Nest — مسیریاب مرکزی (Clean URL): متد + الگوی مسیر + میان‌افزار + کنترلر
+ * DarsBox — مسیریاب مرکزی (Clean URL): متد + الگوی مسیر + میان‌افزار + کنترلر
  */
 final class Router
 {

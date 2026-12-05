@@ -3,7 +3,7 @@
  * تنظیمات: حساب / آواتار / امنیت / اعلان‌ها / ظاهر
  * @var \App\Models\User $user @var array $grades @var array $settings @var array $sessions @var string $current_sid @var string $section @var int $max_upload @var bool $gd
  */
-$sections = ['account' => ['user', 'حساب کاربری'], 'avatar' => ['camera', 'عکس پروفایل'], 'security' => ['lock', 'امنیت و نشست‌ها'], 'notifications' => ['bell', 'اعلان‌ها'], 'appearance' => ['eye', 'ظاهر']];
+$sections = ['account' => ['user', 'حساب کاربری'], 'avatar' => ['camera', 'عکس پروفایل'], 'security' => ['lock', 'امنیت و نشست‌ها'], 'notifications' => ['bell', 'اعلان‌ها'], 'appearance' => ['eye', 'ظاهر'], 'app' => ['smartphone', 'اپلیکیشن']];
 $errors = [];
 ?>
 <div class="page settings-page" data-page="settings">
@@ -15,7 +15,16 @@ $errors = [];
     </nav>
 
     <div class="settings-body">
-      <?php if ($section === 'account'): ?>
+      <?php if ($section === 'app'): ?>
+      <section class="card"><div class="card-head"><h3><?= icon('smartphone') ?> نصب <?= e(brand('fa')) ?> روی دستگاه</h3><span class="chip chip-soft" data-install-status>در حال بررسی…</span></div>
+        <p class="muted">درس باکس یک وب‌اپلیکیشن (PWA) است: روی اندروید، آیفون و دسکتاپ نصب می‌شود، مثل یک اپ باز می‌شود و صفحه‌های عمومی را آفلاین هم نشان می‌دهد. وقتی نسخهٔ جدید منتشر شود، همین‌جا به تو خبر می‌دهیم.</p>
+        <div class="inline-row" style="margin-top:12px">
+          <button class="btn btn-primary" type="button" data-install-btn hidden><?= icon('download') ?> نصب روی این دستگاه</button>
+          <button class="btn btn-ghost" type="button" data-sw-check><?= icon('refresh') ?> بررسی نسخهٔ جدید</button>
+        </div>
+        <p class="hint muted small" style="margin-top:10px">آیفون: Share ← Add to Home Screen · اندروید/دسکتاپ: منوی مرورگر ← «نصب برنامه»</p>
+      </section>
+      <?php elseif ($section === 'account'): ?>
       <section class="card"><div class="card-head"><h3>حساب کاربری</h3><span class="muted small" dir="ltr">@<?= e($user->username) ?></span></div>
         <form method="post" action="<?= e(url('/settings/account')) ?>" class="form">
           <?= csrf_field() ?>

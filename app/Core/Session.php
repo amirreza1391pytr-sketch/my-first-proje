@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 /**
- * Study Nest — نشست PHP با کوکی امن، جلوگیری از Session Fixation، فلش و CSRF
+ * DarsBox — نشست PHP با کوکی امن، جلوگیری از Session Fixation، فلش و CSRF
  */
 final class Session
 {

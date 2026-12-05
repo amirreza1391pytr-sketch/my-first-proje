@@ -12,7 +12,7 @@ use App\Core\Validator;
 use App\Services\Profanity;
 use App\Services\Throttle;
 
-/** Study Nest — تنظیمات: حساب، آواتار، امنیت (رمز/نشست‌ها)، اعلان‌ها، ظاهر */
+/** DarsBox — تنظیمات: حساب، آواتار، امنیت (رمز/نشست‌ها)، اعلان‌ها، ظاهر */
 final class SettingsController extends Controller
 {
     public function index(Request $r): Response
@@ -21,7 +21,7 @@ final class SettingsController extends Controller
         return Response::view('settings/index', [
             'title' => 'تنظیمات', 'page_js' => ['assets/js/settings.js'], 'user' => $u, 'grades' => AuthController::GRADES,
             'settings' => self::settings((string)$u->id), 'sessions' => Auth::sessions((string)$u->id), 'current_sid' => (string)Session::get('sid_hash', ''),
-            'section' => in_array($r->string('s'), ['account', 'avatar', 'security', 'notifications', 'appearance'], true) ? $r->string('s') : 'account',
+            'section' => in_array($r->string('s'), ['account', 'avatar', 'security', 'notifications', 'appearance', 'app'], true) ? $r->string('s') : 'account',
             'max_upload' => (int)Config::get('security.avatar_max_bytes', 2 * 1024 * 1024), 'gd' => extension_loaded('gd'),
         ]);
     }

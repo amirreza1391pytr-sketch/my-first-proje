@@ -8,7 +8,7 @@ use PDOStatement;
 use RuntimeException;
 
 /**
- * Study Nest — اتصال PDO (MySQL در تولید، SQLite در تست) + کوئری‌های کمکی
+ * DarsBox — اتصال PDO (MySQL در تولید، SQLite در تست) + کوئری‌های کمکی
  * همهٔ کوئری‌ها Prepared هستند؛ نام جداول با پیشوند (پیش‌فرض sn_) از config خوانده می‌شود.
  */
 final class Database

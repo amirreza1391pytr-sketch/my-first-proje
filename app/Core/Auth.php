@@ -6,7 +6,7 @@ use App\Models\User;
 use App\Services\Throttle;
 
 /**
- * Study Nest — احراز هویت (نشست + ثبت نشست‌ها در دیتابیس + محدودسازی تلاش ورود)
+ * DarsBox — احراز هویت (نشست + ثبت نشست‌ها در دیتابیس + محدودسازی تلاش ورود)
  */
 final class Auth
 {

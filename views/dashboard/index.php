@@ -68,11 +68,8 @@ $pct = min(100, (int)round(100 * $today_minutes / max(1, $goal)));
       <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= $pct ?>"><span style="width: <?= $pct ?>%"></span></div>
       <div class="goal-foot">
         <span class="muted small"><?= $today_minutes >= $goal ? 'عالی بود! فردا هم همین‌طور.' : ($today_minutes > 0 ? minutes_fmt($goal - $today_minutes) . ' مانده' : 'بدون داده — امروز هنوز مطالعه نکرده‌ای.') ?></span>
-        <form method="post" action="<?= e(url('/study/start')) ?>" class="inline-form" data-ajax="1">
-          <?= csrf_field() ?>
-          <?php if ($running === null): ?><button class="btn btn-accent btn-sm" type="submit"><?= icon('play') ?> شروع مطالعهٔ فردی</button>
-          <?php else: ?><button class="btn btn-dark btn-sm" type="submit" formaction="<?= e(url('/study/stop')) ?>"><?= icon('stop') ?> پایان <span class="live-timer" data-since="<?= e((string)$running->started_at) ?>">۰۰:۰۰</span></button><?php endif; ?>
-        </form>
+        <form method="post" action="<?= e(url('/study/start')) ?>" class="inline-form" data-ajax="1" data-study="start" <?= $running !== null ? 'hidden' : '' ?>><?= csrf_field() ?><button class="btn btn-accent btn-sm pressable" type="submit"><?= icon('play') ?> شروع مطالعهٔ فردی</button></form>
+        <form method="post" action="<?= e(url('/study/stop')) ?>" class="inline-form" data-ajax="1" data-study="stop" <?= $running === null ? 'hidden' : '' ?>><?= csrf_field() ?><button class="btn btn-dark btn-sm pressable" type="submit"><?= icon('stop') ?> پایان <span class="live-timer" data-since="<?= e($running !== null ? (string)$running->started_at : '') ?>">۰۰:۰۰</span></button></form>
       </div>
     </div>
     <div class="card top-card">

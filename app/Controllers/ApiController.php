@@ -14,7 +14,7 @@ use App\Services\RoomService;
 use App\Services\SessionService;
 use App\Services\Throttle;
 
-/** Study Nest — نقطه‌های JSON (برای ajax بدون پسوند) */
+/** DarsBox — نقطه‌های JSON (برای ajax بدون پسوند) */
 final class ApiController extends Controller
 {
     /** ساعت سرور (همگام‌سازی ساعت زندهٔ مرورگر) */
@@ -66,9 +66,14 @@ final class ApiController extends Controller
         $room = Room::findBySlug((string)($p['slug'] ?? ''));
         if ($room === null) { return Response::json(['ok' => false, 'error' => 'not-found'], 404); }
         $hb = SessionService::heartbeat((string)$u->id, (string)$room->id);
+        $members = RoomService::members((string)$room->id);
+        $isOwner = (string)$room->owner_id === (string)$u->id;
         return Response::json(['ok' => true, 'server_time' => time(), 'capped' => $hb['capped'],
-            'members' => RoomService::members((string)$room->id), 'online' => RoomService::onlineMembers((string)$room->id), 'studying_count' => StudySession::runningCount((string)$room->id),
-            'running' => $hb['running'] === null ? null : ['id' => $hb['running']->id, 'started_at' => $hb['running']->started_at, 'elapsed_min' => $hb['running']->elapsedMinutes()],
-            'ranking' => SessionService::roomRanking((string)$room->id)]);
+            'members' => $members, 'members_count' => count($members), 'online' => RoomService::onlineMembers((string)$room->id), 'studying_count' => StudySession::runningCount((string)$room->id),
+            'running' => $hb['running'] === null ? null : ['id' => $hb['running']->id, 'started_at' => $hb['running']->started_at, 'room_id' => $hb['running']->room_id, 'elapsed_min' => $hb['running']->elapsedMinutes()],
+            'ranking' => SessionService::roomRanking((string)$room->id),
+            'my_today' => SessionService::todayMinutes((string)$u->id),
+            'pending_breaks' => $isOwner ? \App\Models\BreakRequest::pendingForRoom((string)$room->id) : [],
+            'pending_joins' => $isOwner ? count(RoomService::members((string)$room->id, 'pending')) : 0]);
     }
 }

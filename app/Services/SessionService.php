@@ -12,10 +12,13 @@ use App\Models\StudyLog;
 use App\Models\StudySession;
 
 /**
- * Study Nest — جلسه‌های مطالعه با زمان سروری: شروع/پایان/ضربان، سقف ۱۸۰ دقیقه، ثبت لاگ، استراحت
+ * DarsBox — جلسه‌های مطالعه با زمان سروری: شروع/پایان/ضربان، سقف ۱۸۰ دقیقه، ثبت لاگ، استراحت
  */
 final class SessionService
 {
+    /** حداقل فاصلهٔ نوشتن حضور (ثانیه) — نظرسنجیِ ۱ ثانیه‌ای اتاق بیشتر از این روی دیتابیس نمی‌نویسد */
+    public const PRESENCE_WRITE_EVERY = 8;
+
     /** شروع مطالعه (اگر جلسهٔ در حال اجرا دارد، همان را برمی‌گرداند) */
     public static function start(string $userId, ?string $roomId, string $source = 'desk'): StudySession
     {
@@ -91,7 +94,12 @@ final class SessionService
             $start = strtotime((string)$running->started_at . ' UTC');
             if ($start !== false && time() - $start >= StudySession::MAX_MINUTES * 60) { self::close($running, 'cap'); $running = null; $capped = true; }
         }
-        RoomService::touchPresence($userId, $roomId ?? ($running->room_id ?? null), $running !== null);
+        // ضربانِ هر ثانیه (نظرسنجی حضور اتاق) نباید هر بار بنویسد: اگر «آخرین دیدار» تازه است، فقط سقف را بررسی کردیم
+        $last = (string)Database::val('SELECT last_seen_at FROM {t:users} WHERE id = ?', [$userId]);
+        $seenTs = $last !== '' ? strtotime($last . ' UTC') : 0;
+        if ($seenTs === false || time() - $seenTs >= self::PRESENCE_WRITE_EVERY) {
+            RoomService::touchPresence($userId, $roomId ?? ($running->room_id ?? null), $running !== null);
+        }
         return ['running' => $running, 'capped' => $capped];
     }
 

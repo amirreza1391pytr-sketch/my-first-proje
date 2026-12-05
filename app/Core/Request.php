@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 /**
- * Study Nest — درخواست HTTP (مسیر تمیز، ورودی، IP، …) + سازندهٔ جعلی برای تست
+ * DarsBox — درخواست HTTP (مسیر تمیز، ورودی، IP، …) + سازندهٔ جعلی برای تست
  */
 final class Request
 {
