@@ -19,7 +19,7 @@ $errors = [];
       <section class="card"><div class="card-head"><h3><?= icon('smartphone') ?> نصب <?= e(brand('fa')) ?> روی دستگاه</h3><span class="chip chip-soft" data-install-status>در حال بررسی…</span></div>
         <p class="muted">درس باکس یک وب‌اپلیکیشن (PWA) است: روی اندروید، آیفون و دسکتاپ نصب می‌شود، مثل یک اپ باز می‌شود و صفحه‌های عمومی را آفلاین هم نشان می‌دهد. وقتی نسخهٔ جدید منتشر شود، همین‌جا به تو خبر می‌دهیم.</p>
         <div class="inline-row" style="margin-top:12px">
-          <button class="btn btn-primary" type="button" data-install-btn hidden><?= icon('download') ?> نصب روی این دستگاه</button>
+          <button class="btn btn-primary" type="button" data-install-btn><?= icon('download') ?> <span data-install-label>دانلود روی این دستگاه</span></button>
           <button class="btn btn-ghost" type="button" data-sw-check><?= icon('refresh') ?> بررسی نسخهٔ جدید</button>
         </div>
         <p class="hint muted small" style="margin-top:10px">آیفون: Share ← Add to Home Screen · اندروید/دسکتاپ: منوی مرورگر ← «نصب برنامه»</p>

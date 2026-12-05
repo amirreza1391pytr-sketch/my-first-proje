@@ -576,6 +576,12 @@ check('لندینگ: عدد آمار کاربران با دیتابیس براب
 check('لندینگ: SEO/Open Graph (og:title, og:description, og:image, description)', strpos($land->body, 'property="og:title"') !== false && strpos($land->body, 'property="og:description"') !== false && strpos($land->body, 'property="og:image"') !== false && strpos($land->body, 'name="description"') !== false);
 check('لندینگ: بدون «Study Nest»', stripos($land->body, 'Study Nest') === false);
 check('لندینگ: manifest/SW ثبت و دکمهٔ نصب', strpos($land->body, 'js/pwa.js') !== false && strpos($land->body, 'data-install-btn') !== false);
+// «دانلود اپلیکیشن»: دکمهٔ نصب همیشه visible (مهمان + کاربر) و کلیک → پنجرهٔ نصب یا راهنمای دستی
+$installBtnVisible = static function (string $html): bool { return strpos($html, 'data-install-btn') !== false && strpos($html, 'data-install-btn hidden') === false && strpos($html, 'دانلود اپلیکیشن') !== false; };
+check('دانلود اپلیکیشن: دکمهٔ همیشه‌نمایان در لندینگ (نوار + هیرو)', $installBtnVisible($land->body) && substr_count($land->body, 'data-install-btn') >= 2);
+check('دانلود اپلیکیشن: دکمهٔ همیشه‌نمایان در پنل (سایدبار)', $installBtnVisible($dashBrand->body));
+check('دانلود اپلیکیشن: کلیک → beforeinstallprompt یا راهنمای نصب (pwa.js)', strpos((string)file_get_contents(App\Core\Config::root() . '/assets/js/pwa.js'), 'SN.installGuide') !== false && strpos((string)file_get_contents(App\Core\Config::root() . '/assets/js/pwa.js'), 'promptEvt.prompt()') !== false);
+check('لندینگ: بدون متن فنی (بدون رفرش/رمز هش‌شده)؛ قابلیت‌های سالن مطالعه فهرست شده', strpos($land->body, 'بدون رفرش') === false && strpos($land->body, 'رمز هش‌شده') === false && strpos($land->body, 'ساخت اتاق خصوصی یا عمومی') !== false && strpos($land->body, 'مدیریت اعضا') !== false);
 $landLinks = internalLinks($land->body);
 $landMissing = array_values(array_filter($landLinks, static fn(string $l): bool => strpos($l, '/assets/') !== 0 && !in_array($l, ['/', '/login', '/register', '/support', '/manifest.webmanifest', '/offline'], true)));
 check('لندینگ: همهٔ پیوندهای داخلی مسیرهای شناخته‌شده‌اند', $landMissing === [], implode(' ', $landMissing));
@@ -620,7 +626,7 @@ $appJs = (string)file_get_contents(dirname(__DIR__, 2) . '/assets/js/app.js');
 check('app.js: شروع/پایان مطالعه بدون بارگذاری (SN.setRunning + رویداد sn:study)', strpos($appJs, 'SN.setRunning') !== false && strpos($appJs, 'sn:study') !== false && strpos($appJs, 'setTimeout(() => location.reload(), 350)') === false);
 check('دستاوردها: هفتهٔ پرکار، هدف‌گذار، رکوردشکن اضافه شدند (۱۳)', count(\App\Services\Stats::achievements((string)\App\Core\Auth::id(), Jalali::today())) === 13);
 $setApp = dispatch('GET', '/settings?s=app');
-check('تنظیمات ← اپلیکیشن: دکمهٔ نصب + بررسی نسخه', $setApp->status === 200 && strpos($setApp->body, 'data-install-btn') !== false && strpos($setApp->body, 'data-sw-check') !== false);
+check('تنظیمات ← اپلیکیشن: دکمهٔ نصب + بررسی نسخه', $setApp->status === 200 && strpos($setApp->body, 'data-install-btn') !== false && strpos($setApp->body, 'data-install-btn hidden') === false && strpos($setApp->body, 'دانلود روی این دستگاه') !== false && strpos($setApp->body, 'data-sw-check') !== false);
 $authed = dispatch('GET', '/');
 check('GET / برای کاربر واردشده → داشبورد (guest)', $authed->status === 302 && strpos((string)($authed->headers['Location'] ?? ''), '/dashboard') !== false);
 

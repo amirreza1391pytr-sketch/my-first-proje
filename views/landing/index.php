@@ -32,7 +32,7 @@ $steps = [
       <a href="#features">امکانات</a><a href="#how">چطور کار می‌کند</a><a href="#live">سالن مطالعه</a>
     </nav>
     <div class="ln-nav-actions">
-      <button class="btn btn-ghost ln-install" type="button" data-install-btn hidden><?= icon('download') ?> نصب اپلیکیشن</button>
+      <button class="btn btn-ghost ln-install" type="button" data-install-btn><?= icon('download') ?> <span data-install-label>دانلود اپلیکیشن</span></button>
       <a class="btn btn-ghost" href="<?= e($u('/login')) ?>">ورود</a>
       <a class="btn btn-accent" href="<?= e($u('/register')) ?>">شروع یادگیری</a>
     </div>
@@ -55,8 +55,9 @@ $steps = [
         <div class="ln-cta lr"><span class="lr-in" style="--i:4">
           <a class="btn btn-accent btn-lg pressable" href="<?= e($u('/register')) ?>">شروع یادگیری <?= icon('arrow-left') ?></a>
           <a class="btn btn-ghost btn-lg pressable" href="#features">مشاهده امکانات</a>
+          <button class="btn btn-ghost btn-lg pressable ln-install" type="button" data-install-btn title="نصب درس باکس روی گوشی یا کامپیوتر"><?= icon('download') ?> <span data-install-label>دانلود اپلیکیشن</span></button>
         </span></div>
-        <p class="ln-hint lr"><span class="lr-in" style="--i:5"><?= icon('shield') ?> رایگان · بدون تبلیغ · رمز هش‌شده و نشست امن</span></p>
+        <p class="ln-hint lr"><span class="lr-in" style="--i:5"><?= icon('check-circle') ?> رایگان · بدون تبلیغ · سالن مطالعهٔ زنده · تایمر مطالعه · تقویم و برنامه‌ریز · رتبه‌بندی و دستاورد</span></p>
       </div>
 
       <div class="ln-hero-visual" data-reveal style="--d:2">
@@ -137,13 +138,15 @@ $steps = [
     <div class="ln-container ln-live-grid">
       <div class="ln-live-copy" data-reveal>
         <span class="ln-eyebrow">سالن مطالعه</span>
-        <h2>همراه با دیگران، <em>بدون رفرش</em></h2>
-        <p>حاضرین اتاق هر ثانیه به‌روز می‌شوند؛ شروع و پایان مطالعه بدون بارگذاری صفحه، با یک تایمر دقیق که از ساعت سرور می‌آید.</p>
+        <h2>با دیگران بخوان، <em>انگیزه‌ات را از دست نده</em></h2>
+        <p>اتاق مطالعه‌ات را بساز یا با کد به اتاق دوست‌هایت بپیوند؛ هر کس تایمرش را که شروع کند بقیه می‌بینند و در پایان، زمان مطالعهٔ هر نفر ثبت می‌شود.</p>
         <ul class="ln-checks">
+          <li><?= icon('check-circle') ?> ساخت اتاق خصوصی یا عمومی و پیوستن با کد اتاق</li>
           <li><?= icon('check-circle') ?> نمایش آنلاین/آفلاین و «در حال مطالعه» هر عضو</li>
-          <li><?= icon('check-circle') ?> تایمر زنده برای هر نفر، بدون درخواست مداوم</li>
+          <li><?= icon('check-circle') ?> تایمر مطالعه و ثبت خودکار زمان هر جلسه</li>
           <li><?= icon('check-circle') ?> گفتگوی اتاق، درخواست استراحت و حالت تمرکز</li>
           <li><?= icon('check-circle') ?> رتبه‌بندی روزانه و تاریخچهٔ جلسه‌ها</li>
+          <li><?= icon('check-circle') ?> مدیریت اعضا: تأیید پیوستن، حذف و مسدودسازی</li>
         </ul>
         <a class="btn btn-primary" href="<?= e($u('/register')) ?>">ساخت اولین اتاق <?= icon('arrow-left') ?></a>
       </div>

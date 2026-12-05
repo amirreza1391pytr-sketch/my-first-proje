@@ -38,7 +38,7 @@ $isActive = static function (string $href) use ($path): bool {
       <?php if ($me !== null && (string)$me->role === 'admin'): ?><li><a class="nav-item <?= strpos($path, '/admin') === 0 ? 'is-active' : '' ?>" href="<?= e(url('/admin')) ?>"><span class="nav-icon"><?= icon('shield') ?></span><span class="nav-label">مدیریت</span></a></li><?php endif; ?>
       <li><a class="nav-item <?= strpos($path, '/settings') === 0 ? 'is-active' : '' ?>" href="<?= e(url('/settings')) ?>"><span class="nav-icon"><?= icon('settings') ?></span><span class="nav-label">تنظیمات</span></a></li>
       <li><a class="nav-item <?= strpos($path, '/support') === 0 ? 'is-active' : '' ?>" href="<?= e(url('/support')) ?>"><span class="nav-icon"><?= icon('support') ?></span><span class="nav-label">پشتیبانی</span></a></li>
-      <li><button class="nav-item" id="installApp" type="button" data-install-btn hidden><span class="nav-icon"><?= icon('download') ?></span><span class="nav-label">نصب اپلیکیشن</span></button></li>
+      <li><button class="nav-item" id="installApp" type="button" data-install-btn title="نصب درس باکس روی این دستگاه"><span class="nav-icon"><?= icon('download') ?></span><span class="nav-label" data-install-label>دانلود اپلیکیشن</span></button></li>
     </ul>
     <?php if ($me !== null): ?>
       <div class="account-card">
