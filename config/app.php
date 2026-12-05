@@ -9,7 +9,7 @@ return [
     'env' => 'production',
     'debug' => false,           // روی هاست واقعی همیشه false
     'timezone' => 'Asia/Tehran',
-    'url' => '',               // اختیاری: آدرس کامل سایت (مثل https://darsbox.rf.gd)؛ خالی = خودکار
+    'url' => '',               // اختیاری: آدرس کامل سایت (مثل https://studynest.xo.je)؛ خالی = خودکار
     'base_path' => '',         // خودکار از Request پر می‌شود (برای نصب در زیرپوشه)
     'version' => '2.0.0',
     'per_page' => 30,

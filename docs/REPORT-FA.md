@@ -115,6 +115,8 @@
 
 ## ۷) چک‌لیست تأیید روی هاست (بعد از آپلود)
 
+**آدرس فعلی سایت: `https://studynest.xo.je`** (همان حساب InfinityFree و همان دیتابیس؛ آدرس قبلی `darsbox.rf.gd`). بررسی از بیرون در ۱۴۰۵/۰۹/۱۴: صفحهٔ ورود و `/install` سالم، PHP 8.4.28، همهٔ ۲۰ جدول `ok`، فایل‌های CSS/JS آخرین نسخه، لاگ بدون خطا.
+
 1. آپلود همهٔ فایل‌ها با حفظ ساختار؛ `config/database.sample.php` → `config/database.php` با مقادیر واقعی و `TEST_KEY`.
 2. `https://domain/install` → ساخت جداول → مهاجرت v1 (اختیاری) → گزارش بدون خطا.
 3. `https://domain/test?key=…` → همهٔ موارد سبز (DB, TABLES, WRITE, SESSION, ROUTER).
