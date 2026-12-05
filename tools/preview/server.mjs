@@ -17,7 +17,7 @@ const php = new PHP(await loadNodeRuntime('8.0', { emscriptenOptions: { processI
 await php.mount('/site', createNodeFsMountHandler(ROOT));
 await php.mount('/preview', createNodeFsMountHandler(DATA_DIR));
 
-const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ico': 'image/x-icon', '.html': 'text/html; charset=utf-8', '.json': 'application/json' };
+const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ico': 'image/x-icon', '.html': 'text/html; charset=utf-8', '.json': 'application/json' };
 const RIBBON = '<div style="position:fixed;bottom:10px;left:10px;z-index:99999;background:#1e1b2e;color:#fff;font:12px Tahoma,sans-serif;padding:6px 10px;border-radius:8px;direction:rtl">پیش‌نمایش محلی (PHP-WASM + SQLite) — داده‌ها نمونه‌اند</div>';
 
 function safeFile(rel) {
@@ -39,7 +39,7 @@ async function handle(req, body, res) {
   const url = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
   const pathname = decodeURIComponent(url.pathname);
   // فایل‌های ایستا
-  if (/^\/(assets|uploads)\//.test(pathname) || pathname === '/favicon.ico') {
+  if (/^\/(assets|uploads)\//.test(pathname) || pathname === '/favicon.ico' || pathname === '/sw.js') {
     const rel = pathname === '/favicon.ico' ? 'assets/img/favicon.svg' : pathname.slice(1);
     const file = safeFile(rel);
     if (file) { res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' }); return res.end(fs.readFileSync(file)); }

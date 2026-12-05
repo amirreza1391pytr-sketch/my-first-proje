@@ -16,28 +16,8 @@ $running = $uid !== '' ? \App\Models\StudySession::running($uid) : null;
 $exam = $me !== null ? \App\Services\ExamCountdown::forUser($me, \App\Core\Jalali::today()) : null;
 $page_heading = (string)($page_heading ?? $title ?? '');
 $body_class = trim('app ' . ($sidebarCollapsed ? 'sidebar-collapsed' : '') . ' ' . (string)($body_class ?? ''));
+echo \App\Core\View::partial('components/head', ['title' => (string)($title ?? brand()), 'css' => ['css/variables.css', 'css/layout.css', 'css/sidebar.css', 'css/components.css', 'css/motion.css', 'css/dashboard.css', 'css/rooms.css', 'css/profile.css', 'css/calendar.css', 'css/tools.css', 'css/settings.css', 'css/responsive.css'], 'extra_head' => isset($extra_css) ? (string)$extra_css : '']);
 ?>
-<!doctype html>
-<html lang="fa" dir="rtl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light">
-<title><?= e($title ?? 'Study Nest') ?></title>
-<link rel="icon" href="<?= e(asset('img/favicon.svg')) ?>" type="image/svg+xml">
-<link rel="stylesheet" href="<?= e(asset('css/variables.css')) ?>">
-<link rel="stylesheet" href="<?= e(asset('css/layout.css')) ?>">
-<link rel="stylesheet" href="<?= e(asset('css/sidebar.css')) ?>">
-<link rel="stylesheet" href="<?= e(asset('css/components.css')) ?>">
-<link rel="stylesheet" href="<?= e(asset('css/dashboard.css')) ?>">
-<link rel="stylesheet" href="<?= e(asset('css/rooms.css')) ?>">
-<link rel="stylesheet" href="<?= e(asset('css/profile.css')) ?>">
-<link rel="stylesheet" href="<?= e(asset('css/calendar.css')) ?>">
-<link rel="stylesheet" href="<?= e(asset('css/tools.css')) ?>">
-<link rel="stylesheet" href="<?= e(asset('css/settings.css')) ?>">
-<link rel="stylesheet" href="<?= e(asset('css/responsive.css')) ?>">
-<?= isset($extra_css) ? (string)$extra_css : '' ?>
-</head>
 <body class="<?= e($body_class) ?>" data-page="<?= e(trim((string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/')) ?>">
 <a class="skip-link" href="#main">رفتن به محتوا</a>
 <div class="app-shell" id="appShell">
@@ -55,6 +35,8 @@ $body_class = trim('app ' . ($sidebarCollapsed ? 'sidebar-collapsed' : '') . ' '
 <div id="modalRoot"></div>
 <script type="application/json" id="sn-boot"><?= \App\Helpers\JsBridge::boot() ?></script>
 <script src="<?= e(asset('js/api.js')) ?>" defer></script>
+<script src="<?= e(asset('js/motion.js')) ?>" defer></script>
+<script src="<?= e(asset('js/pwa.js')) ?>" defer></script>
 <script src="<?= e(asset('js/app.js')) ?>" defer></script>
 <?php foreach (array_diff(($page_js ?? []), ['assets/js/app.js']) as $js): ?><script src="<?= e(asset($js)) ?>" defer></script><?php endforeach; ?>
 <?= isset($extra_js) ? (string)$extra_js : '' ?>

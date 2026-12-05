@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * Study Nest — تعریف مسیرها (Clean URL؛ بدون پسوند). فایل توسط index.php و install.php و تست‌ها بارگذاری می‌شود.
+ * DarsBox — تعریف مسیرها (Clean URL؛ بدون پسوند). فایل توسط index.php و install.php و تست‌ها بارگذاری می‌شود.
  * @param \App\Core\Router $r
  */
 use App\Controllers\AdminController;
@@ -11,8 +11,10 @@ use App\Controllers\CalendarController;
 use App\Controllers\ConsultationController;
 use App\Controllers\DashboardController;
 use App\Controllers\InstallController;
+use App\Controllers\LandingController;
 use App\Controllers\NotificationController;
 use App\Controllers\ProfileController;
+use App\Controllers\PwaController;
 use App\Controllers\RoomController;
 use App\Controllers\SearchController;
 use App\Controllers\SettingsController;
@@ -22,7 +24,11 @@ use App\Controllers\ToolsController;
 
 return static function (\App\Core\Router $r): void {
     // ---------------------------------------------------------------- عمومی
-    $r->get('/', static fn(\App\Core\Request $req): \App\Core\Response => \App\Core\Response::redirect(url(\App\Core\Auth::check() ? '/dashboard' : '/login')));
+    // صفحهٔ اصلی: مهمان → لندینگ DarsBox؛ کاربر واردشده → داشبورد (میان‌افزار guest)
+    $r->get('/', [LandingController::class, 'index'], ['guest']);
+    // PWA: manifest پویا و صفحهٔ آفلاین (بدون میان‌افزار installed؛ حتی قبل از نصب جواب می‌دهند)
+    $r->get('/manifest.webmanifest', [PwaController::class, 'manifest']);
+    $r->get('/offline', [PwaController::class, 'offline']);
     $r->get('/login', [AuthController::class, 'showLogin'], ['guest']);
     $r->get('/register', [AuthController::class, 'showRegister'], ['guest']);
     $r->post('/auth/login', [AuthController::class, 'login'], ['guest']);
