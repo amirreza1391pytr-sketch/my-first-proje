@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Study Nest — کاریکاتور دانش‌آموز (SVG) برای پروفایل و صحنلی Seats میز مطالعه
+   DarsBox — کاریکاتور دانش‌آموز (SVG) برای پروفایل و صحنلی Seats میز مطالعه
    ========================================================================== */
 'use strict';
 
@@ -75,7 +75,7 @@ const Avatar = (() => {
       `<rect width="300" height="220" fill="${wall}"/>`,
       `<rect y="180" width="300" height="40" fill="${shade(wall, 0.6)}"/>`,
       `<rect x="26" y="26" width="54" height="42" rx="4" fill="#fff" fill-opacity=".9" stroke="${shade(wall, 1.4)}" stroke-width="3"/><path d="M32 62 L47 44 L57 56 L65 48 L74 62Z" fill="#86efac"/><circle cx="67" cy="37" r="4" fill="#fbbf24"/>`,
-      `<rect x="200" y="30" width="72" height="30" rx="6" fill="rgba(255,255,255,.1)" stroke="rgba(255,255,255,.2)"/><text x="236" y="50" text-anchor="middle" font-size="12" fill="rgba(255,255,255,.8)">📚 Study Nest</text>`,
+      `<rect x="200" y="30" width="72" height="30" rx="6" fill="rgba(255,255,255,.1)" stroke="rgba(255,255,255,.2)"/><text x="236" y="50" text-anchor="middle" font-size="12" fill="rgba(255,255,255,.8)">📚 DarsBox</text>`,
     ];
     // شخصیت را داخل صحنه قرار بده (بدون تگ svg اضافه)
     const inner = character(a).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');

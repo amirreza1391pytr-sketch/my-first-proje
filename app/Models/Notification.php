@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Core\Database;
 
-/** Study Nest — اعلان (sn_notifications) */
+/** DarsBox — اعلان (sn_notifications) */
 final class Notification extends Model
 {
     protected static string $table = 'notifications';

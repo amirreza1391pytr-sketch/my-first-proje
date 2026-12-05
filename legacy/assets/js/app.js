@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Study Nest — هستهٔ برنامه: ورود/ثبت‌نام، جملهٔ انگیزشی، مسیریابیِ مسیرمحور
+   DarsBox — هستهٔ برنامه: ورود/ثبت‌نام، جملهٔ انگیزشی، مسیریابیِ مسیرمحور
    (History API؛ آدرس‌های واقعی مثل /desk/group/<id> و /chat/<id>)، ناوبری،
    هدر با ساعت دقیق و نشانگر جلسهٔ زنده، و صفحهٔ «اطلاعات دانش‌آموز»
    ========================================================================== */
@@ -137,7 +137,7 @@ const App = (() => {
     $('#app').classList.add('hidden');
     $('#quoteScreen').classList.add('hidden');
     $('#authScreen').classList.remove('hidden');
-    document.title = 'Study Nest — ورود';
+    document.title = 'DarsBox — ورود';
     setTimeout(() => $('#authUser').focus(), 100);
   }
 
@@ -147,7 +147,7 @@ const App = (() => {
     if (withQuote) {
       $('#quoteText').textContent = quoteOfDay();
       $('#quoteScreen').classList.remove('hidden');
-      document.title = 'Study Nest — جملهٔ امروز';
+      document.title = 'DarsBox — جملهٔ امروز';
       clearTimeout(afterLogin._t);
       afterLogin._t = setTimeout(() => { $('#quoteScreen').classList.add('hidden'); showApp(); }, 9000);
     } else showApp();
@@ -208,7 +208,7 @@ const App = (() => {
     const view = $('#view');
     safe(() => Clock.unbindWithin(view));
     safe(() => Desk.stop()); safe(() => Leaderboard.stop()); safe(() => Chat.stop());   // تایمرهای صفحهٔ قبلی
-    document.title = `${r.title} · Study Nest`;
+    document.title = `${r.title} · DarsBox`;
     $('#pageTitle').textContent = r.title;
     safe(() => renderNav(base));
     closeSidebar();

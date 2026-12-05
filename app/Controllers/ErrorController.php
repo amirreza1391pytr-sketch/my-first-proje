@@ -6,7 +6,7 @@ use App\Core\Auth;
 use App\Core\Request;
 use App\Core\Response;
 
-/** Study Nest — صفحات خطا (۴۰۴ / ۴۰۵ / ۴۰۳ / ۵۰۰) */
+/** DarsBox — صفحات خطا (۴۰۴ / ۴۰۵ / ۴۰۳ / ۵۰۰) */
 final class ErrorController
 {
     private static function layout(): string { return Auth::check() ? 'layouts/app' : 'layouts/bare'; }

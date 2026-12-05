@@ -9,7 +9,7 @@ use App\Core\Validator;
 use App\Services\Profanity;
 use App\Services\Throttle;
 
-/** Study Nest — پشتیبانی: تیکت‌های واقعی */
+/** DarsBox — پشتیبانی: تیکت‌های واقعی */
 final class SupportController extends Controller
 {
     public function index(Request $r): Response

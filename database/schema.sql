@@ -1,9 +1,9 @@
--- Study Nest v2 — ساختار پایگاه داده (تولیدشده از app/Services/Schema.php؛ پیشوند: sn_)
--- این فایل فقط مرجع است؛ نصب‌کننده (/install) همین تعریف را اجرا می‌کند و هیچ جدول/داده‌ای را حذف نمی‌کند.
+-- DarsBox v3 — ساختار پایگاه داده (تولیدشده از app/Services/Schema.php؛ پیشوند: sn_)
+-- این فایل فقط مرجع است؛ نصب‌کننده (/install) جداول را می‌سازد و هیچ جدول/داده‌ای را حذف نمی‌کند.
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
--- Study Nest — schema (MySQL) — generated from app/Services/Schema.php
+-- DarsBox — schema (MySQL) — generated from app/Services/Schema.php
 SET NAMES utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `sn_users` (`id` VARCHAR(32) NOT NULL, `username` VARCHAR(64) NOT NULL, `name` VARCHAR(80) NOT NULL, `pass_hash` VARCHAR(255) NOT NULL, `grade` VARCHAR(60) NOT NULL DEFAULT 'دوازدهم', `school` VARCHAR(120) NOT NULL DEFAULT '', `city` VARCHAR(80) NOT NULL DEFAULT '', `email` VARCHAR(120) NOT NULL DEFAULT '', `phone` VARCHAR(30) NOT NULL DEFAULT '', `avatar_json` VARCHAR(255) NOT NULL DEFAULT '{}', `clock_style` ENUM('digital','analog') NOT NULL DEFAULT 'digital', `daily_goal_min` SMALLINT UNSIGNED NOT NULL DEFAULT 180, `is_sample` TINYINT(1) NOT NULL DEFAULT 0, `last_day_seen` DATE NULL, `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, `last_login` DATETIME NULL, `role` VARCHAR(16) NOT NULL DEFAULT 'user', `avatar_path` VARCHAR(255) NOT NULL DEFAULT '', `exam_date` DATE NULL, `bio` VARCHAR(255) NOT NULL DEFAULT '', `last_seen_at` DATETIME NULL, `pass_updated_at` DATETIME NULL, PRIMARY KEY (`id`), UNIQUE KEY `uq_users_username` (`username`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -45,7 +45,6 @@ CREATE TABLE IF NOT EXISTS `sn_presence` (`user_id` VARCHAR(32) NOT NULL, `study
 CREATE TABLE IF NOT EXISTS `sn_throttle` (`bucket` VARCHAR(190) NOT NULL, `hits` INT UNSIGNED NOT NULL DEFAULT 1, `window_start` INT UNSIGNED NOT NULL DEFAULT 0, PRIMARY KEY (`bucket`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `sn_learned` (`id` VARCHAR(32) NOT NULL, `user_id` VARCHAR(32) NOT NULL, `question` TEXT NOT NULL, `answer` TEXT NOT NULL, `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (`id`), KEY `ix_learned_user_id_created_at` (`user_id`, `created_at`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 
 
 SET FOREIGN_KEY_CHECKS = 1;

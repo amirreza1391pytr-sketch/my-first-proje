@@ -14,7 +14,7 @@ use App\Services\SessionService;
 use App\Services\Stats;
 use App\Services\ExamCountdown;
 
-/** Study Nest — داشبورد (خانه) */
+/** DarsBox — داشبورد (خانه) */
 final class DashboardController extends Controller
 {
     public function index(Request $r): Response

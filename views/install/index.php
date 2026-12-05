@@ -10,7 +10,7 @@ if ($dbError !== '') { $tables = []; }
   <?php if ($dbError !== ''): ?><div class="flash flash-error" role="alert"><?= icon('alert') ?><span>اتصال به پایگاه داده با تنظیمات ذخیره‌شده برقرار نشد: <code dir="ltr"><?= e($dbError) ?></code></span></div><?php endif; ?>
   <div class="install-head">
     <div class="auth-logo"><?= icon('database') ?></div>
-    <h1>نصب Study Nest</h1>
+    <h1>نصب <?= e(brand('fa')) ?></h1>
     <p class="muted">ساخت جداول، افزودن ستون‌های جدید و انتقال داده‌های نسخهٔ قبلی — <strong>بدون حذف هیچ داده‌ای</strong>. این صفحه را می‌توان چند بار اجرا کرد.</p>
     <div class="install-status">
       <span class="chip <?= $configured ? 'chip-live' : 'chip-soft' ?>"><?= $configured ? 'تنظیمات دیتابیس موجود است' : 'تنظیمات دیتابیس موجود نیست' ?></span>

@@ -15,9 +15,9 @@ $isActive = static function (string $href) use ($path): bool {
 ?>
 <aside class="sidebar <?= $collapsed ? 'is-collapsed' : '' ?>" id="sidebar" aria-label="منوی اصلی">
   <div class="sidebar-head">
-    <a class="brand" href="<?= e(url('/dashboard')) ?>" title="Study Nest">
-      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-      <span class="brand-text"><strong>Study Nest</strong></span>
+    <a class="brand" href="<?= e(url('/dashboard')) ?>" title="<?= e(brand('fa')) ?>" aria-label="<?= e(brand('fa')) ?>">
+      <span class="brand-mark"><?= brand_mark(34) ?></span>
+      <span class="brand-text"><strong><?= e(brand('fa')) ?></strong><small><?= e((string)\App\Core\Config::get('app.tagline', '')) ?></small></span>
     </a>
     <button class="icon-btn sidebar-close" id="sidebarClose" type="button" aria-label="بستن منو"><?= icon('x') ?></button>
   </div>
@@ -38,6 +38,7 @@ $isActive = static function (string $href) use ($path): bool {
       <?php if ($me !== null && (string)$me->role === 'admin'): ?><li><a class="nav-item <?= strpos($path, '/admin') === 0 ? 'is-active' : '' ?>" href="<?= e(url('/admin')) ?>"><span class="nav-icon"><?= icon('shield') ?></span><span class="nav-label">مدیریت</span></a></li><?php endif; ?>
       <li><a class="nav-item <?= strpos($path, '/settings') === 0 ? 'is-active' : '' ?>" href="<?= e(url('/settings')) ?>"><span class="nav-icon"><?= icon('settings') ?></span><span class="nav-label">تنظیمات</span></a></li>
       <li><a class="nav-item <?= strpos($path, '/support') === 0 ? 'is-active' : '' ?>" href="<?= e(url('/support')) ?>"><span class="nav-icon"><?= icon('support') ?></span><span class="nav-label">پشتیبانی</span></a></li>
+      <li><button class="nav-item" id="installApp" type="button" data-install-btn hidden><span class="nav-icon"><?= icon('download') ?></span><span class="nav-label">نصب اپلیکیشن</span></button></li>
     </ul>
     <?php if ($me !== null): ?>
       <div class="account-card">

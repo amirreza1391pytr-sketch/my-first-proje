@@ -1,4 +1,4 @@
-# Study Nest — محافظت از تنظیمات (بدون Options / php_flag / Header؛ سازگار با LiteSpeed)
+# DarsBox — محافظت از تنظیمات (بدون Options / php_flag / Header؛ سازگار با LiteSpeed)
 <IfModule mod_authz_core.c>
   Require all denied
 </IfModule>

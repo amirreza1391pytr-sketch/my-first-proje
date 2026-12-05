@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Core\Database;
 
-/** Study Nest — دنبال‌کردن (sn_follows) */
+/** DarsBox — دنبال‌کردن (sn_follows) */
 final class Follow extends Model
 {
     protected static string $table = 'follows';

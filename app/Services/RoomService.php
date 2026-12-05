@@ -10,7 +10,7 @@ use App\Models\RoomMember;
 use App\Models\User;
 
 /**
- * Study Nest — منطق اتاق‌های مطالعه: ساخت/پیوستن/ترک/تأیید/حذف نرم، اعضا، حضور، جست‌وجو
+ * DarsBox — منطق اتاق‌های مطالعه: ساخت/پیوستن/ترک/تأیید/حذف نرم، اعضا، حضور، جست‌وجو
  */
 final class RoomService
 {

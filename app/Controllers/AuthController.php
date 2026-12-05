@@ -13,7 +13,7 @@ use App\Models\User;
 use App\Services\Profanity;
 use App\Services\Throttle;
 
-/** Study Nest — ورود / ثبت‌نام / خروج */
+/** DarsBox — ورود / ثبت‌نام / خروج */
 final class AuthController
 {
     public const GRADES = ['ششم', 'هفتم', 'هشتم', 'نهم', 'دهم', 'یازدهم', 'دوازدهم', 'فارغ‌التحصیل'];
@@ -86,7 +86,7 @@ final class AuthController
         Throttle::clear('regip:' . $ip);
         Auth::login($user, $r);
         if ($r->wantsJson()) { return Response::json(['ok' => true, 'redirect' => url('/dashboard')]); }
-        Session::flash('success', 'حسابت ساخته شد؛ به Study Nest خوش آمدی!');
+        Session::flash('success', 'حسابت ساخته شد؛ به درس باکس خوش آمدی!');
         return Response::redirect(url('/dashboard'));
     }
 

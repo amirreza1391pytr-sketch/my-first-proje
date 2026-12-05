@@ -15,7 +15,7 @@ use App\Services\RoomService;
 use App\Services\SessionService;
 use App\Services\Stats;
 
-/** Study Nest — پروفایل: کارت کاربر، تحلیل‌گر، دستاوردها، دنبال‌کردن */
+/** DarsBox — پروفایل: کارت کاربر، تحلیل‌گر، دستاوردها، دنبال‌کردن */
 final class ProfileController extends Controller
 {
     public function show(Request $r, array $p = []): Response

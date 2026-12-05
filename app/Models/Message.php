@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Core\Database;
 
-/** Study Nest — پیام گفتگوی اتاق (sn_messages؛ ساختار v1: group_id = شناسهٔ اتاق) */
+/** DarsBox — پیام گفتگوی اتاق (sn_messages؛ ساختار v1: group_id = شناسهٔ اتاق) */
 final class Message extends Model
 {
     protected static string $table = 'messages';

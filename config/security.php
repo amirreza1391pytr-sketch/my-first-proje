@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * Study Nest — تنظیمات امنیتی (سقف‌های محدودسازی نرخ، نشست، آپلود)
+ * DarsBox — تنظیمات امنیتی (سقف‌های محدودسازی نرخ، نشست، آپلود)
  */
 return [
     'session_name' => 'sn_sess',

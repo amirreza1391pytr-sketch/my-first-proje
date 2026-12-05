@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * Study Nest — Front Controller (تنها نقطهٔ ورود صفحات؛ همهٔ آدرس‌ها از app/routes.php)
+ * DarsBox — Front Controller (تنها نقطهٔ ورود صفحات؛ همهٔ آدرس‌ها از app/routes.php)
  */
 define('SN_START', microtime(true));
 require __DIR__ . '/app/Loader.php';

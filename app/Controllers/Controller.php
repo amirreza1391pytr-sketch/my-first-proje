@@ -6,7 +6,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
 
-/** Study Nest — پایهٔ کنترلرها: پاسخ‌های رایج */
+/** DarsBox — پایهٔ کنترلرها: پاسخ‌های رایج */
 abstract class Controller
 {
     /** مسیر داخلیِ «بازگشت» (فقط مسیرهای نسبی) */

@@ -1,5 +1,5 @@
 /* =====================================================================================
-   Study Nest — اجزا: دکمه، تراشه، کارت، فیلد، تب، جدول، فلش/توست، مودال، آواتار، …
+   DarsBox — اجزا: دکمه، تراشه، کارت، فیلد، تب، جدول، فلش/توست، مودال، آواتار، …
    ===================================================================================== */
 /* ---------- دکمه‌ها ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 20px; border-radius: 999px; font-weight: 700; font-size: .9rem; border: 1px solid transparent; transition: transform .15s var(--ease), box-shadow .15s var(--ease), background .15s var(--ease); white-space: nowrap; }

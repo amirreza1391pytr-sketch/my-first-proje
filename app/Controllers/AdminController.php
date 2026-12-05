@@ -11,7 +11,7 @@ use App\Core\Validator;
 use App\Services\Installer;
 use App\Services\Throttle;
 
-/** Study Nest — مدیریت (فقط role=admin): نمای کلی، کاربران، تیکت‌ها، لاگ */
+/** DarsBox — مدیریت (فقط role=admin): نمای کلی، کاربران، تیکت‌ها، لاگ */
 final class AdminController extends Controller
 {
     public function index(Request $r): Response

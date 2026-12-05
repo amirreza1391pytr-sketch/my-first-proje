@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace App\Models;
 
-/** Study Nest — اتاق مطالعه (sn_rooms) */
+/** DarsBox — اتاق مطالعه (sn_rooms) */
 final class Room extends Model
 {
     protected static string $table = 'rooms';

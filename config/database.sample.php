@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * Study Nest — نمونهٔ تنظیمات اتصال به MySQL
+ * DarsBox — نمونهٔ تنظیمات اتصال به MySQL
  * ---------------------------------------------------------------------
  * این فایل را به «database.php» کپی کن (یا بگذار نصب‌کنندهٔ /install خودش بسازد):
  *     cp config/database.sample.php config/database.php

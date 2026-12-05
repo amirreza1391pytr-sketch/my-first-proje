@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace App\Models;
 
-/** Study Nest — عضویت در اتاق (sn_room_members): pending | active | banned */
+/** DarsBox — عضویت در اتاق (sn_room_members): pending | active | banned */
 final class RoomMember extends Model
 {
     protected static string $table = 'room_members';

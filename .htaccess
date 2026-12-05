@@ -1,5 +1,5 @@
 # =====================================================================================
-#  Study Nest — پیکربندی سرور (سازگار با LiteSpeed / InfinityFree)
+#  DarsBox — پیکربندی سرور (سازگار با LiteSpeed / InfinityFree)
 #  • عمداً بدون Options / php_flag / Header (روی هاست اشتراکی باعث ۵۰۰ می‌شوند)
 #  • آدرس‌های تمیز: همهٔ مسیرها به index.php می‌روند؛ /install و /test به فایل‌های خودشان
 #  • دسترسی مستقیم به app/ config/ storage/ database/ tests/ tools/ بسته است
@@ -36,6 +36,22 @@ DirectoryIndex index.php
 </IfModule>
 
 # اگر mod_rewrite نبود، درخواست‌های بی‌پسوند ۴۰۴ می‌شوند؛ index.php با index.php/<path> هم کار می‌کند.
+
+# --- PWA (DarsBox): نوع فایل manifest/فونت و کش دارایی‌های نسخه‌بندی‌شده (?v=…) — بدون Header؛ سازگار با LiteSpeed ---
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+  AddType font/woff2 .woff2
+  AddType image/svg+xml .svg .svgz
+</IfModule>
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css "access plus 7 days"
+  ExpiresByType application/javascript "access plus 7 days"
+  ExpiresByType image/png "access plus 30 days"
+  ExpiresByType image/jpeg "access plus 30 days"
+  ExpiresByType image/svg+xml "access plus 30 days"
+  ExpiresByType font/woff2 "access plus 30 days"
+</IfModule>
 
 # --- فایل‌های حساس حتی بدون mod_rewrite ---
 <FilesMatch "\.(sql|md|log|ini|lock|sample)$">

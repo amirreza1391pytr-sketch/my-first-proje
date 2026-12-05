@@ -7,7 +7,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Models\Notification;
 
-/** Study Nest — اعلان‌های واقعی (پایگاه داده) */
+/** DarsBox — اعلان‌های واقعی (پایگاه داده) */
 final class NotificationController extends Controller
 {
     public function index(Request $r): Response

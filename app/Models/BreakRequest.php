@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Core\Database;
 
-/** Study Nest — درخواست استراحت (sn_break_requests؛ ساختار v1: group_id = شناسهٔ اتاق) */
+/** DarsBox — درخواست استراحت (sn_break_requests؛ ساختار v1: group_id = شناسهٔ اتاق) */
 final class BreakRequest extends Model
 {
     protected static string $table = 'break_requests';

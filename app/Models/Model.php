@@ -5,7 +5,7 @@ namespace App\Models;
 use App\Core\Database;
 
 /**
- * Study Nest — پایهٔ مدل‌ها: ردیف دیتابیس ↔ شیء (بدون ORM سنگین؛ Prepared همیشه)
+ * DarsBox — پایهٔ مدل‌ها: ردیف دیتابیس ↔ شیء (بدون ORM سنگین؛ Prepared همیشه)
  */
 abstract class Model
 {

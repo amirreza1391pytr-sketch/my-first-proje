@@ -2,9 +2,9 @@
 <section class="auth-wrap">
   <div class="auth-brand">
     <div class="auth-brand-inner">
-      <div class="auth-logo"><?= icon('book') ?></div>
-      <h1>Study Nest</h1>
-      <p class="auth-tagline">لانهٔ مطالعه؛ اتاق‌های مطالعهٔ گروهی، تایمر واقعی، تقویم جلالی و تحلیل پیشرفت — همه در یک‌جا.</p>
+      <div class="auth-logo"><?= brand_mark(64) ?></div>
+      <h1><?= e(brand('fa')) ?></h1>
+      <p class="auth-tagline">پلتفرم مطالعهٔ هوشمند؛ اتاق‌های مطالعهٔ گروهی با حضور زنده، تایمر واقعی، تقویم جلالی و تحلیل پیشرفت — همه در یک‌جا.</p>
       <figure class="quote-card">
         <blockquote>«<?= e($quote) ?>»</blockquote>
         <figcaption>جملهٔ امروز</figcaption>

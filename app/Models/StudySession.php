@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Core\Database;
 
-/** Study Nest — جلسهٔ مطالعهٔ یک کاربر (sn_study_sessions)؛ زمان‌ها سمت سرور */
+/** DarsBox — جلسهٔ مطالعهٔ یک کاربر (sn_study_sessions)؛ زمان‌ها سمت سرور */
 final class StudySession extends Model
 {
     protected static string $table = 'study_sessions';

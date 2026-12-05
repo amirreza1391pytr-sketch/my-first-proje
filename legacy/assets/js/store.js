@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Study Nest — لایهٔ داده: حساب‌ها، گروه‌ها، برنامه‌ها، جلسات مطالعه، یادگیری دستیار
+   DarsBox — لایهٔ داده: حساب‌ها، گروه‌ها، برنامه‌ها، جلسات مطالعه، یادگیری دستیار
    همه‌چیز در localStorage ذخیره می‌شود و بین تب‌های مرورگر همگام می‌ماند
    (پس «گروه واقعی» با چند حساب در چند تب همان مرورگر قابل آزمایش است).
    ========================================================================== */
@@ -24,7 +24,7 @@ const Store = (() => {
   function persist(key, val) {
     try { localStorage.setItem(key, val); }
     catch (e) {   // پر شدن فضای localStorage نباید جریان کار را بشکند
-      if (!quotaWarned) { quotaWarned = true; try { console.warn('[Study Nest] ذخیرهٔ محلی ناموفق:', e && e.name); if (typeof U !== 'undefined') U.toast('فضای ذخیره‌سازی مرورگر پر شده است؛ ممکن است بعضی تغییرات ذخیره نشوند.', 'warn', 6000); } catch (e2) { /* */ } }
+      if (!quotaWarned) { quotaWarned = true; try { console.warn('[DarsBox] ذخیرهٔ محلی ناموفق:', e && e.name); if (typeof U !== 'undefined') U.toast('فضای ذخیره‌سازی مرورگر پر شده است؛ ممکن است بعضی تغییرات ذخیره نشوند.', 'warn', 6000); } catch (e2) { /* */ } }
     }
   }
   function save() { persist(KEY, JSON.stringify(state)); }

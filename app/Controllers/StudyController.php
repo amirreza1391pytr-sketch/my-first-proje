@@ -15,7 +15,7 @@ use App\Services\RoomService;
 use App\Services\SessionService;
 use App\Services\Stats;
 
-/** Study Nest — میز شخصی و شروع/پایان مطالعه (زمان سمت سرور) */
+/** DarsBox — میز شخصی و شروع/پایان مطالعه (زمان سمت سرور) */
 final class StudyController extends Controller
 {
     /** میز شخصی: مطالعهٔ فردی */

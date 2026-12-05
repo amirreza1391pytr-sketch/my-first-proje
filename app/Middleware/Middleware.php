@@ -12,7 +12,7 @@ use App\Core\View;
 use App\Services\Installer;
 
 /**
- * Study Nest — میان‌افزارها: installed ، auth ، guest ، csrf ، admin
+ * DarsBox — میان‌افزارها: installed ، auth ، guest ، csrf ، admin
  */
 final class Middleware
 {

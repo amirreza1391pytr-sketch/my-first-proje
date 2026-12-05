@@ -1,5 +1,5 @@
 /* =====================================================================================
-   Study Nest — صفحهٔ اتاق: هدر فرمول‌دار، تب‌ها، نوار مطالعه، کارت اعضا، رتبه‌بندی، گفتگو، میز شخصی
+   DarsBox — صفحهٔ اتاق: هدر فرمول‌دار، تب‌ها، نوار مطالعه، کارت اعضا، رتبه‌بندی، گفتگو، میز شخصی
    ===================================================================================== */
 .room-header { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 22px 24px; border-radius: var(--radius-xl); background: var(--cover, linear-gradient(135deg, #1e3a8a, #3b82f6)) center / cover no-repeat; color: #fff; overflow: hidden; box-shadow: var(--shadow); }
 .room-header::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(30, 27, 46, .78) 0%, rgba(30, 27, 46, .55) 50%, rgba(30, 27, 46, .78) 100%); }

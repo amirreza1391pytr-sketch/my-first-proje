@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * Study Nest — تست سلامت (فقط با کلید):  test.php?key=<TEST_KEY>   یا   /test?key=…
+ * DarsBox — تست سلامت (فقط با کلید):  test.php?key=<TEST_KEY>   یا   /test?key=…
  * بررسی: PHP، افزونه‌ها، اتصال دیتابیس، جداول، مجوز نوشتن پوشه‌ها، نشست، مسیریاب، مهاجرت.
  * خروجی: HTML (پیش‌فرض) یا JSON با &format=json
  */
@@ -29,7 +29,7 @@ $check = static function (string $name, bool $ok, string $info = '') use (&$out)
 if ($want === '' || $key === '' || !hash_equals($want, $key)) {
     $out['ok'] = false; $out['error'] = $want === '' ? 'TEST_KEY is not configured (set it in config/database.php or SN_TEST_KEY env).' : 'invalid key';
     if ($format === 'json') { header('Content-Type: application/json; charset=utf-8'); http_response_code(403); echo json_encode($out, JSON_UNESCAPED_UNICODE); exit; }
-    http_response_code(403); echo '<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>Study Nest — test</title><body style="font-family:Tahoma,sans-serif;padding:40px"><h1>۴۰۳ — کلید تست نادرست</h1><p>' . htmlspecialchars($out['error'], ENT_QUOTES) . '</p></body></html>'; exit;
+    http_response_code(403); echo '<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><title>DarsBox — test</title><body style="font-family:Tahoma,sans-serif;padding:40px"><h1>۴۰۳ — کلید تست نادرست</h1><p>' . htmlspecialchars($out['error'], ENT_QUOTES) . '</p></body></html>'; exit;
 }
 
 foreach (Installer::environment() as [$name, $info, $ok]) { $check((string)$name, (bool)$ok, (string)$info); }
@@ -60,4 +60,4 @@ if ($format === 'json') {
 $rows = '';
 foreach ($out['checks'] as $c) { $rows .= '<tr><td>' . htmlspecialchars($c['name'], ENT_QUOTES) . '</td><td>' . ($c['ok'] ? '✔' : '✘') . '</td><td>' . htmlspecialchars($c['info'], ENT_QUOTES) . '</td></tr>'; }
 header('Content-Type: text/html; charset=utf-8');
-echo '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>Study Nest — تست سلامت</title><style>body{font-family:Tahoma,sans-serif;background:#f6f5fb;color:#1f1b2e;padding:32px}table{border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 10px rgba(60,40,120,.08)}td,th{padding:8px 14px;border-bottom:1px solid #eee;text-align:right}th{background:#f3f0fb}.ok{color:#15803d}.bad{color:#b91c1c}</style></head><body><h1>تست سلامت Study Nest — ' . ($out['ok'] ? '<span class="ok">سالم</span>' : '<span class="bad">مشکل دارد</span>') . '</h1><p>زمان: ' . htmlspecialchars($out['time']) . ' · ' . (int)$out['elapsed_ms'] . ' ms</p><table><tr><th>بررسی</th><th>نتیجه</th><th>اطلاعات</th></tr>' . $rows . '</table></body></html>';
+echo '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>DarsBox — تست سلامت</title><style>body{font-family:Tahoma,sans-serif;background:#f6f5fb;color:#1f1b2e;padding:32px}table{border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 10px rgba(60,40,120,.08)}td,th{padding:8px 14px;border-bottom:1px solid #eee;text-align:right}th{background:#f3f0fb}.ok{color:#15803d}.bad{color:#b91c1c}</style></head><body><h1>تست سلامت DarsBox — ' . ($out['ok'] ? '<span class="ok">سالم</span>' : '<span class="bad">مشکل دارد</span>') . '</h1><p>زمان: ' . htmlspecialchars($out['time']) . ' · ' . (int)$out['elapsed_ms'] . ' ms</p><table><tr><th>بررسی</th><th>نتیجه</th><th>اطلاعات</th></tr>' . $rows . '</table></body></html>';

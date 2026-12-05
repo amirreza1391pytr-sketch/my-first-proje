@@ -19,7 +19,7 @@ use App\Services\RoomService;
 use App\Services\SessionService;
 use App\Services\Throttle;
 
-/** Study Nest — سالن مطالعه: فهرست، ساخت، پیوستن، صفحهٔ اتاق (رتبه‌بندی / اتاق مطالعه / جزئیات)، گفتگو، استراحت */
+/** DarsBox — سالن مطالعه: فهرست، ساخت، پیوستن، صفحهٔ اتاق (رتبه‌بندی / اتاق مطالعه / جزئیات)، گفتگو، استراحت */
 final class RoomController extends Controller
 {
     public function index(Request $r): Response

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * Study Nest — autoloader (بدون Composer؛ برای هاست اشتراکی)
+ * DarsBox — autoloader (بدون Composer؛ برای هاست اشتراکی)
  * App\Core\X → app/Core/X.php ، App\Controllers\X → app/Controllers/X.php ، …
  */
 spl_autoload_register(static function (string $class): void {

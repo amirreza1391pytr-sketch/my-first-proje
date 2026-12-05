@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace App\Models;
 
-/** Study Nest — رویداد تقویم (sn_calendar_events): plan | goal | reminder | exam */
+/** DarsBox — رویداد تقویم (sn_calendar_events): plan | goal | reminder | exam */
 final class CalendarEvent extends Model
 {
     protected static string $table = 'calendar_events';

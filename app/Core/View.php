@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 /**
- * Study Nest — قالب‌های PHP ساده (بدون موتور قالب): views/<name>..php داخل layouts/<layout>.php
+ * DarsBox — قالب‌های PHP ساده (بدون موتور قالب): views/<name>..php داخل layouts/<layout>.php
  */
 final class View
 {
@@ -32,7 +32,7 @@ final class View
         $content = self::partial($template, $data);
         if ($layout === null || $layout === '') { return $content; }
         $data['content'] = $content;
-        $data['title'] = (string)($data['title'] ?? '') . ' · ' . (string)Config::get('app.name', 'Study Nest');
+        $data['title'] = (string)($data['title'] ?? '') . ' · ' . (string)Config::get('app.name', 'DarsBox');
         $data['page_js'] = array_values(array_unique(array_merge((array)($data['page_js'] ?? []), ['assets/js/app.js'])));
         return self::partial($layout, $data);
     }

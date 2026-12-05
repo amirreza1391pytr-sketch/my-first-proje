@@ -4,7 +4,7 @@ namespace App\Services;
 
 
 /**
- * Study Nest — تعریف ساختار دیتابیس (منبع واحد) + تولید DDL برای MySQL (تولید) و SQLite (تست)
+ * DarsBox — تعریف ساختار دیتابیس (منبع واحد) + تولید DDL برای MySQL (تولید) و SQLite (تست)
  * جداول مشترک با v1 (users, tasks, messages, break_requests, presence, throttle, learned) با همان ستون‌های v1
  * تعریف شده‌اند + ستون‌های جدید؛ نصب‌کننده روی دیتابیس موجود فقط ستون‌های غایب را اضافه می‌کند.
  */
@@ -346,7 +346,7 @@ final class Schema
     /** خروجی کامل MySQL (برای database/schema.sql) */
     public static function mysqlSchema(string $prefix): string
     {
-        $out = "-- Study Nest — schema (MySQL) — generated from app/Services/Schema.php\nSET NAMES utf8mb4;\n\n";
+        $out = "-- DarsBox — schema (MySQL) — generated from app/Services/Schema.php\nSET NAMES utf8mb4;\n\n";
         foreach (self::tables() as $name => $spec) { $out .= self::createTable($prefix . $name, $name, $spec, false) . "\n\n"; }
         return $out;
     }

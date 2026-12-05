@@ -6,7 +6,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Services\RoomService;
 
-/** Study Nest — جست‌وجوی اتاق‌ها و کاربران */
+/** DarsBox — جست‌وجوی اتاق‌ها و کاربران */
 final class SearchController extends Controller
 {
     public function index(Request $r): Response

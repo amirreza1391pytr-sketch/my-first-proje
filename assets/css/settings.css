@@ -1,5 +1,5 @@
 /* =====================================================================================
-   Study Nest — تنظیمات: ناوبری کناری بخش‌ها، فرم‌ها، فهرست نشست‌ها
+   DarsBox — تنظیمات: ناوبری کناری بخش‌ها، فرم‌ها، فهرست نشست‌ها
    ===================================================================================== */
 .settings-layout { display: grid; grid-template-columns: 240px 1fr; gap: 18px; align-items: start; }
 .settings-nav { display: flex; flex-direction: column; gap: 4px; padding: 10px; position: sticky; top: calc(var(--topbar-h) + 14px); }

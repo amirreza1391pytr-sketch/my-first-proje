@@ -2,8 +2,8 @@
 <section class="auth-wrap">
   <div class="auth-brand">
     <div class="auth-brand-inner">
-      <div class="auth-logo"><?= icon('book') ?></div>
-      <h1>Study Nest</h1>
+      <div class="auth-logo"><?= brand_mark(64) ?></div>
+      <h1><?= e(brand('fa')) ?></h1>
       <p class="auth-tagline">به جمع دانش‌آموزانی بپیوند که با هم، منظم و با زمان‌بندی واقعی مطالعه می‌کنند.</p>
       <figure class="quote-card"><blockquote>«<?= e($quote) ?>»</blockquote><figcaption>جملهٔ امروز</figcaption></figure>
       <ul class="auth-features">

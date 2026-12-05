@@ -14,7 +14,7 @@ use App\Services\Profanity;
 use App\Services\SessionService;
 use App\Services\Stats;
 
-/** Study Nest — تقویم جلالی راست‌به‌چپ: نمای ماه/روز، برنامهٔ روزانه، هدف، یادآوری، امتحان، کارها */
+/** DarsBox — تقویم جلالی راست‌به‌چپ: نمای ماه/روز، برنامهٔ روزانه، هدف، یادآوری، امتحان، کارها */
 final class CalendarController extends Controller
 {
     public function index(Request $r): Response

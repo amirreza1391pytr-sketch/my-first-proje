@@ -26,7 +26,7 @@
 @media (prefers-reduced-motion: reduce) { .soon-track { animation: none; } }
 
 /* =====================================================================================
-   Study Nest — ابزارها: تایمر پومودورو، کرنومتر، ماشین‌حساب، برنامه‌ریز، محاسبه‌گر، هدف، دستیار
+   DarsBox — ابزارها: تایمر پومودورو، کرنومتر، ماشین‌حساب، برنامه‌ریز، محاسبه‌گر، هدف، دستیار
    ===================================================================================== */
 .widget-nav { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 8px; }
 .widget-tab { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 12px; color: var(--text-2); font-size: .82rem; font-weight: 600; text-align: center; transition: all .15s var(--ease); }

@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Core\Database;
 
 /**
- * Study Nest — محدودسازی نرخ (جدول sn_throttle؛ پنجرهٔ ثابت)
+ * DarsBox — محدودسازی نرخ (جدول sn_throttle؛ پنجرهٔ ثابت)
  */
 final class Throttle
 {

@@ -12,7 +12,7 @@ use App\Core\Session;
 use App\Core\Validator;
 use App\Services\Installer;
 
-/** Study Nest — نصب‌کننده (از مسیر /install یا فایل install.php): ساخت جداول + مهاجرت غیرمخرب + گزارش */
+/** DarsBox — نصب‌کننده (از مسیر /install یا فایل install.php): ساخت جداول + مهاجرت غیرمخرب + گزارش */
 final class InstallController extends Controller
 {
     public function show(Request $r): Response
@@ -21,7 +21,7 @@ final class InstallController extends Controller
         $state = self::state();
         $report = Session::pull('install_report');
         return Response::view('install/index', [
-            'title' => 'نصب Study Nest', 'page_js' => [], 'state' => $state, 'report' => is_array($report) ? $report : null,
+            'title' => 'نصب درس باکس', 'page_js' => [], 'state' => $state, 'report' => is_array($report) ? $report : null,
             'env' => Installer::environment(), 'form' => ['DB_HOST' => (string)($cfg['DB_HOST'] ?? 'sql213.infinityfree.com'), 'DB_PORT' => (string)($cfg['DB_PORT'] ?? 3306), 'DB_NAME' => (string)($cfg['DB_NAME'] ?? ''), 'DB_USER' => (string)($cfg['DB_USER'] ?? ''), 'DB_PREFIX' => (string)($cfg['DB_PREFIX'] ?? 'sn_')],
             'config_file' => Config::databaseFile(Config::root()), 'writable' => self::writableTargets(), 'locked' => $state['installed'],
             'log_dir' => str_replace(Config::root(), '…', Logger::dir()), 'log_tail' => self::logTail(),

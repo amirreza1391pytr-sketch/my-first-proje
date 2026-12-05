@@ -3,7 +3,7 @@
   <section class="coming-hero">
     <div class="coming-badge">COMING SOON</div>
     <h2>مشاورهٔ تحصیلی اختصاصی</h2>
-    <p>برنامه‌ریزی شخصی، تحلیل آزمون‌ها و پاسخ به سؤال‌های تحصیلی با مشاوران Study Nest — این بخش در حال ساخته است.</p>
+    <p>برنامه‌ریزی شخصی، تحلیل آزمون‌ها و پاسخ به سؤال‌های تحصیلی با مشاوران درس باکس — این بخش در حال ساخته است.</p>
     <div class="coming-features">
       <div><?= icon('target') ?><strong>برنامهٔ شخصی</strong><span>بر اساس آمار واقعی مطالعهٔ تو</span></div>
       <div><?= icon('chart') ?><strong>تحلیل آزمون</strong><span>نقاط ضعف و اولویت مرور</span></div>

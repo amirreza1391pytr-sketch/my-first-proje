@@ -5,7 +5,7 @@ namespace App\Models;
 use App\Core\Database;
 
 /**
- * Study Nest — کاربر (جدول sn_users؛ ستون‌های v1 حفظ + ستون‌های جدید با نصب‌کننده اضافه می‌شوند)
+ * DarsBox — کاربر (جدول sn_users؛ ستون‌های v1 حفظ + ستون‌های جدید با نصب‌کننده اضافه می‌شوند)
  */
 final class User extends Model
 {

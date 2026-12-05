@@ -1,4 +1,4 @@
-# Study Nest — پوشهٔ آپلود: فقط فایل تصویری؛ اجرای هر اسکریپت ممنوع
+# DarsBox — پوشهٔ آپلود: فقط فایل تصویری؛ اجرای هر اسکریپت ممنوع
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteCond %{REQUEST_URI} \.(php\d?|phtml|pht|pl|py|cgi|sh|htaccess)$ [NC]

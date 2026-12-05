@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * Study Nest — توابع کمکی سراسری (قالب‌ها و کنترلرها)
+ * DarsBox (درس باکس) — توابع کمکی سراسری (قالب‌ها و کنترلرها)
  */
 use App\Core\Auth;
 use App\Core\Config;
@@ -22,8 +22,41 @@ function url(string $path = '/'): string
     return $base . '/' . ltrim($path, '/');
 }
 
-/** آدرس فایل استاتیک */
-function asset(string $path): string { $p = ltrim($path, '/'); if (strpos($p, 'assets/') !== 0) { $p = 'assets/' . $p; } return url('/' . $p); }
+/**
+ * آدرس فایل استاتیک، نسخه‌بندی‌شده با زمان آخرین تغییر فایل (?v=…) —
+ * مرورگر/Service Worker فایل قدیمی را بعد از آپلود نسخهٔ جدید نمی‌دهد (بدون نیاز به تغییر دستی نسخه).
+ */
+function asset(string $path): string
+{
+    $p = ltrim($path, '/');
+    if (strpos($p, 'assets/') !== 0) { $p = 'assets/' . $p; }
+    $file = \App\Core\Config::root() . '/' . $p;
+    $v = is_file($file) ? (string)filemtime($file) : (string)\App\Core\Config::get('app.version', '1');
+    return url('/' . $p) . '?v=' . $v;
+}
+
+/** نام برند: brand() → «DarsBox» ، brand('fa') → «درس باکس» */
+function brand(string $variant = 'en'): string
+{
+    return $variant === 'fa' ? (string)Config::get('app.name_fa', 'درس باکس') : (string)Config::get('app.name', 'DarsBox');
+}
+
+/**
+ * نشان (لوگوی) برند — SVG درون‌خطی: کاشی گردش‌دار با گرادیان بنفش→نارنجی و کتابِ باز؛
+ * در سایدبار، نوار بالا، صفحهٔ ورود، لندینگ و نصب استفاده می‌شود (بدون فایل تصویری اضافه).
+ */
+function brand_mark(int $size = 34, string $class = ''): string
+{
+    $id = 'bm' . $size . 'x' . substr(md5($class), 0, 4);
+    return '<svg class="brand-svg ' . e($class) . '" width="' . $size . '" height="' . $size . '" viewBox="0 0 64 64" aria-hidden="true" focusable="false">'
+        . '<defs><linearGradient id="' . $id . '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset=".55" stop-color="#6d28d9"/><stop offset="1" stop-color="#f97316"/></linearGradient></defs>'
+        . '<rect width="64" height="64" rx="16" fill="url(#' . $id . ')"/>'
+        . '<path d="M14 22.5c6-2.6 11.3-2.4 18 1.6v25c-6.7-4-12-4.2-18-1.6z" fill="#fff" fill-opacity=".96"/>'
+        . '<path d="M50 22.5c-6-2.6-11.3-2.4-18 1.6v25c6.7-4 12-4.2 18-1.6z" fill="#fff" fill-opacity=".82"/>'
+        . '<path d="M32 24.1v25" stroke="#6d28d9" stroke-opacity=".35" stroke-width="1.6"/>'
+        . '<circle cx="46" cy="15" r="5" fill="#fff" fill-opacity=".9"/>'
+        . '</svg>';
+}
 
 /** @param mixed $config */
 function config(string $key, $default = null) { return Config::get($key, $default); }

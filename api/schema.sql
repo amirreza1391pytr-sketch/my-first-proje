@@ -1,5 +1,5 @@
 -- ============================================================================
---  Study Nest — MySQL schema  (v1.0)
+--  DarsBox — MySQL schema  (v1.0)
 --  سازگار با MySQL 5.7+ / MariaDB 10.2+ و هاست اشتراکی (بدون CREATE DATABASE)
 --  • کاملاً idempotent: فقط CREATE TABLE IF NOT EXISTS — هیچ DROP/ALTER/TRUNCATE ندارد
 --  • واردکردن: phpMyAdmin → انتخاب دیتابیس → Import → این فایل (یا تب SQL → Paste → Go)

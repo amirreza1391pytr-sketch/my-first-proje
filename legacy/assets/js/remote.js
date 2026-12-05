@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Study Nest — لایهٔ اتصال به سرور (PHP + MySQL در پوشهٔ api/)
+   DarsBox — لایهٔ اتصال به سرور (PHP + MySQL در پوشهٔ api/)
    --------------------------------------------------------------------------
    • اگر api/ping پاسخ معتبر بدهد (بدون mod_rewrite: api/index.php?a=ping) «حالـت سرور» فعال می‌شود: ورود/ثبت‌نام،
      گروه‌ها، چت، استراحت، برنامه، کارها، جلسه‌ها، حضور و دستیار از MySQL می‌آیند و در آن ذخیره می‌شوند.
@@ -64,7 +64,7 @@ const Remote = (() => {
       enabled = !!(r && r.ok && r.api === 'studynest' && r.db !== false);
       if (r && r.ok === false && r.error === 'db-unavailable') {   // سرور هست ولی دیتابیس نه → کاربر بداند چرا حالت محلی است
         const msg = `سرور پیدا شد ولی اتصال به دیتابیس برقرار نشد${r.code ? ' (کد ' + r.code + ')' : ''}؛ فعلاً حالت محلی فعال است. ` + (r.hint || '');
-        try { console.warn('[Study Nest]', msg); if (typeof U !== 'undefined') U.toast(msg, 'warn', 9000); } catch (e) { /* */ }
+        try { console.warn('[DarsBox]', msg); if (typeof U !== 'undefined') U.toast(msg, 'warn', 9000); } catch (e) { /* */ }
       }
     };
     try { await probe(); }

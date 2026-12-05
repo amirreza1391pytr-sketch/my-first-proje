@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 /**
- * Study Nest — پاسخ HTTP (بدون ارسال مستقیم هدر در کنترلرها → قابل تست)
+ * DarsBox — پاسخ HTTP (بدون ارسال مستقیم هدر در کنترلرها → قابل تست)
  * هدرهای امنیتی همیشه در send() اضافه می‌شوند (روی LiteSpeed/InfinityFree نمی‌توان از Header در .htaccess استفاده کرد).
  */
 final class Response
@@ -65,12 +65,29 @@ final class Response
         if (!headers_sent()) {
             http_response_code($this->status);
             $this->headers += self::securityHeaders();
+            // سیاست کش: صفحه‌های HTML فقط در حافظهٔ خصوصی مرورگر (و هرگز در کش اشتراکی)؛ JSON/API هیچ‌وقت کش نشود
+            if (!isset($this->headers['Cache-Control'])) { $this->headers['Cache-Control'] = self::cachePolicy((string)($this->headers['Content-Type'] ?? '')); }
             foreach ($this->headers as $k => $v) {
                 if (strtolower((string)$k) === 'location') { $v = (string)$v; }
                 header($k . ': ' . $v, true);
             }
         }
         echo $this->body;
+    }
+
+    /** سیاست کش بر اساس نوع محتوا: HTML → فقط کش خصوصی مرورگر؛ JSON (API) → هرگز */
+    public static function cachePolicy(string $contentType): string
+    {
+        return strpos($contentType, 'application/json') !== false ? 'no-store' : 'private, max-age=0, must-revalidate';
+    }
+
+    /** هدرهای نهایی یک پاسخ (امنیتی + کش) — برای تست‌ها */
+    /** @return array<string, string> */
+    public function finalHeaders(): array
+    {
+        $h = $this->headers + self::securityHeaders();
+        if (!isset($h['Cache-Control'])) { $h['Cache-Control'] = self::cachePolicy((string)($h['Content-Type'] ?? '')); }
+        return $h;
     }
 
     /** @return array<string, string> */
@@ -82,7 +99,7 @@ final class Response
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
             'X-XSS-Protection' => '0',
             'Permissions-Policy' => 'camera=(), microphone=(), geolocation=()',
-            'Content-Security-Policy' => "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'",
+            'Content-Security-Policy' => "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; worker-src 'self'; manifest-src 'self'",
         ];
     }
 }

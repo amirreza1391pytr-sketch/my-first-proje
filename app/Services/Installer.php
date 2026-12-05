@@ -8,7 +8,7 @@ use App\Core\Logger;
 use PDO;
 
 /**
- * Study Nest — نصب‌کننده: ساخت جداول غایب، افزودن ستون‌های غایب به جداول موجود، مهاجرت داده‌های v1 (بدون حذف)
+ * DarsBox — نصب‌کننده: ساخت جداول غایب، افزودن ستون‌های غایب به جداول موجود، مهاجرت داده‌های v1 (بدون حذف)
  * همهٔ مراحل قابل اجرای مجدد (idempotent) هستند؛ هیچ جدول/ردیفی حذف نمی‌شود.
  */
 final class Installer
@@ -243,7 +243,7 @@ final class Installer
         $outside = Config::outsideDirCandidate($root);   // با open_basedir (InfinityFree) null → فقط config/ داخل پروژه
         if ($outside !== null) { $targets[] = $outside; }
         $targets[] = $root . '/config';
-        $content = "<?php\n// Study Nest — تنظیمات دیتابیس (این فایل را به اشتراک نگذار؛ در گیت نادیده گرفته می‌شود)\nreturn [\n"
+        $content = "<?php\n// DarsBox — تنظیمات دیتابیس (این فایل را به اشتراک نگذار؛ در گیت نادیده گرفته می‌شود)\nreturn [\n"
             . "    'DB_HOST'   => " . var_export((string)$cfg['DB_HOST'], true) . ",\n"
             . "    'DB_PORT'   => " . (int)($cfg['DB_PORT'] ?? 3306) . ",\n"
             . "    'DB_NAME'   => " . var_export((string)$cfg['DB_NAME'], true) . ",\n"

@@ -8,7 +8,7 @@ use App\Core\Response;
 use App\Core\Validator;
 use App\Services\Profanity;
 
-/** Study Nest — مشاوره (COMING SOON): رابط اختصاصی + فهرست انتظار واقعی در پایگاه داده */
+/** DarsBox — مشاوره (COMING SOON): رابط اختصاصی + فهرست انتظار واقعی در پایگاه داده */
 final class ConsultationController extends Controller
 {
     public const TOPICS = ['برنامه‌ریزی درسی', 'کنکور و آزمون‌ها', 'تمرکز و انگیزه', 'اضطراب امتحان', 'انتخاب رشته', 'سایر'];
