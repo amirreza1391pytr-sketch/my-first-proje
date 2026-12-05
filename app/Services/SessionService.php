@@ -69,7 +69,9 @@ final class SessionService
         $minutes = max(0, min(StudySession::MAX_MINUTES, $minutes));
         $endedAt = gmdate('Y-m-d H:i:s', $end);
         Database::update('study_sessions', ['ended_at' => $endedAt, 'minutes' => $minutes], 'id = ?', [$s->id]);
-        if ($minutes > 0 || $reason !== 'cap') {
+        // اگر از قبل برای این جلسه لاگ وجود دارد (مثلاً مهاجرت v1 یا اجرای قبلی نیمه‌کاره)، دوباره ننویس (کلید یکتای session_id → 1062)
+        $hasLog = Database::one('SELECT id FROM {t:study_logs} WHERE session_id = ?', [$s->id]) !== null;
+        if (!$hasLog && ($minutes > 0 || $reason !== 'cap')) {
             Database::run('INSERT INTO {t:study_logs} (user_id, day, type, minutes, count, note, session_id, created_at) VALUES (?, ?, ?, ?, 0, ?, ?, ?)',
                 [$s->user_id, $s->date_key ?: Jalali::today(), 'study', $minutes, $reason === 'cap' ? 'سقف ۱۸۰ دقیقه' : '', $s->id, $endedAt]);
         }

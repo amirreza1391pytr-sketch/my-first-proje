@@ -183,12 +183,14 @@ final class Installer
             // 4) جلسه‌ها → جلسه‌های مطالعه + ثبت در study_logs
             $step('sessions→study_sessions', static function () use ($c, &$counts, $has): void {
                 if (!$has('sessions', 'study_sessions', 'study_logs')) { return; }
+                // جلسهٔ v1 که هنوز باز مانده (ended_at NULL) دیگر ضربانی ندارد → همان لحظهٔ شروع بسته می‌شود (بدون دقیقهٔ ساختگی)
                 $counts['sessions'] = Database::run("INSERT INTO {$c('study_sessions')} (id, user_id, room_id, room_session_id, source, started_at, ended_at, minutes, date_key, created_at)
-                    SELECT s.id, s.user_id, s.group_id, NULL, 'v1', s.started_at, s.ended_at, s.minutes, s.date_key, s.ended_at FROM {$c('sessions')} s
+                    SELECT s.id, s.user_id, s.group_id, NULL, 'v1', s.started_at, COALESCE(s.ended_at, s.started_at), COALESCE(s.minutes, 0), s.date_key, COALESCE(s.ended_at, s.started_at) FROM {$c('sessions')} s
                     WHERE NOT EXISTS (SELECT 1 FROM {$c('study_sessions')} x WHERE x.id = s.id)")->rowCount();
+                // لاگ فقط برای جلسه‌های بسته‌شده؛ جلسهٔ در حال اجرا لاگش را موقع پایان می‌گیرد (وگرنه پایان با 1062 روبه‌رو می‌شد)
                 $counts['logs'] = Database::run("INSERT INTO {$c('study_logs')} (user_id, day, type, minutes, count, note, session_id, created_at)
                     SELECT s.user_id, s.date_key, 'study', s.minutes, 0, '', s.id, s.ended_at FROM {$c('study_sessions')} s
-                    WHERE NOT EXISTS (SELECT 1 FROM {$c('study_logs')} l WHERE l.session_id = s.id)")->rowCount();
+                    WHERE s.ended_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM {$c('study_logs')} l WHERE l.session_id = s.id)")->rowCount();
             });
             // 5) اسلات‌های برنامه → رویداد تقویم
             $step('plan_slots→calendar_events', static function () use ($c, &$counts, $has): void {
@@ -203,6 +205,11 @@ final class Installer
             $step('users.last_seen_at', static function () use ($c, &$counts, $has): void {
                 if (!$has('users')) { return; }
                 $counts['users_seen'] = Database::run("UPDATE {$c('users')} SET last_seen_at = last_login WHERE last_seen_at IS NULL AND last_login IS NOT NULL")->rowCount();
+            });
+            // 7) ترمیم: جلسهٔ «در حال اجرا» که از قبل لاگ دارد (اجرای قبلی مهاجرت) ناسازگار است → همان لحظهٔ شروع بسته می‌شود
+            $step('repair: running session with existing log', static function () use ($c, &$counts, $has): void {
+                if (!$has('study_sessions', 'study_logs')) { return; }
+                $counts['stale_closed'] = Database::run("UPDATE {$c('study_sessions')} SET ended_at = started_at WHERE ended_at IS NULL AND EXISTS (SELECT 1 FROM {$c('study_logs')} l WHERE l.session_id = {$c('study_sessions')}.id)")->rowCount();
             });
             return $counts;
         });

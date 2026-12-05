@@ -113,6 +113,8 @@ Database::insert('group_members', ['group_id' => 'g_legacy1', 'user_id' => 'u_le
 Database::insert('users', ['id' => 'u_legacy2', 'username' => 'legacy2', 'name' => 'کاربر قدیمی ۲', 'pass_hash' => 'sha256:' . hash('sha256', 'Legacy12345'), 'grade' => 'دهم', 'school' => '', 'city' => '', 'email' => '', 'phone' => '', 'avatar_json' => '{}', 'daily_goal_min' => 180, 'is_sample' => 0, 'last_day_seen' => null, 'created_at' => '2026-01-01 00:00:00', 'last_login' => null]);
 Database::insert('join_requests', ['id' => 'j_legacy1', 'group_id' => 'g_legacy1', 'user_id' => 'u_legacy2', 'status' => 'pending', 'created_at' => '2026-01-03 00:00:00']);
 Database::insert('sessions', ['id' => 's_legacy1', 'user_id' => 'u_legacy1', 'group_id' => 'g_legacy1', 'task_id' => null, 'started_at' => '2026-01-04 08:00:00', 'ended_at' => '2026-01-04 09:30:00', 'minutes' => 90, 'date_key' => '2026-01-04']);
+// جلسهٔ v1 که هنوز باز مانده (کاربر در نسخهٔ قبلی «شروع» زده و نبسته)
+Database::insert('sessions', ['id' => 's_legacy2', 'user_id' => 'u_legacy2', 'group_id' => 'g_legacy1', 'task_id' => null, 'started_at' => '2026-01-05 10:00:00', 'ended_at' => null, 'minutes' => 0, 'date_key' => '2026-01-05']);
 Database::insert('plans', ['id' => 'p_legacy1', 'user_id' => 'u_legacy1', 'created_at' => '2026-01-01 00:00:00']);
 Database::insert('plan_days', ['id' => 'pd_legacy1', 'plan_id' => 'p_legacy1', 'user_id' => 'u_legacy1', 'date_key' => '2026-12-10', 'sort_order' => 0]);
 Database::insert('plan_slots', ['id' => 'ps_legacy1', 'day_id' => 'pd_legacy1', 'start_time' => '16:00', 'end_time' => '17:00', 'title' => 'ریاضی فصل ۳', 'subject' => 'ریاضی', 'kind' => 'study', 'minutes' => 60, 'is_done' => 0]);
@@ -120,12 +122,13 @@ $m1 = Installer::migrateV1();
 check('اتاق از گروه ساخته شد', ($m1['rooms'] ?? 0) === 1 && (int)Database::val('SELECT COUNT(*) FROM {t:rooms} WHERE id = ?', ['g_legacy1']) === 1, json_encode($m1));
 check('عضو منتقل شد', ($m1['members'] ?? 0) === 1);
 check('درخواست در انتظار منتقل شد', ($m1['pending'] ?? 0) === 1 && \App\Models\RoomMember::status('g_legacy1', 'u_legacy2') === 'pending');
-check('جلسه + لاگ منتقل شد', ($m1['sessions'] ?? 0) === 1 && ($m1['logs'] ?? 0) === 1);
+check('جلسه + لاگ منتقل شد', ($m1['sessions'] ?? 0) === 2 && ($m1['logs'] ?? 0) === 2, json_encode($m1));
+check('جلسهٔ بازماندهٔ v1 بسته شد (ended_at = started_at) و «در حال اجرا» نیست', (string)Database::val('SELECT ended_at FROM {t:study_sessions} WHERE id = ?', ['s_legacy2']) === '2026-01-05 10:00:00' && \App\Models\StudySession::running('u_legacy2') === null);
 check('رویداد تقویم از پلن منتقل شد', ($m1['events'] ?? 0) === 1 && (int)Database::val('SELECT COUNT(*) FROM {t:calendar_events} WHERE source_id = ?', ['ps_legacy1']) === 1);
 check('last_seen_at پر شد', (string)Database::val('SELECT last_seen_at FROM {t:users} WHERE id = ?', ['u_legacy1']) === '2026-01-02 00:00:00');
 $m2 = Installer::migrateV1();
 check('مهاجرت تکرارپذیر (۰ ردیف جدید)', array_sum($m2) === 0, json_encode($m2));
-check('جداول v1 دست‌نخورده', (int)Database::val('SELECT COUNT(*) FROM sn_groups') === 1 && (int)Database::val('SELECT COUNT(*) FROM sn_sessions') === 1 && (int)Database::val('SELECT COUNT(*) FROM sn_plan_slots') === 1);
+check('جداول v1 دست‌نخورده', (int)Database::val('SELECT COUNT(*) FROM sn_groups') === 1 && (int)Database::val('SELECT COUNT(*) FROM sn_sessions') === 2 && (int)Database::val('SELECT COUNT(*) FROM sn_plan_slots') === 1);
 $room = \App\Models\Room::find('g_legacy1');
 check('اتاق مهاجرت‌شده: عمومی، گفتگو فعال، کد حفظ شد', $room !== null && (int)$room->is_public === 1 && (int)$room->chat_enabled === 1 && $room->code === 'SN-LEG01' && $room->slug !== '');
 check('ورود کاربر قدیمی با رمز sha256 (v1) کار می‌کند', \App\Core\Auth::verifyPassword('Legacy12345', (string)Database::val('SELECT pass_hash FROM {t:users} WHERE id = ?', ['u_legacy1'])));
@@ -336,6 +339,18 @@ $rank = dispatch('GET', '/api/rooms/' . basename($slug) . '/presence', [], [], [
 check('API حضور → members/ranking', $rank->status === 200 && strpos($rank->body, '"ranking"') !== false && strpos($rank->body, '"studying_count":1') !== false, $rank->body);
 $stopt = dispatch('POST', '/study/stop', ['room' => basename($slug)]);
 check('پایان مطالعه در اتاق → 302', $stopt->status === 302 && \App\Models\StudySession::running($aliId) === null);
+// حالتِ ناسازگار (خطای واقعی هاست: 1062 Duplicate entry … uq_study_logs_session_id): جلسهٔ در حال اجرا که از قبل لاگ دارد
+$st3 = dispatch('POST', '/study/start', [], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+$run3 = \App\Models\StudySession::running($aliId);
+Database::insert('study_logs', ['user_id' => $aliId, 'day' => gmdate('Y-m-d', time() - 86400), 'type' => 'study', 'minutes' => 5, 'count' => 0, 'note' => '', 'session_id' => (string)$run3->id, 'created_at' => Database::now()]);
+$stop3 = dispatch('POST', '/study/stop', [], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('پایان جلسه‌ای که از قبل لاگ دارد → 200، بدون 1062، لاگ تکراری نه', $stop3->status === 200 && strpos($stop3->body, '"ok":true') !== false
+    && (int)Database::val('SELECT COUNT(*) FROM {t:study_logs} WHERE session_id = ?', [(string)$run3->id]) === 1 && (int)Database::val('SELECT minutes FROM {t:study_logs} WHERE session_id = ?', [(string)$run3->id]) === 5
+    && \App\Models\StudySession::running($aliId) === null, $stop3->body);
+// ترمیم نصب‌کننده: جلسهٔ در حال اجرا + لاگ موجود → بسته می‌شود
+Database::update('study_sessions', ['ended_at' => null], 'id = ?', [(string)$run3->id]);
+$mr = Installer::migrateV1();
+check('مهاجرت/ترمیم: جلسهٔ باز با لاگ موجود بسته شد (stale_closed = 1)', ($mr['stale_closed'] ?? 0) === 1 && \App\Models\StudySession::running($aliId) === null, json_encode($mr));
 check('دورهٔ اتاق بسته شد', (int)Database::val('SELECT COUNT(*) FROM {t:room_sessions} WHERE room_id = ? AND ended_at IS NULL', [$roomId]) === 0);
 $manual = dispatch('POST', '/study/log', ['type' => 'test', 'minutes' => '40', 'count' => '30', 'note' => 'تست ریاضی']);
 check('ثبت دستی → 302', $manual->status === 302 && (int)Database::val("SELECT COALESCE(SUM(count),0) FROM {t:study_logs} WHERE user_id = ? AND type = 'test'", [$aliId]) === 30);
