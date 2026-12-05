@@ -1,0 +1,62 @@
+/* =====================================================================================
+   Study Nest — ابزارها: تایمر پومودورو، کرنومتر، ماشین‌حساب، برنامه‌ریز، محاسبه‌گر، هدف، دستیار
+   ===================================================================================== */
+.widget-nav { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 8px; }
+.widget-tab { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 12px; color: var(--text-2); font-size: .82rem; font-weight: 600; text-align: center; transition: all .15s var(--ease); }
+.widget-tab .icon { width: 22px; height: 22px; color: var(--muted); }
+.widget-tab:hover { background: var(--surface-2); color: var(--text); }
+.widget-tab.is-active { background: var(--accent-soft); color: var(--accent-dark); }
+.widget-tab.is-active .icon { color: var(--accent); }
+.widget-panel { animation: fade-up .3s var(--ease); }
+.pomodoro, .stopwatch { max-width: 560px; }
+.pomo-display { text-align: center; padding: 14px 0 18px; }
+.pomo-display span { display: block; font-size: 3.4rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--primary); letter-spacing: 2px; line-height: 1; direction: ltr; }
+.pomo-display small { color: var(--muted); }
+.pomo-controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.pomo-rounds { display: flex; justify-content: center; gap: 6px; margin: 14px 0; min-height: 10px; }
+.pomo-rounds i { width: 10px; height: 10px; border-radius: 50%; background: var(--primary-soft); }
+.pomo-rounds i.is-done { background: var(--primary); }
+.lap-list { margin-top: 12px; max-height: 220px; overflow: auto; font-variant-numeric: tabular-nums; direction: ltr; }
+.lap-list li { display: flex; justify-content: space-between; padding: 6px 10px; border-bottom: 1px solid var(--border); font-size: .9rem; }
+.calculator { max-width: 420px; }
+.calc-screen { background: #1e1b2e; border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.calc-screen input { background: transparent; border: 0; color: rgba(255, 255, 255, .7); font-size: 1rem; width: 100%; text-align: end; }
+.calc-screen input:focus { outline: none; }
+.calc-screen output { color: #fff; font-size: 2.2rem; font-weight: 800; font-variant-numeric: tabular-nums; direction: ltr; }
+.calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.calc-keys button { height: 56px; border-radius: 14px; background: var(--surface-2); font-size: 1.2rem; font-weight: 700; color: var(--text); transition: background .12s var(--ease); }
+.calc-keys button:hover { background: var(--surface-3); }
+.calc-keys .k-op { background: var(--primary-soft); color: var(--primary); }
+.calc-keys .k-fn { background: #f1f0f4; color: var(--muted); }
+.calc-keys .k-eq { background: var(--grad-accent); color: #fff; }
+.steps { display: flex; gap: 6px; margin-bottom: 14px; counter-reset: step; }
+.steps li { flex: 1; text-align: center; font-size: .8rem; padding: 8px 6px; border-radius: 10px; background: var(--surface-2); color: var(--muted); font-weight: 600; }
+.steps li.is-active { background: var(--primary-soft); color: var(--primary); }
+.steps li.is-done { background: var(--success-soft); color: #14532d; }
+.plan-tasks { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+.plan-tasks li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; background: var(--surface-2); font-size: .9rem; }
+.plan-tasks li span:first-child { flex: 1; }
+.plan-tasks li .icon-btn { width: 30px; height: 30px; }
+.plan-tasks li.is-late { border-inline-start: 3px solid var(--danger); }
+.free-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 12px; }
+.free-grid label { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .85rem; font-weight: 700; color: var(--muted); }
+.free-grid input { width: 100%; padding: 8px 6px; text-align: center; border-radius: 10px; border: 1px solid var(--border); }
+.plan-result { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow: auto; margin-bottom: 10px; }
+.plan-day { padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.plan-day strong { display: block; margin-bottom: 4px; }
+.plan-slot { display: grid; grid-template-columns: 110px 1fr auto; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--border); font-size: .88rem; align-items: center; }
+.plan-slot:last-child { border-bottom: 0; }
+.plan-slot .ps-time { color: var(--primary); font-weight: 700; direction: ltr; font-variant-numeric: tabular-nums; }
+.plan-slot .ps-kind { font-size: .72rem; padding: 2px 8px; border-radius: 999px; background: #fff; color: var(--muted); border: 1px solid var(--border); }
+.plan-summary { font-size: .88rem; color: var(--text-2); }
+.calc-result { background: var(--primary-soft); color: #4c1d95; border-radius: 12px; padding: 12px 16px; margin: 10px 0; font-weight: 600; min-height: 44px; }
+.goal-presets { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.assistant { max-width: 760px; }
+.assistant-body { height: 420px; background: var(--surface-2); border-radius: 14px; margin-bottom: 10px; }
+.assistant-body .msg { max-width: 92%; line-height: 1.7; }
+.assistant-body .msg b { font-weight: 700; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.assistant-learned { margin-top: 10px; }
+.assistant-learned ul { display: flex; flex-direction: column; gap: 6px; }
+.assistant-learned li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); font-size: .88rem; }
+.assistant-learned li span { flex: 1; }

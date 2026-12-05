@@ -1,24 +1,45 @@
-# Study Nest — ریشهٔ سایت   (این فایل باید در htdocs/ کنار index.html باشد)
-# هدف: آدرس‌های تمیز و «مسیرهای واقعیِ برنامه». فقط DirectoryIndex و mod_rewrite؛ عمداً بدون Options / php_flag / Header
-# (روی هاست اشتراکی مثل InfinityFree باعث 500 می‌شوند).
-#
-#   /                  → index.html  (نام فایل در آدرس نمایش داده نمی‌شود؛ حتی اگر index.php هم در ریشه باشد)
-#   /index.html        → /            (301)
-#   /profile ، /planner ، /desk ، /desk/solo ، /desk/group ، /desk/group/<id> ، /chat ، /chat/<id> ، /leaderboard ، /assistant
-#                      → index.html  (بازنویسی داخلی؛ آدرس مرورگر عوض نمی‌شود و صفحهٔ 404 نمی‌آید)
-#   بقیهٔ آدرس‌های تمیز (api/ ، api/ping ، api/install/ ، api/test/) در api/.htaccess تعریف شده‌اند.
-# اگر این فایل آپلود نشود، سایت مثل قبل با /index.html کار می‌کند؛ فقط بازکردن مستقیمِ مسیرهای برنامه (مثل /desk/group/<id>) 404 می‌شود.
-
-DirectoryIndex index.html index.php
+# =====================================================================================
+#  Study Nest — پیکربندی سرور (سازگار با LiteSpeed / InfinityFree)
+#  • عمداً بدون Options / php_flag / Header (روی هاست اشتراکی باعث ۵۰۰ می‌شوند)
+#  • آدرس‌های تمیز: همهٔ مسیرها به index.php می‌روند؛ /install و /test به فایل‌های خودشان
+#  • دسترسی مستقیم به app/ config/ storage/ database/ tests/ tools/ بسته است
+# =====================================================================================
+DirectoryIndex index.php
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  # فقط وقتی خودِ کاربر /index.html را تایپ/کلیک کرده (THE_REQUEST = درخواست اصلی)؛ دسترسی داخلی از / حلقه نمی‌شود
-  RewriteCond %{THE_REQUEST} \s/+index\.html[?\s]
-  RewriteRule ^index\.html$ / [R=301,L]
+  # اگر سایت در زیرپوشه نصب شده (مثلاً https://example.com/study/) خط بعد را فعال کن و مسیر را بنویس:
+  # RewriteBase /study/
 
-  # مسیرهای برنامه (SPA): فقط همین نام‌ها. فایل/پوشهٔ واقعی، api/ و assets/ دست‌نخورده می‌مانند.
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^(profile|planner|desk|chat|leaderboard|assistant)(/[A-Za-z0-9_-]+)*/?$ index.html [L]
+  # --- دسترسی مستقیم به فایل‌های داخلی ممناع ---
+  RewriteRule ^(app|config|storage|database|tests|tools|legacy)(/|$) - [F,L]
+  RewriteRule (^\.|/\.) - [F]
+  # فایل‌های نمونه/حساس با پسوند
+  RewriteRule \.(sql|md|log|ini|lock|sample\.php|sample\.js)$ - [F,L]
+  RewriteRule ^(composer\.(json|lock)|package(-lock)?\.json|README\.*)$ - [F,L]
+
+  # --- فایل‌ها و پوشه‌های واقعی (css/js/img/font/upload) دست‌نخورده ---
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # --- ابزارها: /install → install.php ، /test → test.php (آدرس مرورگر بدون پسوند می‌ماند) ---
+  RewriteRule ^install/?$ install.php [L]
+  RewriteRule ^test/?$ test.php [L]
+
+  # --- بقیه → Front Controller ---
+  RewriteRule ^ index.php [L]
 </IfModule>
+
+# اگر mod_rewrite نبود، درخواست‌های بی‌پسوند ۴۰۴ می‌شوند؛ index.php با index.php/<path> هم کار می‌کند.
+
+# --- فایل‌های حساس حتی بدون mod_rewrite ---
+<FilesMatch "\.(sql|md|log|ini|lock|sample)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>

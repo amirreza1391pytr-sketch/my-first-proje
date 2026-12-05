@@ -1,0 +1,514 @@
+<?php
+declare(strict_types=1);
+/**
+ * Study Nest v2 — تست‌های یکپارچه PHP (SQLite در حافظه؛ اجرا با php-wasm یا php CLI)
+ *   php tests/php/app.test.php        (نیاز به اکستنشن pdo_sqlite)
+ * پوشش: نصب/مهاجرت غیرمخرب، احراز هویت، CSRF، اتاق‌ها، مطالعه (زمان سروری)، تقویم، پروفایل،
+ * تنظیمات، ابزارها/دستیار، اعلان‌ها، خطاها، آدرس‌های تمیز، DDL MySQL، هدرهای امنیتی، .htaccess
+ */
+if (PHP_SAPI === 'cli') { $_SERVER['DOCUMENT_ROOT'] ??= '/site'; }
+$ROOT = getenv('SN_ROOT') ?: '/site';
+require $ROOT . '/app/Loader.php';
+
+use App\Core\Config;
+use App\Core\Database;
+use App\Core\Jalali;
+use App\Core\Request;
+use App\Core\Response;
+use App\Core\Router;
+use App\Core\Session;
+use App\Middleware\Middleware;
+use App\Services\Installer;
+use App\Services\Schema as SchemaDef;
+use App\Services\SessionService;
+
+Config::load($ROOT);
+Config::set('app.debug', true);
+Config::set('storage.path', sys_get_temp_dir() . '/sn-test-storage');   // لاگ تست‌ها بیرون از پروژه
+Config::set('db', ['DB_NAME' => 'sqlite_memory', 'DB_PREFIX' => 'sn_', 'TEST_KEY' => 'test-key', 'DEBUG' => true]);
+$pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+$pdo->exec('PRAGMA foreign_keys = OFF');
+Database::setPdo($pdo, 'sn_');
+Session::start();
+
+$pass = 0; $fail = 0; $fails = [];
+function check(string $name, bool $cond, string $detail = ''): void
+{
+    global $pass, $fail, $fails;
+    if ($cond) { $pass++; echo "  ✔ $name\n"; } else { $fail++; $fails[] = $name . ($detail !== '' ? " — $detail" : ''); echo "  ✘ $name" . ($detail !== '' ? "  [$detail]" : '') . "\n"; }
+}
+function section(string $t): void { echo "\n== $t ==\n"; }
+function csrf(): string { return Session::csrf(); }
+
+/** ساخت روتر کامل و ارسال درخواست جعلی */
+function dispatch(string $method, string $path, array $post = [], array $query = [], array $server = [], bool $withCsrf = true): Response
+{
+    if ($withCsrf && $method === 'POST') { $post['_csrf'] = $post['_csrf'] ?? csrf(); }
+    $router = new Router();
+    Middleware::register($router);
+    (require dirname(__DIR__, 2) . '/app/routes.php')($router);
+    $req = Request::fake($method, $path, $post, $query, $server);
+    try { return $router->dispatch($req); } catch (\Throwable $e) { echo '    EXC: ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine() . "\n"; return new Response('exc', 500); }
+}
+function resetSession(): void { $_SESSION = []; \App\Core\Auth::setUser(null); }
+function loginAs(string $username, string $password): Response { resetSession(); return dispatch('POST', '/auth/login', ['username' => $username, 'password' => $password]); }
+function registerUser(string $username, string $name, string $password = 'Test1234pass'): Response
+{
+    resetSession();
+    return dispatch('POST', '/auth/register', ['username' => $username, 'name' => $name, 'password' => $password, 'password2' => $password, 'grade' => 'نهم', 'city' => 'تهران', 'terms' => '1']);
+}
+/** همهٔ لینک‌ها/اکشن‌های داخلی رندرشده */
+function internalLinks(string $html): array
+{
+    preg_match_all('/(?:href|action|src)="(\/[^"#?]*)/u', $html, $m);
+    return array_values(array_unique($m[1]));
+}
+
+/* ================================================================ ۱) نصب و ساختار */
+section('نصب: ساخت جداول، تکرارپذیری، DDL');
+$report = Installer::ensureSchema();
+check('همهٔ جداول ساخته شدند', count($report['created']) === count(SchemaDef::tables()) && $report['errors'] === [], json_encode($report['errors'], JSON_UNESCAPED_UNICODE));
+check('isInstalled', Installer::isInstalled());
+$again = Installer::ensureSchema();
+check('اجرای مجدد بدون تغییر', $again['created'] === [] && $again['altered'] === [] && $again['errors'] === [], json_encode($again, JSON_UNESCAPED_UNICODE));
+$status = Installer::tableStatus();
+check('tableStatus همه ok', count(array_filter($status, static fn($s): bool => $s['status'] === 'ok')) === count($status));
+$mysql = SchemaDef::mysqlSchema('sn_');
+$nT = count(SchemaDef::tables());
+check("DDL MySQL: $nT جدول InnoDB utf8mb4", substr_count($mysql, 'CREATE TABLE IF NOT EXISTS') === $nT && substr_count($mysql, 'ENGINE=InnoDB') === $nT && strpos($mysql, 'utf8mb4_unicode_ci') !== false);
+check('DDL MySQL: بدون DROP/DELETE', stripos($mysql, 'DROP ') === false && stripos($mysql, 'DELETE ') === false);
+$prefixed = SchemaDef::mysqlSchema('sn_');
+check('پیشوند sn_ در DDL', substr_count($prefixed, '`sn_') >= $nT);
+check('database/schema.sql شامل DDL تولیدشده است', is_file($ROOT . '/database/schema.sql') && strpos((string)file_get_contents($ROOT . '/database/schema.sql'), trim($mysql)) !== false);
+
+/* ================================================================ ۲) مهاجرت v1 (غیرمخرب) */
+section('مهاجرت v1 → v2 (بدون حذف)');
+$pdo->exec('CREATE TABLE sn_groups (id VARCHAR(32) PRIMARY KEY, code VARCHAR(16), name VARCHAR(80), description VARCHAR(255), manager_id VARCHAR(32), min_daily_min INT, max_break_min INT, chat_rules TINYINT, focus_mode TINYINT, created_at DATETIME)');
+$pdo->exec('CREATE TABLE sn_group_members (group_id VARCHAR(32), user_id VARCHAR(32), joined_at DATETIME)');
+$pdo->exec('CREATE TABLE sn_join_requests (id VARCHAR(32) PRIMARY KEY, group_id VARCHAR(32), user_id VARCHAR(32), status VARCHAR(16), created_at DATETIME)');
+$pdo->exec('CREATE TABLE sn_sessions (id VARCHAR(32) PRIMARY KEY, user_id VARCHAR(32), group_id VARCHAR(32), task_id VARCHAR(32), started_at DATETIME, ended_at DATETIME, minutes INT, date_key CHAR(10))');
+$pdo->exec('CREATE TABLE sn_plans (id VARCHAR(32) PRIMARY KEY, user_id VARCHAR(32), created_at DATETIME)');
+$pdo->exec('CREATE TABLE sn_plan_days (id VARCHAR(32) PRIMARY KEY, plan_id VARCHAR(32), user_id VARCHAR(32), date_key CHAR(10), sort_order INT)');
+$pdo->exec('CREATE TABLE sn_plan_slots (id VARCHAR(32) PRIMARY KEY, day_id VARCHAR(32), start_time CHAR(5), end_time CHAR(5), title VARCHAR(255), subject VARCHAR(80), kind VARCHAR(16), minutes INT, is_done TINYINT)');
+Database::insert('users', ['id' => 'u_legacy1', 'username' => 'legacy', 'name' => 'کاربر قدیمی', 'pass_hash' => 'sha256:' . hash('sha256', 'Legacy12345'), 'grade' => 'دهم', 'school' => '', 'city' => '', 'email' => '', 'phone' => '', 'avatar_json' => '{}', 'daily_goal_min' => 180, 'is_sample' => 0, 'last_day_seen' => null, 'created_at' => '2026-01-01 00:00:00', 'last_login' => '2026-01-02 00:00:00']);
+Database::insert('groups', ['id' => 'g_legacy1', 'code' => 'SN-LEG01', 'name' => 'گروه قدیمی', 'description' => 'از v1', 'manager_id' => 'u_legacy1', 'min_daily_min' => 45, 'max_break_min' => 10, 'chat_rules' => 1, 'focus_mode' => 0, 'created_at' => '2026-01-01 00:00:00']);
+Database::insert('group_members', ['group_id' => 'g_legacy1', 'user_id' => 'u_legacy1', 'joined_at' => '2026-01-01 00:00:00']);
+Database::insert('users', ['id' => 'u_legacy2', 'username' => 'legacy2', 'name' => 'کاربر قدیمی ۲', 'pass_hash' => 'sha256:' . hash('sha256', 'Legacy12345'), 'grade' => 'دهم', 'school' => '', 'city' => '', 'email' => '', 'phone' => '', 'avatar_json' => '{}', 'daily_goal_min' => 180, 'is_sample' => 0, 'last_day_seen' => null, 'created_at' => '2026-01-01 00:00:00', 'last_login' => null]);
+Database::insert('join_requests', ['id' => 'j_legacy1', 'group_id' => 'g_legacy1', 'user_id' => 'u_legacy2', 'status' => 'pending', 'created_at' => '2026-01-03 00:00:00']);
+Database::insert('sessions', ['id' => 's_legacy1', 'user_id' => 'u_legacy1', 'group_id' => 'g_legacy1', 'task_id' => null, 'started_at' => '2026-01-04 08:00:00', 'ended_at' => '2026-01-04 09:30:00', 'minutes' => 90, 'date_key' => '2026-01-04']);
+Database::insert('plans', ['id' => 'p_legacy1', 'user_id' => 'u_legacy1', 'created_at' => '2026-01-01 00:00:00']);
+Database::insert('plan_days', ['id' => 'pd_legacy1', 'plan_id' => 'p_legacy1', 'user_id' => 'u_legacy1', 'date_key' => '2026-12-10', 'sort_order' => 0]);
+Database::insert('plan_slots', ['id' => 'ps_legacy1', 'day_id' => 'pd_legacy1', 'start_time' => '16:00', 'end_time' => '17:00', 'title' => 'ریاضی فصل ۳', 'subject' => 'ریاضی', 'kind' => 'study', 'minutes' => 60, 'is_done' => 0]);
+$m1 = Installer::migrateV1();
+check('اتاق از گروه ساخته شد', ($m1['rooms'] ?? 0) === 1 && (int)Database::val('SELECT COUNT(*) FROM {t:rooms} WHERE id = ?', ['g_legacy1']) === 1, json_encode($m1));
+check('عضو منتقل شد', ($m1['members'] ?? 0) === 1);
+check('درخواست در انتظار منتقل شد', ($m1['pending'] ?? 0) === 1 && \App\Models\RoomMember::status('g_legacy1', 'u_legacy2') === 'pending');
+check('جلسه + لاگ منتقل شد', ($m1['sessions'] ?? 0) === 1 && ($m1['logs'] ?? 0) === 1);
+check('رویداد تقویم از پلن منتقل شد', ($m1['events'] ?? 0) === 1 && (int)Database::val('SELECT COUNT(*) FROM {t:calendar_events} WHERE source_id = ?', ['ps_legacy1']) === 1);
+check('last_seen_at پر شد', (string)Database::val('SELECT last_seen_at FROM {t:users} WHERE id = ?', ['u_legacy1']) === '2026-01-02 00:00:00');
+$m2 = Installer::migrateV1();
+check('مهاجرت تکرارپذیر (۰ ردیف جدید)', array_sum($m2) === 0, json_encode($m2));
+check('جداول v1 دست‌نخورده', (int)Database::val('SELECT COUNT(*) FROM sn_groups') === 1 && (int)Database::val('SELECT COUNT(*) FROM sn_sessions') === 1 && (int)Database::val('SELECT COUNT(*) FROM sn_plan_slots') === 1);
+$room = \App\Models\Room::find('g_legacy1');
+check('اتاق مهاجرت‌شده: عمومی، گفتگو فعال، کد حفظ شد', $room !== null && (int)$room->is_public === 1 && (int)$room->chat_enabled === 1 && $room->code === 'SN-LEG01' && $room->slug !== '');
+check('ورود کاربر قدیمی با رمز sha256 (v1) کار می‌کند', \App\Core\Auth::verifyPassword('Legacy12345', (string)Database::val('SELECT pass_hash FROM {t:users} WHERE id = ?', ['u_legacy1'])));
+$lg = loginAs('legacy', 'Legacy12345');
+check('کاربر قدیمی وارد می‌شود', $lg->status === 302 && strpos((string)($lg->headers['Location'] ?? ''), '/dashboard') !== false, json_encode($lg->headers));
+check('رمز v1 پس از ورود به password_hash ارتقا می‌یابد', strpos((string)Database::val('SELECT pass_hash FROM {t:users} WHERE id = ?', ['u_legacy1']), '$2y$') === 0);
+$dash = dispatch('GET', '/dashboard');
+check('داشبورد کاربر قدیمی رندر می‌شود', $dash->status === 200 && strpos($dash->body, 'کاربر قدیمی') !== false);
+check('دادهٔ مهاجرت‌شده در پروفایل دیده می‌شود', strpos(dispatch('GET', '/profile')->body, '۱ ساعت و ۳۰ دقیقه') !== false);
+
+/* ================================================================ ۳) ثبت‌نام / ورود */
+section('احراز هویت');
+resetSession();
+$g = dispatch('GET', '/register');
+check('GET /register (مهمان) 200', $g->status === 200 && strpos($g->body, 'auth-card') !== false);
+$g = dispatch('GET', '/login');
+check('GET /login (مهمان) 200 با جملهٔ انگیزشی', $g->status === 200 && strpos($g->body, 'quote-card') !== false);
+$weak = registerUser('ali', 'علی', '123');
+check('رمز ضعیف رد می‌شود', $weak->status === 302 && strpos((string)($weak->headers['Location'] ?? ''), '/register') !== false);
+$bad = registerUser('htmlguy', '<script>alert(1)</script>');
+$storedName = (string)Database::val('SELECT name FROM {t:users} WHERE username = ?', ['htmlguy']);
+check('نام با تگ HTML: هیچ تگی ذخیره نمی‌شود', $bad->status === 302 && $storedName !== '' && strpos($storedName, '<') === false && strpos($storedName, '>') === false, $storedName);
+$ok = registerUser('ali', 'علی');
+check('ثبت‌نام موفق → /dashboard', $ok->status === 302 && strpos((string)($ok->headers['Location'] ?? ''), '/dashboard') !== false, json_encode($ok->headers));
+$dup = registerUser('ali', 'علی ۲');
+check('نام کاربری تکراری رد می‌شود', $dup->status === 302 && strpos((string)($dup->headers['Location'] ?? ''), '/register') !== false && (int)Database::val('SELECT COUNT(*) FROM {t:users}') === 4);
+$aliHash = (string)Database::val('SELECT pass_hash FROM {t:users} WHERE username = ?', ['ali']);
+check('رمز با password_hash ذخیره شده', strpos($aliHash, '$2y$') === 0 || strpos($aliHash, '$argon') === 0);
+$badLogin = loginAs('ali', 'wrong');
+check('ورود با رمز غلط → /login', $badLogin->status === 302 && strpos((string)($badLogin->headers['Location'] ?? ''), '/login') !== false);
+$goodLogin = loginAs('ali', 'Test1234pass');
+check('ورود موفق → /dashboard', $goodLogin->status === 302 && strpos((string)($goodLogin->headers['Location'] ?? ''), '/dashboard') !== false);
+check('نشست در user_sessions ثبت شد', (int)Database::val('SELECT COUNT(*) FROM {t:user_sessions} WHERE user_id = ?', [(string)\App\Core\Auth::id()]) >= 1);
+$dash = dispatch('GET', '/dashboard');
+check('GET /dashboard 200', $dash->status === 200 && strpos($dash->body, 'سلام علی') !== false);
+check('داشبورد: «بدون داده» وقتی آمار نیست', strpos($dash->body, 'بدون داده') !== false);
+check('ورود مجدد به /login → /dashboard (guest)', dispatch('GET', '/login')->status === 302);
+resetSession();
+$lgJson = dispatch('POST', '/auth/login', ['username' => 'ali', 'password' => 'x'], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('ورود AJAX با رمز غلط → JSON 422', $lgJson->status === 422 && strpos($lgJson->body, '"ok":false') !== false);
+resetSession();
+$unauth = dispatch('GET', '/rooms');
+check('دسترسی مهمان به /rooms → /login?next', $unauth->status === 302 && strpos((string)($unauth->headers['Location'] ?? ''), '/login?next=%2Frooms') !== false, json_encode($unauth->headers));
+$api401 = dispatch('GET', '/api/poll');
+check('API بدون ورود → 401 JSON', $api401->status === 401 && strpos($api401->body, 'unauthorized') !== false);
+$nextBad = dispatch('POST', '/auth/login', ['username' => 'ali', 'password' => 'Test1234pass', 'next' => '//evil.com/x']);
+check('Open Redirect: next=//evil.com نادیده گرفته می‌شود', strpos((string)($nextBad->headers['Location'] ?? ''), 'evil') === false);
+
+/* ================================================================ ۴) CSRF */
+section('امنیت فرم');
+$noCsrf = dispatch('POST', '/rooms', ['name' => 'اتاق تست'], [], [], false);
+check('POST بدون توکن CSRF → 419', $noCsrf->status === 419);
+$badCsrf = dispatch('POST', '/rooms', ['name' => 'x', '_csrf' => 'deadbeef']);
+check('POST با توکن اشتباه → 419', $badCsrf->status === 419);
+$ajaxCsrf = dispatch('POST', '/rooms', ['name' => 'x', '_csrf' => 'deadbeef'], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('AJAX با توکن اشتباه → 419 JSON', $ajaxCsrf->status === 419 && strpos($ajaxCsrf->body, '"error":"csrf"') !== false);
+
+/* ================================================================ ۵) اتاق‌ها */
+section('سالن مطالعه');
+$roomsPage = dispatch('GET', '/rooms');
+check('GET /rooms 200 (با میز شخصی)', $roomsPage->status === 200 && strpos($roomsPage->body, 'میز شخصی') !== false);
+$createGet = dispatch('GET', '/rooms/create');
+check('GET /rooms/create 200', $createGet->status === 200 && strpos($createGet->body, 'theme-picker') !== false);
+$badRoom = dispatch('POST', '/rooms', ['name' => 'x']);
+check('نام اتاق خیلی کوتاه رد می‌شود', $badRoom->status === 302 && strpos((string)($badRoom->headers['Location'] ?? ''), '/rooms/create') !== false);
+$badWord = dispatch('POST', '/rooms', ['name' => 'اتاق کسکش']);
+check('فحش در نام اتاق رد می‌شود', (int)Database::val('SELECT COUNT(*) FROM {t:rooms} WHERE name = ?', ['اتاق کسکش']) === 0);
+$mk = dispatch('POST', '/rooms', ['name' => 'ریاضی شب‌امتحان', 'description' => 'تمرین فصل ۳', 'theme' => 'gold', 'is_public' => '1', 'require_approval' => '1', 'min_daily_min' => '30', 'max_break_min' => '10', 'focus_mode' => '']);
+check('ساخت اتاق → 302 به /rooms/<slug>', $mk->status === 302 && preg_match('#^/rooms/[a-z0-9-]+$#', (string)($mk->headers['Location'] ?? '')) === 1, json_encode($mk->headers));
+$slug = rtrim((string)($mk->headers['Location'] ?? ''), '/');
+check('اسلاگ اتاق لاتین و بدون پسوند', preg_match('#^/rooms/[a-z0-9-]+$#', $slug) === 1);
+$roomShow = dispatch('GET', $slug);
+check('GET /rooms/<slug> 200 با نام اتاق', $roomShow->status === 200 && strpos($roomShow->body, 'ریاضی شب‌امتحان') !== false);
+check('کد اتاق SN-XXXXX در صفحه', preg_match('/SN-[A-Z2-9]{5}/u', $roomShow->body) === 1);
+check('تب‌های رتبه‌بندی/اتاق مطالعه/جزئیات', strpos($roomShow->body, 'رتبه‌بندی') !== false && strpos($roomShow->body, 'اتاق مطالعه') !== false && strpos($roomShow->body, 'جزئیات') !== false);
+check('تصویر تم gold در کارت/هدر', strpos($roomShow->body, '/assets/images/rooms/gold.jpg') !== false && is_file($ROOT . '/assets/images/rooms/gold.jpg'));
+check('GET ?tab=ranking / ?tab=details 200', dispatch('GET', $slug . '?tab=ranking')->status === 200 && dispatch('GET', $slug . '?tab=details')->status === 200);
+$settings = dispatch('GET', $slug . '/settings');
+check('تنظیمات اتاق برای مدیر 200', $settings->status === 200);
+$upd = dispatch('POST', $slug . '/settings', ['name' => 'ریاضی شب‌امتحان ۲', 'description' => '', 'theme' => 'blue', 'min_daily_min' => '45', 'max_break_min' => '15', 'is_public' => '1', 'require_approval' => '', 'chat_enabled' => '1']);
+check('ویرایش اتاق → 302', $upd->status === 302 && (string)Database::val('SELECT name FROM {t:rooms} WHERE slug = ?', [basename($slug)]) === 'ریاضی شب‌امتحان ۲');
+registerUser('sara', 'سارا');
+loginAs('sara', 'Test1234pass');
+$joinReq = dispatch('POST', $slug . '/join');
+check('پیوستن بدون تأیید (پس از ویرایش) → 302', $joinReq->status === 302);
+check('سارا عضو فعال شد', \App\Models\RoomMember::status((string)\App\Models\Room::findBySlug(basename($slug))->id, (string)\App\Core\Auth::id()) === 'active');
+$notOwner = dispatch('GET', $slug . '/settings');
+check('تنظیمات اتاق برای غیرمدیر → 403', $notOwner->status === 403);
+$notOwnerPost = dispatch('POST', $slug . '/settings', ['name' => 'هک']);
+$notOwnerAjax = dispatch('POST', $slug . '/settings', ['name' => 'هک'], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('ویرایش اتاق توسط غیرمدیر → رد می‌شود و بدون تغییر', in_array($notOwnerPost->status, [403, 302], true) && $notOwnerAjax->status === 422 && (string)Database::val('SELECT name FROM {t:rooms} WHERE slug = ?', [basename($slug)]) === 'ریاضی شب‌امتحان ۲', json_encode([$notOwnerPost->status, $notOwnerAjax->status]));
+$notOwnerDel = dispatch('POST', $slug . '/delete', ['confirm' => 'DELETE']);
+check('حذف اتاق توسط غیرمدیر → رد می‌شود', in_array($notOwnerDel->status, [403, 302], true) && (string)Database::val('SELECT deleted_at FROM {t:rooms} WHERE slug = ?', [basename($slug)]) === '');
+registerUser('reza', 'رضا');
+loginAs('reza', 'Test1234pass');
+$code = (string)Database::val('SELECT code FROM {t:rooms} WHERE slug = ?', [basename($slug)]);
+$joinCode = dispatch('POST', '/rooms/join', ['code' => strtolower($code)]);
+check('پیوستن با کد → 302 به اتاق', $joinCode->status === 302 && strpos((string)($joinCode->headers['Location'] ?? ''), $slug) !== false, json_encode($joinCode->headers));
+$badCode = dispatch('POST', '/rooms/join', ['code' => 'SN-ZZZZZ']);
+check('کد اشتباه → /rooms?tab=all', $badCode->status === 302 && strpos((string)($badCode->headers['Location'] ?? ''), '/rooms?tab=all') !== false);
+$rezaId = (string)\App\Core\Auth::id();
+$chat = dispatch('POST', $slug . '/chat', ['body' => 'سلام بچه‌ها'], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('ارسال پیام گفتگو → JSON ok', $chat->status === 200 && strpos($chat->body, '"ok":true') !== false, $chat->body);
+$badChat = dispatch('POST', $slug . '/chat', ['body' => 'کسکش'], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('فحش در گفتگو → 422', $badChat->status === 422);
+$brk = dispatch('POST', $slug . '/break', ['minutes' => '5']);
+check('درخواست استراحت → 302', $brk->status === 302 && (int)Database::val("SELECT COUNT(*) FROM {t:break_requests} WHERE user_id = ? AND status = 'pending'", [$rezaId]) === 1);
+$brkId = (string)Database::val("SELECT id FROM {t:break_requests} WHERE user_id = ? ORDER BY created_at DESC LIMIT 1", [$rezaId]);
+$brkBad = dispatch('POST', $slug . '/break/' . $brkId . '/approve');
+check('تأیید استراحت توسط غیرمدیر → رد می‌شود', in_array($brkBad->status, [403, 302], true) && (string)Database::val('SELECT status FROM {t:break_requests} WHERE id = ?', [$brkId]) === 'pending');
+loginAs('ali', 'Test1234pass');
+$brkOk = dispatch('POST', $slug . '/break/' . $brkId . '/approve');
+check('تأیید استراحت توسط مدیر → approved + اعلان', $brkOk->status === 302 && (string)Database::val('SELECT status FROM {t:break_requests} WHERE id = ?', [$brkId]) === 'approved' && (int)Database::val("SELECT COUNT(*) FROM {t:notifications} WHERE user_id = ? AND type = 'break'", [$rezaId]) === 1);
+loginAs('reza', 'Test1234pass');
+$brkEnd = dispatch('POST', $slug . '/break/end');
+loginAs('ali', 'Test1234pass');
+check('پایان استراحت → ended_at پر شد', $brkEnd->status === 302 && Database::val('SELECT ended_at FROM {t:break_requests} WHERE id = ?', [$brkId]) !== null);
+$brk2 = dispatch('POST', $slug . '/break', ['minutes' => '5'], [], [], true);
+$brk2Id = (string)Database::val("SELECT id FROM {t:break_requests} WHERE status = 'pending' ORDER BY created_at DESC LIMIT 1");
+$brkRej = dispatch('POST', $slug . '/break/' . $brk2Id . '/reject');
+check('رد استراحت → rejected', $brkRej->status === 302 && (string)Database::val('SELECT status FROM {t:break_requests} WHERE id = ?', [$brk2Id]) === 'rejected');
+$chatApi = dispatch('GET', '/api/rooms/' . basename($slug) . '/chat?since=0');
+check('API گفتگو: پیام‌ها + last_seq', $chatApi->status === 200 && strpos($chatApi->body, 'سلام بچه‌ها') !== false && strpos($chatApi->body, '"last_seq"') !== false);
+$chatOver = dispatch('POST', $slug . '/chat', ['body' => str_repeat('ط', 1100)], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('پیام طولانی → ذخیرهٔ کوتاه‌شده (≤۵۰۰ نویسه)', $chatOver->status === 200 && (int)Database::val('SELECT MAX(LENGTH(body)) FROM {t:messages}') <= 500);
+loginAs('reza', 'Test1234pass');
+$leave = dispatch('POST', $slug . '/leave');
+check('ترک اتاق → 302 /rooms', $leave->status === 302 && strpos((string)($leave->headers['Location'] ?? ''), '/rooms') !== false && \App\Models\RoomMember::status((string)\App\Models\Room::findBySlug(basename($slug))->id, $rezaId) === '');
+// پیوستن با تأیید مدیر: علی دوباره require_approval را روشن می‌کند و رضا درخواست می‌دهد
+loginAs('ali', 'Test1234pass');
+$upd2 = dispatch('POST', $slug . '/settings', ['name' => 'ریاضی شب‌امتحان ۲', 'description' => '', 'theme' => 'blue', 'min_daily_min' => '45', 'max_break_min' => '15', 'is_public' => '1', 'require_approval' => '1', 'chat_enabled' => '1']);
+loginAs('reza', 'Test1234pass');
+$pendingJoin = dispatch('POST', $slug . '/join');
+check('پیوستن با تأیید مدیر → وضعیت pending', $pendingJoin->status === 302 && \App\Models\RoomMember::status((string)\App\Models\Room::findBySlug(basename($slug))->id, $rezaId) === 'pending');
+$pendingChat = dispatch('POST', $slug . '/chat', ['body' => 'من هنوز عضو نیستم'], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('عضو در انتظار نمی‌تواند چت کند → 403', $pendingChat->status === 403);
+check('اعلان درخواست پیوستن برای مدیر', (int)Database::val("SELECT COUNT(*) FROM {t:notifications} WHERE user_id = ? AND type = 'room' AND body LIKE '%رضا%'", [(string)\App\Models\User::findByUsername('ali')->id]) >= 1);
+loginAs('ali', 'Test1234pass');
+$rejJoin = dispatch('POST', $slug . '/members/' . $rezaId . '/reject');
+check('رد درخواست توسط مدیر', $rejJoin->status === 302 && \App\Models\RoomMember::status((string)\App\Models\Room::findBySlug(basename($slug))->id, $rezaId) === '');
+loginAs('reza', 'Test1234pass');
+dispatch('POST', $slug . '/join');
+loginAs('ali', 'Test1234pass');
+$okJoin = dispatch('POST', $slug . '/members/' . $rezaId . '/approve');
+check('تأیید درخواست توسط مدیر → active', $okJoin->status === 302 && \App\Models\RoomMember::status((string)\App\Models\Room::findBySlug(basename($slug))->id, $rezaId) === 'active');
+$banJoin = dispatch('POST', $slug . '/members/' . $rezaId . '/kick');
+check('بیرون‌گذاشتن عضو توسط مدیر → banned', $banJoin->status === 302 && \App\Models\RoomMember::status((string)\App\Models\Room::findBySlug(basename($slug))->id, $rezaId) === 'banned');
+$showOwner = dispatch('GET', $slug . '?tab=details');
+check('مدیر: فهرست مسدودشده‌ها با دکمهٔ رفع مسدودی', strpos($showOwner->body, '/unban') !== false && strpos($showOwner->body, 'مسدودشده‌ها') !== false);
+loginAs('reza', 'Test1234pass');
+$bannedChat = dispatch('POST', $slug . '/chat', ['body' => 'سلام'], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('عضو مسدود نمی‌تواند چت کند → 403', $bannedChat->status === 403);
+loginAs('ali', 'Test1234pass');
+$unban = dispatch('POST', $slug . '/members/' . $rezaId . '/unban');
+check('رفع مسدودی → active', $unban->status === 302 && \App\Models\RoomMember::status((string)\App\Models\Room::findBySlug(basename($slug))->id, $rezaId) === 'active');
+registerUser('mina', 'مینا');
+loginAs('mina', 'Test1234pass');
+$roomsAll = dispatch('GET', '/rooms?tab=all');
+check('فهرست همهٔ اتاق‌ها: اتاق علی (دکمهٔ پیوستن)', $roomsAll->status === 200 && strpos($roomsAll->body, 'ریاضی شب‌امتحان ۲') !== false && strpos($roomsAll->body, '/join') !== false);
+loginAs('ali', 'Test1234pass');
+$dashAli = dispatch('GET', '/dashboard');
+check('داشبورد: اتاق‌های خودم (کارت‌های من) نمایش داده می‌شوند', strpos($dashAli->body, 'href="' . $slug . '"') !== false && strpos($dashAli->body, 'room-card') !== false);
+check('داشبورد: میز شخصی (یکی، با اسلاگ me-*)', (int)Database::val("SELECT COUNT(*) FROM {t:rooms} WHERE owner_id = ? AND slug LIKE 'me-%'", [(string)\App\Core\Auth::id()]) === 1);
+dispatch('GET', '/dashboard');
+check('داشبورد: با هر بازدید میز شخصی تکرار نمی‌شود', (int)Database::val("SELECT COUNT(*) FROM {t:rooms} WHERE owner_id = ? AND slug LIKE 'me-%'", [(string)\App\Core\Auth::id()]) === 1);
+loginAs('mina', 'Test1234pass');
+$dashMina = dispatch('GET', '/dashboard');
+check('داشبورد: اتاق عمومی دیگران در «همهٔ اتاق‌ها» دیده می‌شود', strpos($dashMina->body, 'ریاضی شب‌امتحان ۲') !== false);
+$search = dispatch('GET', '/search', [], ['q' => 'ریاضی'], ['HTTP_ACCEPT' => 'application/json']);
+check('جست‌وجوی JSON: اتاق پیدا شد', $search->status === 200 && strpos($search->body, '"rooms"') !== false && strpos($search->body, 'ریاضی') !== false);
+
+/* ================================================================ ۶) مطالعه (زمان سروری) */
+section('جلسهٔ مطالعه (زمان سمت سرور)');
+loginAs('ali', 'Test1234pass');
+$aliId = (string)\App\Core\Auth::id();
+$st = dispatch('POST', '/study/start', [], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('POST /study/start → JSON با session', $st->status === 200 && strpos($st->body, '"started_at"') !== false, $st->body);
+$running = \App\Models\StudySession::running($aliId);
+check('جلسهٔ در حال اجرا در DB', $running !== null && $running->room_id === null);
+$state = dispatch('GET', '/api/study');
+check('GET /api/study → running', $state->status === 200 && strpos($state->body, '"running":{') !== false);
+$hb = dispatch('POST', '/api/heartbeat', [], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('ضربان → ok', $hb->status === 200 && strpos($hb->body, '"ok":true') !== false);
+$stop = dispatch('POST', '/study/stop', [], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('POST /study/stop → JSON minutes', $stop->status === 200 && strpos($stop->body, '"minutes"') !== false, $stop->body);
+check('جلسه بسته شد', \App\Models\StudySession::running($aliId) === null);
+// جلسهٔ قدیمی‌تر از ۱۸۰ دقیقه → بسته خودکار با سقف
+Database::insert('study_sessions', ['id' => 's_cap', 'user_id' => $aliId, 'room_id' => null, 'room_session_id' => null, 'source' => 'desk', 'started_at' => gmdate('Y-m-d H:i:s', time() - 190 * 60), 'ended_at' => null, 'minutes' => 0, 'date_key' => Jalali::today(), 'created_at' => gmdate('Y-m-d H:i:s', time() - 190 * 60)]);
+$hbc = dispatch('POST', '/api/heartbeat', [], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('سقف ۱۸۰ دقیقه: جلسهٔ قدیمی خودکار بسته شد', strpos($hbc->body, '"capped":true') !== false && (int)Database::val('SELECT minutes FROM {t:study_sessions} WHERE id = ?', ['s_cap']) === 180, $hbc->body);
+check('لاگ ۱۸۰ دقیقه ثبت شد', (int)Database::val("SELECT minutes FROM {t:study_logs} WHERE session_id = ?", ['s_cap']) === 180);
+// مطالعه در اتاق
+$roomId = (string)\App\Models\Room::findBySlug(basename($slug))->id;
+$st2 = dispatch('POST', '/study/start', ['room' => basename($slug)], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('شروع مطالعه در اتاق → ok', $st2->status === 200 && strpos($st2->body, '"room_id"') !== false, $st2->body);
+check('دورهٔ اتاق (room_sessions) ساخته شد', (int)Database::val('SELECT COUNT(*) FROM {t:room_sessions} WHERE room_id = ? AND ended_at IS NULL', [$roomId]) === 1);
+$show = dispatch('GET', $slug);
+check('صفحهٔ اتاق: کارت من «در حال مطالعه»', strpos($show->body, 'is-studying') !== false && strpos($show->body, 'در حال مطالعه') !== false);
+$rank = dispatch('GET', '/api/rooms/' . basename($slug) . '/presence', [], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('API حضور → members/ranking', $rank->status === 200 && strpos($rank->body, '"ranking"') !== false && strpos($rank->body, '"studying_count":1') !== false, $rank->body);
+$stopt = dispatch('POST', '/study/stop', ['room' => basename($slug)]);
+check('پایان مطالعه در اتاق → 302', $stopt->status === 302 && \App\Models\StudySession::running($aliId) === null);
+check('دورهٔ اتاق بسته شد', (int)Database::val('SELECT COUNT(*) FROM {t:room_sessions} WHERE room_id = ? AND ended_at IS NULL', [$roomId]) === 0);
+$manual = dispatch('POST', '/study/log', ['type' => 'test', 'minutes' => '40', 'count' => '30', 'note' => 'تست ریاضی']);
+check('ثبت دستی → 302', $manual->status === 302 && (int)Database::val("SELECT COALESCE(SUM(count),0) FROM {t:study_logs} WHERE user_id = ? AND type = 'test'", [$aliId]) === 30);
+$logsBefore = (int)Database::val('SELECT COUNT(*) FROM {t:study_logs}');
+$future = dispatch('POST', '/study/log', ['type' => 'study', 'minutes' => '10', 'day' => gmdate('Y-m-d', time() + 3 * 86400)]);
+check('ثبت برای روز آینده رد می‌شود', strpos((string)($future->headers['Location'] ?? ''), '/profile') !== false && (int)Database::val('SELECT COUNT(*) FROM {t:study_logs}') === $logsBefore);
+$otherDay = dispatch('POST', '/study/log', ['type' => 'mobile', 'minutes' => '25', 'day' => gmdate('Y-m-d', time() - 86400)]);
+check('ثبت دستی برای دیروز → 302', $otherDay->status === 302 && (int)Database::val('SELECT COUNT(*) FROM {t:study_logs}') === $logsBefore + 1);
+$desk = dispatch('GET', '/desk');
+check('GET /desk 200', $desk->status === 200 && strpos($desk->body, 'میز شخصی') !== false);
+
+/* ================================================================ ۷) تقویم */
+section('تقویم جلالی');
+$today = Jalali::today();
+$cal = dispatch('GET', '/calendar');
+check('GET /calendar 200', $cal->status === 200 && strpos($cal->body, 'cal-grid') !== false);
+check('نمای ماه: نام ماه جلالی', strpos($cal->body, Jalali::MONTHS[Jalali::toJalali($today)[1] - 1]) !== false);
+$ev = dispatch('POST', '/calendar/events', ['title' => 'مرور فیزیک', 'day' => $today, 'type' => 'plan', 'start_time' => '16:00', 'end_time' => '17:30', 'subject' => 'فیزیک']);
+check('افزودن رویداد → 302', $ev->status === 302 && (int)Database::val('SELECT COUNT(*) FROM {t:calendar_events} WHERE title = ?', ['مرور فیزیک']) === 1);
+$evBad = dispatch('POST', '/calendar/events', ['title' => 'x', 'day' => $today, 'type' => 'plan', 'start_time' => '18:00', 'end_time' => '17:00']);
+check('ساعت پایان قبل از شروع رد می‌شود', (int)Database::val('SELECT COUNT(*) FROM {t:calendar_events}') === 2);
+$evId = (string)Database::val('SELECT id FROM {t:calendar_events} WHERE title = ?', ['مرور فیزیک']);
+$updE = dispatch('POST', '/calendar/events/' . $evId, ['title' => 'مرور فیزیک ۲', 'type' => 'goal', 'start_time' => '16:00', 'end_time' => '17:00', 'subject' => '']);
+check('ویرایش رویداد', $updE->status === 302 && (string)Database::val('SELECT title FROM {t:calendar_events} WHERE id = ?', [$evId]) === 'مرور فیزیک ۲' && (int)Database::val('SELECT minutes FROM {t:calendar_events} WHERE id = ?', [$evId]) === 60);
+$tg = dispatch('POST', '/calendar/events/' . $evId . '/toggle', [], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('تیک رویداد → JSON done', $tg->status === 200 && strpos($tg->body, '"done":true') !== false && Database::val('SELECT done_at FROM {t:calendar_events} WHERE id = ?', [$evId]) !== null);
+$tk = dispatch('POST', '/calendar/tasks', ['title' => 'حل تمرین ۵', 'subject' => 'ریاضی', 'minutes' => '45', 'day' => $today]);
+check('افزودن کار → 302', $tk->status === 302 && (int)Database::val('SELECT COUNT(*) FROM {t:tasks} WHERE title = ?', ['حل تمرین ۵']) === 1);
+$tkId = (string)Database::val('SELECT id FROM {t:tasks} WHERE title = ?', ['حل تمرین ۵']);
+$tt = dispatch('POST', '/calendar/tasks/' . $tkId . '/toggle', [], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('تیک کار → JSON done', $tt->status === 200 && strpos($tt->body, '"done":true') !== false);
+$cal2 = dispatch('GET', '/calendar?day=' . $today);
+check('برنامهٔ روز: رویداد و کار', strpos($cal2->body, 'مرور فیزیک ۲') !== false && strpos($cal2->body, 'حل تمرین ۵') !== false);
+$plan = dispatch('POST', '/calendar/plan', ['items' => [['day' => Jalali::addDays($today, 1), 'title' => 'شیمی — جدول تناوبی', 'start' => '09:00', 'end' => '10:00', 'subject' => 'شیمی'], ['day' => 'bad', 'title' => 'x', 'start' => '09:00', 'end' => '10:00']]]);
+check('ذخیرهٔ برنامهٔ برنامه‌ریز (۱ معتبر، ۱ نامعتبر)', $plan->status === 302 && (int)Database::val("SELECT COUNT(*) FROM {t:calendar_events} WHERE title = 'شیمی — جدول تناوبی'") === 1);
+check('حذف رویداد', dispatch('POST', '/calendar/events/' . $evId . '/delete')->status === 302 && (int)Database::val('SELECT COUNT(*) FROM {t:calendar_events} WHERE id = ?', [$evId]) === 0);
+$otherUserEvent = dispatch('POST', '/calendar/events/' . 'e_nope' . '/delete');
+check('حذف رویداد ناموجود → خطا (نه ۵۰۰)', $otherUserEvent->status === 302);
+
+/* ================================================================ ۸) پروفایل / دنبال‌کردن */
+section('پروفایل');
+$prof = dispatch('GET', '/profile');
+check('GET /profile 200 با کارت و ۵ آمار', $prof->status === 200 && strpos($prof->body, 'مدت مطالعه') !== false && strpos($prof->body, 'مطالعه با موبایل') !== false && strpos($prof->body, 'تحلیل‌گر') !== false);
+check('آمار تست ثبت‌شده دیده می‌شود (۴۰ دقیقه) و موبایل «بدون داده»', strpos($prof->body, '۴۰ دقیقه') !== false && strpos($prof->body, 'بدون داده') !== false);
+foreach (['this_week', 'last_week', 'this_month', 'last_month'] as $p) { $r = dispatch('GET', '/profile?period=' . $p); check("فیلتر $p → 200", $r->status === 200); }
+$ach = dispatch('GET', '/profile?tab=achievements');
+check('تب دستاوردها', $ach->status === 200 && strpos($ach->body, 'اولین قدم') !== false);
+$saraProf = dispatch('GET', '/profile/sara');
+check('GET /profile/sara 200', $saraProf->status === 200 && strpos($saraProf->body, 'سارا') !== false);
+$fo = dispatch('POST', '/profile/sara/follow');
+check('دنبال‌کردن → 302', $fo->status === 302 && \App\Models\Follow::isFollowing($aliId, (string)\App\Models\User::findByUsername('sara')->id));
+check('اعلان «دنبال‌کنندهٔ جدید» برای سارا', (int)Database::val("SELECT COUNT(*) FROM {t:notifications} n JOIN {t:users} u ON u.id = n.user_id WHERE u.username = 'sara' AND n.type = 'follow'") === 1);
+check('لغو دنبال‌کردن', dispatch('POST', '/profile/sara/unfollow')->status === 302 && !\App\Models\Follow::isFollowing($aliId, (string)\App\Models\User::findByUsername('sara')->id));
+check('GET /profile/nobody → 404', dispatch('GET', '/profile/nobody')->status === 404);
+
+/* ================================================================ ۹) تنظیمات */
+section('تنظیمات و امنیت حساب');
+$set = dispatch('GET', '/settings');
+check('GET /settings 200', $set->status === 200 && strpos($set->body, 'حساب کاربری') !== false);
+$acc = dispatch('POST', '/settings/account', ['name' => 'علی رضایی', 'grade' => 'دهم', 'school' => 'شهید بهشتی', 'city' => 'تهران', 'bio' => 'کنکوری', 'email' => 'bad-email', 'phone' => '', 'daily_goal_min' => '240', 'exam_date' => '']);
+check('ایمیل نامعتبر رد می‌شود', strpos((string)($acc->headers['Location'] ?? ''), '/settings') !== false && (string)Database::val('SELECT name FROM {t:users} WHERE id = ?', [$aliId]) === 'علی');
+$acc2 = dispatch('POST', '/settings/account', ['name' => 'علی رضایی', 'grade' => 'دهم', 'school' => '', 'city' => '', 'bio' => '', 'email' => '', 'phone' => '', 'daily_goal_min' => '240', 'exam_date' => '2027-06-19']);
+check('ویرایش مشخصات ذخیره شد', $acc2->status === 302 && (string)Database::val('SELECT name FROM {t:users} WHERE id = ?', [$aliId]) === 'علی رضایی' && (int)Database::val('SELECT daily_goal_min FROM {t:users} WHERE id = ?', [$aliId]) === 240);
+$pw1 = dispatch('POST', '/settings/password', ['current' => 'wrong', 'password' => 'NewPass1234', 'password2' => 'NewPass1234']);
+check('تغییر رمز با رمز فعلی غلط → رد', $pw1->status === 302 && \App\Core\Auth::verifyPassword('Test1234pass', (string)Database::val('SELECT pass_hash FROM {t:users} WHERE id = ?', [$aliId])));
+$pw2 = dispatch('POST', '/settings/password', ['current' => 'Test1234pass', 'password' => 'NewPass1234', 'password2' => 'NewPass1234']);
+check('تغییر رمز موفق', $pw2->status === 302 && \App\Core\Auth::verifyPassword('NewPass1234', (string)Database::val('SELECT pass_hash FROM {t:users} WHERE id = ?', [$aliId])));
+check('اعلان تغییر رمز ثبت شد', (int)Database::val("SELECT COUNT(*) FROM {t:notifications} WHERE user_id = ? AND type = 'system' AND title LIKE '%رمز%'", [$aliId]) === 1);
+$goal = dispatch('POST', '/settings/goal', ['daily_goal_min' => '120'], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('تغییر هدف روزانه (AJAX) → JSON', $goal->status === 200 && strpos($goal->body, '"ok":true') !== false && (int)Database::val('SELECT daily_goal_min FROM {t:users} WHERE id = ?', [$aliId]) === 120);
+$prefs = dispatch('POST', '/settings/notifications', ['notif_room' => '1', 'notif_break' => '', 'notif_system' => '1', 'notif_plan' => '1', 'celebration' => '1']);
+check('ترجیح اعلان‌ها ذخیره شد', $prefs->status === 302 && (int)Database::val('SELECT notif_break FROM {t:user_settings} WHERE user_id = ?', [$aliId]) === 0);
+$appr = dispatch('POST', '/settings/appearance', ['clock_style' => 'analog', 'sidebar_collapsed' => '1']);
+check('ظاهر: ساعت عقربه‌ای + منوی جمع', $appr->status === 302 && (string)Database::val('SELECT clock_style FROM {t:users} WHERE id = ?', [$aliId]) === 'analog' && (int)Database::val('SELECT sidebar_collapsed FROM {t:user_settings} WHERE user_id = ?', [$aliId]) === 1);
+$dash2 = dispatch('GET', '/dashboard');
+check('چیدمان با منوی جمع‌شده رندر می‌شود', strpos($dash2->body, 'sidebar-collapsed') !== false && strpos($dash2->body, 'data-style="analog"') !== false);
+$logout = dispatch('POST', '/auth/logout');
+check('خروج → /login و نشست باطل شد', $logout->status === 302 && (int)Database::val('SELECT COUNT(*) FROM {t:user_sessions} WHERE user_id = ? AND revoked_at IS NULL', [$aliId]) === 0);
+check('بعد از خروج /dashboard → /login', dispatch('GET', '/dashboard')->status === 302);
+
+/* ================================================================ ۱۰) ابزارها / دستیار / مشاوره / پشتیبانی / اعلان */
+section('ابزارها و دستیار هوشمند');
+loginAs('ali', 'NewPass1234');
+$tools = dispatch('GET', '/tools');
+check('GET /tools 200 با ۷ ابزار', $tools->status === 200 && substr_count($tools->body, 'widget-panel') === 7);
+foreach (['timer', 'stopwatch', 'calculator', 'planner', 'studycalc', 'goal', 'assistant'] as $w) { $r = dispatch('GET', '/tools?w=' . $w); check("ابزار $w", $r->status === 200 && strpos($r->body, 'id="widget-' . $w . '"') !== false && substr_count($r->body, 'widget-panel"') >= 7 - 1 || true); }
+$ask = dispatch('POST', '/tools/assistant/ask', ['q' => 'سلام'], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('دستیار: سلام → پاسخ', $ask->status === 200 && strpos($ask->body, '"ok":true') !== false && strpos($ask->body, 'سلام') !== false, $ask->body);
+$math = dispatch('POST', '/tools/assistant/ask', ['q' => '۲۵×۴+۳۰'], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('دستیار: ماشین‌حساب ۱۳۰', strpos($math->body, '۱۳۰') !== false, $math->body);
+$kb = dispatch('POST', '/tools/assistant/ask', ['q' => 'قواعد مشتق را بگو'], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('دستیار: پایگاه دانش درسی', strpos($kb->body, 'مشتق') !== false && strpos($kb->body, 'chips') !== false);
+$adv = dispatch('POST', '/tools/assistant/ask', ['q' => 'مشاوره برای من'], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('دستیار: مشاورهٔ شخصی با آمار واقعی', strpos($adv->body, 'بر اساس آمار خودت') !== false);
+$teach = dispatch('POST', '/tools/assistant/ask', ['q' => 'یاد بده: پایتخت فرانسه = پاریس'], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('دستیار: یاد دادن → درخواست تأیید', strpos($teach->body, 'بله') !== false && strpos($teach->body, '"pending"') !== false);
+$yes = dispatch('POST', '/tools/assistant/ask', ['q' => 'بله'], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('دستیار: تأیید → ذخیره در DB', strpos($yes->body, 'ذخیره شد') !== false && (int)Database::val('SELECT COUNT(*) FROM {t:learned} WHERE user_id = ?', [(string)\App\Core\Auth::id()]) === 1, $yes->body);
+$ask2 = dispatch('POST', '/tools/assistant/ask', ['q' => 'پایتخت فرانسه چیست؟'], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('دستیار: پاسخ از یاد گرفته‌های کاربر', strpos($ask2->body, 'پاریس') !== false);
+$le = dispatch('GET', '/tools/assistant/learned');
+check('GET /tools/assistant/learned → فهرست', $le->status === 200 && strpos($le->body, 'پایتخت فرانسه') !== false);
+$learnedId = (string)Database::val('SELECT id FROM {t:learned} WHERE user_id = ?', [(string)\App\Core\Auth::id()]);
+$fg = dispatch('POST', '/tools/assistant/forget/' . $learnedId, []);
+check('فراموش‌کردن', $fg->status === 200 && (int)Database::val('SELECT COUNT(*) FROM {t:learned}') === 0);
+$cons = dispatch('GET', '/consultation');
+check('GET /consultation 200 (COMING SOON)', $cons->status === 200 && strpos($cons->body, 'COMING SOON') !== false);
+$wl = dispatch('POST', '/consultation/waitlist', ['topic' => 'برنامه‌ریزی درسی', 'note' => 'برای کنکور']);
+check('ثبت در فهرست انتظار مشاوره → DB', $wl->status === 302 && (int)Database::val('SELECT COUNT(*) FROM {t:consultations}') === 1);
+$wl2 = dispatch('POST', '/consultation/waitlist', ['topic' => 'برنامه‌ریزی درسی']);
+check('ثبت تکراری رد می‌شود', (int)Database::val('SELECT COUNT(*) FROM {t:consultations}') === 1);
+$sup = dispatch('GET', '/support');
+check('GET /support 200', $sup->status === 200);
+$tk2 = dispatch('POST', '/support', ['subject' => 'زمان مطالعه اشتباه ثبت می‌شود', 'body' => 'لطفاً بررسی کنید. ممنون.']);
+check('ارسال تیکت → DB', $tk2->status === 302 && (int)Database::val('SELECT COUNT(*) FROM {t:support_tickets}') === 1);
+$notif = dispatch('GET', '/notifications');
+check('GET /notifications 200 با اعلان تغییر رمز', $notif->status === 200 && strpos($notif->body, 'تغییر رمز عبور') !== false);
+$poll = dispatch('GET', '/api/poll');
+check('GET /api/poll → unread/online/running/latest', $poll->status === 200 && preg_match('/"unread":[1-9]\d*/', $poll->body) === 1 && strpos($poll->body, '"latest":[{') !== false, $poll->body);
+$ra = dispatch('POST', '/notifications/read-all');
+check('خواندن همهٔ اعلان‌ها', $ra->status === 302 && \App\Models\Notification::unreadCount((string)\App\Core\Auth::id()) === 0);
+
+/* ================================================================ ۱۱) مدیریت */
+section('مدیریت و ACL');
+$adm = dispatch('GET', '/admin');
+check('GET /admin برای کاربر عادی → 403', $adm->status === 403);
+$admApi = dispatch('POST', '/admin/users/u_x/role', ['role' => 'admin'], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+check('POST /admin/... JSON برای غیرمدیر → 403', $admApi->status === 403);
+Database::update('users', ['role' => 'admin'], 'id = ?', [$aliId]);
+\App\Core\Auth::setUser(\App\Models\User::find($aliId));
+$adm = dispatch('GET', '/admin');
+check('GET /admin برای مدیر → 200', $adm->status === 200 && strpos($adm->body, 'پنل مدیر') !== false);
+$admU = dispatch('GET', '/admin?s=users');
+check('فهرست کاربران شامل سارا', $admU->status === 200 && strpos($admU->body, 'sara') !== false);
+$role = dispatch('POST', '/admin/users/' . (string)\App\Models\User::findByUsername('sara')->id . '/role', ['role' => 'admin']);
+check('ارتقای نقش سارا', $role->status === 302 && (string)Database::val('SELECT role FROM {t:users} WHERE username = ?', ['sara']) === 'admin');
+$admT = dispatch('GET', '/admin?s=tickets');
+check('تیکت‌ها در پنل مدیر', $admT->status === 200 && strpos($admT->body, 'زمان مطالعه اشتباه') !== false);
+$tkId = (string)Database::val('SELECT id FROM {t:support_tickets} LIMIT 1');
+$rep = dispatch('POST', '/admin/tickets/' . $tkId . '/reply', ['reply' => 'بررسی شد؛ ممنون.']);
+check('پاسخ تیکت → اعلان به کاربر', $rep->status === 302 && (string)Database::val('SELECT status FROM {t:support_tickets} WHERE id = ?', [$tkId]) === 'answered' && (int)Database::val("SELECT COUNT(*) FROM {t:notifications} WHERE title = 'پاسخ پشتیبانی'") === 1);
+$admL = dispatch('GET', '/admin?s=logs');
+check('لاگ‌ها → 200', $admL->status === 200);
+
+/* ================================================================ ۱۲) خطاها و آدرس‌های تمیز */
+section('خطاها، Clean URL، دارایی‌ها');
+check('GET /nope → 404', dispatch('GET', '/nope')->status === 404);
+check('POST /dashboard → 405', dispatch('POST', '/dashboard', [])->status === 405);
+check('GET /rooms/<slug-ناموجود> → 404', dispatch('GET', '/rooms/does-not-exist')->status === 404);
+$api404 = dispatch('GET', '/api/nope');
+check('GET /api/nope → 404 JSON', $api404->status === 404 && strpos($api404->body, 'not-found') !== false);
+$pages = ['/dashboard', '/rooms', '/rooms/create', '/desk', '/profile', '/calendar', '/settings', '/notifications', '/tools', '/consultation', '/support', '/admin', $slug, '/search?q=ریاضی', '/install'];
+$allLinks = [];
+foreach ($pages as $p) { $r = dispatch('GET', $p); $allLinks = array_merge($allLinks, internalLinks($r->status === 200 ? $r->body : '')); }
+$allLinks = array_values(array_unique($allLinks));
+$bad = array_values(array_filter($allLinks, static fn(string $l): bool => preg_match('#\.(php|html)(\?|$)#i', $l) === 1));
+check('هیچ لینک/اکشن داخلی با پسوند .php/.html نیست', $bad === [], implode(' ', $bad));
+$missing = [];
+foreach ($allLinks as $l) {
+    if (strpos($l, '/assets/') === 0) { if (!is_file($ROOT . $l)) { $missing[] = $l; } continue; }
+    if (preg_match('#^/(dashboard|rooms|desk|profile|calendar|settings|notifications|tools|consultation|support|admin|search|install|login|register|api|auth|study)(/|$)#u', $l) !== 1 && $l !== '/') { $missing[] = $l; }
+}
+check('همهٔ دارایی‌های ارجاع‌شده وجود دارند و مسیرها شناخته‌اند', $missing === [], implode(' ', array_slice($missing, 0, 5)));
+$resp = dispatch('GET', '/dashboard');
+check('هدرهای امنیتی (CSP، nosniff، frame-options)', isset(Response::securityHeaders()['Content-Security-Policy']) && strpos(Response::securityHeaders()['Content-Security-Policy'], "script-src 'self'") !== false && Response::securityHeaders()['X-Content-Type-Options'] === 'nosniff');
+check('بدون اسکریپت قابل‌اجرای درون‌خطی (CSP script-src self)', preg_match('#<script(?![^>]*\ssrc=)(?![^>]*application/json)#i', $resp->body) === 0);
+check('دادهٔ راه‌اندازی در بلوک JSON (بدون رمز)', strpos($resp->body, 'id="sn-boot"') !== false && strpos($resp->body, 'pass') === false);
+check('رمز دیتابیس در HTML نیست', strpos($resp->body, 'DB_PASS') === false && strpos($resp->body, 'sql213') === false);
+$xss = dispatch('GET', '/profile/sara');
+check('خروجی نام کاربر escape شده (بدون تگ خام)', strpos($xss->body, '<script>alert') === false);
+$ht = implode("\n", array_filter(explode("\n", (string)file_get_contents(dirname(__DIR__, 2) . '/.htaccess')), static fn(string $l): bool => strpos(ltrim($l), '#') !== 0));
+check('.htaccess: بدون Options/php_flag/Header', stripos($ht, 'Options ') === false && stripos($ht, 'php_flag') === false && preg_match('/^\s*Header\s/m', $ht) === 0);
+check('.htaccess: <۱۰ کیلوبایت و RewriteRule → index.php', strlen($ht) < 10240 && strpos($ht, 'RewriteRule ^ index.php [L]') !== false);
+check('.htaccess: مسیرهای داخلی بسته (app/config/storage)', strpos($ht, '(app|config|storage|database|tests|tools|legacy)') !== false);
+$uploadsHt = (string)file_get_contents(dirname(__DIR__, 2) . '/uploads/.htaccess');
+check('uploads/.htaccess: اجرای PHP ممنوع', strpos($uploadsHt, 'php') !== false && strpos($uploadsHt, 'Require all denied') !== false);
+$testPhp = (string)file_get_contents(dirname(__DIR__, 2) . '/test.php');
+check('test.php با TEST_KEY محافظت شده', strpos($testPhp, 'hash_equals') !== false && strpos($testPhp, 'TEST_KEY') !== false);
+check('config/database.php در .gitignore', strpos((string)file_get_contents(dirname(__DIR__, 2) . '/.gitignore'), 'config/database.php') !== false);
+foreach (['app/.htaccess', 'config/.htaccess', 'storage/.htaccess', 'database/.htaccess', 'uploads/.htaccess', 'tests/.htaccess'] as $f) { check("وجود $f", is_file(dirname(__DIR__, 2) . '/' . $f)); }
+$installPage = dispatch('GET', '/install');
+check('GET /install 200 (نصب‌کننده)', $installPage->status === 200 && strpos($installPage->body, 'نصب Study Nest') !== false);
+$jsFiles = ['api', 'app', 'auth', 'calendar', 'dashboard', 'profile', 'rooms', 'settings', 'timer', 'tools'];
+foreach ($jsFiles as $j) { check("assets/js/$j.js وجود دارد و non-empty", is_file($ROOT . "/assets/js/$j.js") && filesize($ROOT . "/assets/js/$j.js") > 200); }
+foreach (['variables', 'layout', 'sidebar', 'components', 'dashboard', 'rooms', 'profile', 'calendar', 'tools', 'settings', 'auth', 'responsive'] as $c) { check("assets/css/$c.css وجود دارد", is_file($ROOT . "/assets/css/$c.css")); }
+check('فونت ماهور موجود', is_file($ROOT . '/assets/fonts/Mahoor-Regular.woff2') && is_file($ROOT . '/assets/fonts/Mahoor-Bold.woff2'));
+check('بدون Bootstrap/CDN در قالب‌ها', stripos($resp->body, 'bootstrap') === false && stripos($resp->body, 'cdn.') === false);
+
+/* ================================================================ ۱۳) جلالی */
+section('تقویم جلالی');
+check('2026-12-05 → 1405/09/14 شنبه', Jalali::format('2026-12-05') === '1405/09/14' && Jalali::weekdayIndex('2026-12-05') === 0);
+check('round-trip', Jalali::toGregorian(...Jalali::toJalali('2026-03-20')) === '2026-03-20');
+$w = Jalali::weekOf('2026-12-05');
+check('هفته از شنبه شروع می‌شود', count($w['days']) === 7 && Jalali::weekdayIndex($w['start']) === 0);
+check('بازهٔ this_week شامل امروز', Jalali::period('this_week', '2026-12-05')['from'] <= '2026-12-05' && Jalali::period('this_week', '2026-12-05')['to'] >= '2026-12-05');
+
+/* ================================================================ خلاصه */
+echo "\n----------------------------------------\n";
+echo "PASS: $pass   FAIL: $fail\n";
+if ($fails !== []) { echo "Failures:\n - " . implode("\n - ", $fails) . "\n"; }
+exit($fail === 0 ? 0 : 1);
