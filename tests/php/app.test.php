@@ -77,6 +77,16 @@ $mysql = SchemaDef::mysqlSchema('sn_');
 $nT = count(SchemaDef::tables());
 check("DDL MySQL: $nT جدول InnoDB utf8mb4", substr_count($mysql, 'CREATE TABLE IF NOT EXISTS') === $nT && substr_count($mysql, 'ENGINE=InnoDB') === $nT && strpos($mysql, 'utf8mb4_unicode_ci') !== false);
 check('DDL MySQL: بدون DROP/DELETE', stripos($mysql, 'DROP ') === false && stripos($mysql, 'DELETE ') === false);
+check('DDL MySQL: بدون DATETIME DEFAULT \'\' (MySQL/MariaDB سخت‌گیرانه: «Invalid default value» نمی‌دهد)', preg_match('/DATETIME[^,\n]*DEFAULT \'\'/i', $mysql) === 0);
+// سازگاری با PHP 7.4 (هاست اشتراکی): هیچ ساختار فقط-PHP-8 در app/ نباشد
+$php8Only = [];
+foreach (glob($ROOT . '/app/*.php') + glob($ROOT . '/app/*/*.php') + glob($ROOT . '/app/*/*/*.php') as $f) {
+    $src = (string)preg_replace('~/\*.*?\*/~s', '', (string)file_get_contents($f)); // docblockها (مثل @param mixed) مهم نیستند
+    $src = (string)preg_replace('~^\s*//.*$~m', '', $src);
+    if (preg_match('/\)\s*:\s*static\b/', $src) || strpos($src, '?->') !== false || preg_match('/\b(str_contains|str_starts_with|str_ends_with|array_is_list)\s*\(/', $src)
+        || preg_match('/\b(mixed|never|readonly)\b/', $src) || preg_match('/\benum\s+[A-Z]/', $src) || preg_match('/catch\s*\(\s*[\\\\A-Za-z_]+\s*\)/', $src)) { $php8Only[] = basename($f); }
+}
+check('PHP 7.4: ساختار فقط-PHP-8 در app/ نیست', $php8Only === [], implode(',', $php8Only));
 $prefixed = SchemaDef::mysqlSchema('sn_');
 check('پیشوند sn_ در DDL', substr_count($prefixed, '`sn_') >= $nT);
 check('database/schema.sql شامل DDL تولیدشده است', is_file($ROOT . '/database/schema.sql') && strpos((string)file_get_contents($ROOT . '/database/schema.sql'), trim($mysql)) !== false);
@@ -493,6 +503,7 @@ check('config/database.php در .gitignore', strpos((string)file_get_contents(di
 foreach (['app/.htaccess', 'config/.htaccess', 'storage/.htaccess', 'database/.htaccess', 'uploads/.htaccess', 'tests/.htaccess'] as $f) { check("وجود $f", is_file(dirname(__DIR__, 2) . '/' . $f)); }
 $installPage = dispatch('GET', '/install');
 check('GET /install 200 (نصب‌کننده)', $installPage->status === 200 && strpos($installPage->body, 'نصب Study Nest') !== false);
+check('صفحهٔ نصب: پیام‌های فلش + بخش «آخرین خطاهای ثبت‌شده» (مسیر لاگ) رندر می‌شود', strpos($installPage->body, 'flash-list') === false && strpos($installPage->body, 'آخرین خطاهای ثبت‌شده') !== false && strpos($installPage->body, 'logs') !== false);
 $jsFiles = ['api', 'app', 'auth', 'calendar', 'dashboard', 'profile', 'rooms', 'settings', 'timer', 'tools'];
 foreach ($jsFiles as $j) { check("assets/js/$j.js وجود دارد و non-empty", is_file($ROOT . "/assets/js/$j.js") && filesize($ROOT . "/assets/js/$j.js") > 200); }
 foreach (['variables', 'layout', 'sidebar', 'components', 'dashboard', 'rooms', 'profile', 'calendar', 'tools', 'settings', 'auth', 'responsive'] as $c) { check("assets/css/$c.css وجود دارد", is_file($ROOT . "/assets/css/$c.css")); }

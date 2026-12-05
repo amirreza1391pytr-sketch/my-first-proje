@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\Config;
 use App\Core\Database;
+use App\Core\Logger;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
@@ -23,6 +24,7 @@ final class InstallController extends Controller
             'title' => 'نصب Study Nest', 'page_js' => [], 'state' => $state, 'report' => is_array($report) ? $report : null,
             'env' => Installer::environment(), 'form' => ['DB_HOST' => (string)($cfg['DB_HOST'] ?? 'sql213.infinityfree.com'), 'DB_PORT' => (string)($cfg['DB_PORT'] ?? 3306), 'DB_NAME' => (string)($cfg['DB_NAME'] ?? ''), 'DB_USER' => (string)($cfg['DB_USER'] ?? ''), 'DB_PREFIX' => (string)($cfg['DB_PREFIX'] ?? 'sn_')],
             'config_file' => Config::databaseFile(Config::root()), 'writable' => self::writableTargets(), 'locked' => $state['installed'],
+            'log_dir' => str_replace(Config::root(), '…', Logger::dir()), 'log_tail' => self::logTail(),
         ], 'layouts/bare');
     }
 
@@ -85,7 +87,14 @@ final class InstallController extends Controller
             Session::flash('error', 'اتصال به پایگاه داده برقرار نشد: ' . self::safeError($e));
             return Response::redirect(url('/install'));
         }
-        $report = ['config' => Installer::writeDatabaseConfig($cfg), 'schema' => Installer::ensureSchema(), 'migrated' => Installer::migrateV1()];
+        $report = ['config' => ['ok' => false], 'schema' => ['created' => [], 'altered' => [], 'errors' => []], 'migrated' => [], 'errors' => []];
+        // هر مرحله جدا: خطای یک مرحله نباید نصب را نیمه‌کاره و بی‌پیام رها کند
+        try { $report['config'] = Installer::writeDatabaseConfig($cfg); } catch (\Throwable $e) { $report['errors'][] = 'تنظیمات دیتابیس نوشته نشد: ' . $e->getMessage(); }
+        try { $report['schema'] = Installer::ensureSchema(); } catch (\Throwable $e) { $report['errors'][] = 'ساخت جداول: ' . $e->getMessage(); }
+        try { $report['migrated'] = Installer::migrateV1(); } catch (\Throwable $e) { $report['errors'][] = 'مهاجرت نسخهٔ قبلی: ' . $e->getMessage(); }
+        foreach (Installer::$migrationErrors as $me) { $report['errors'][] = 'مهاجرت: ' . $me; }
+        foreach ((array)($report['schema']['errors'] ?? []) as $se) { $report['errors'][] = 'جدول: ' . $se; }
+        $report['log'] = self::logTail();
         if (!is_dir(Config::root() . '/uploads')) { @mkdir(Config::root() . '/uploads', 0775, true); }
         if (!is_dir(Config::root() . '/storage/logs')) { @mkdir(Config::root() . '/storage/logs', 0775, true); }
         // نشان نصب
@@ -98,6 +107,21 @@ final class InstallController extends Controller
         Session::set('install_report', $report);
         Session::flash('success', 'نصب/به‌روزرسانی انجام شد. هیچ داده‌ای حذف نشد.');
         return Response::redirect(url('/install'));
+    }
+
+    /**
+     * چند خط آخر لاگ امروز (برای نمایش در صفحهٔ نصب؛ رمزها پوشانده می‌شوند).
+     * @return array<int, string>
+     */
+    public static function logTail(int $lines = 12): array
+    {
+        $dir = Logger::dir();
+        $files = glob($dir . '/app-*.log') ?: [];
+        sort($files);
+        $file = $files === [] ? null : (string)end($files);
+        if ($file === null || !is_file($file)) { return []; }
+        $all = array_values(array_filter(array_map('rtrim', explode("\n", (string)file_get_contents($file))), static fn(string $l): bool => $l !== ''));
+        return array_map(static fn(string $l): string => mb_substr((string)preg_replace('/password=[^;\s]*/i', 'password=***', $l), 0, 400), array_slice($all, -$lines));
     }
 
     private static function keyMatches(string $key): bool

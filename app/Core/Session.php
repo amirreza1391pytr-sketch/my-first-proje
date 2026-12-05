@@ -20,6 +20,13 @@ final class Session
             // در تست: بدون کوکی؛ شناسهٔ ثابت
             @session_id('cli-test-session');
         } else {
+            // بعضی هاست‌های اشتراکی مسیر پیش‌فرض نشست را قابل‌نوشتن نمی‌دهند → پوشهٔ خودمان (خارج از ریشهٔ عمومی اگر ممکن باشد)
+            $savePath = (string)session_save_path();
+            if ($savePath === '' || !is_dir($savePath) || !is_writable($savePath)) {
+                $own = rtrim((string)Config::storagePath(Config::root()), '/') . '/sessions';
+                if (!is_dir($own)) { @mkdir($own, 0775, true); }
+                if (is_dir($own) && is_writable($own)) { @session_save_path($own); }
+            }
             session_name($name);
             session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'domain' => '', 'secure' => $secure, 'httponly' => true, 'samesite' => 'Lax']);
             ini_set('session.use_strict_mode', '1');

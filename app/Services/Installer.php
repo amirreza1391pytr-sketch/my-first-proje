@@ -73,19 +73,31 @@ final class Installer
         return $report;
     }
 
+    /** خطاهای مرحله‌ای آخرین اجرای migrateV1 (برای نمایش در گزارش نصب) @var array<int, string> */
+    public static array $migrationErrors = [];
+
     /**
      * مهاجرت داده‌های v1 → v2 (فقط ردیف‌هایی که هنوز منتقل نشده‌اند). @return array<string,int>
+     * هر مرحله جداگانه اجرا می‌شود؛ خطای یک مرحله (مثلاً ستونِ متفاوت در جداول قدیمی) در $migrationErrors ثبت
+     * می‌شود و بقیهٔ مراحل و نصب را متوقف نمی‌کند. جداول مقصد فقط وقتی وجود دارند که ensureSchema موفق بوده.
      */
     public static function migrateV1(): array
     {
         $c = static function (string $t): string { return Database::t($t); };
         $counts = ['rooms' => 0, 'members' => 0, 'pending' => 0, 'sessions' => 0, 'logs' => 0, 'events' => 0, 'users_seen' => 0];
-        if (Database::isSqlite()) {
-            // در تست، v1 schema را تست‌ها می‌سازند؛ همان کوئری‌ها
-        }
-        return Database::tx(static function () use ($c, $counts): array {
+        self::$migrationErrors = [];
+        $step = static function (string $label, callable $fn) use (&$counts): void {
+            try { $fn(); }
+            catch (\Throwable $e) {
+                self::$migrationErrors[] = $label . ': ' . $e->getMessage();
+                Logger::error('install: migration step failed', ['step' => $label, 'e' => $e->getMessage()]);
+            }
+        };
+        $has = static function (string ...$tables): bool { foreach ($tables as $t) { if (!Database::tableExists($t)) { return false; } } return true; };
+        return Database::tx(static function () use ($c, $counts, $step, $has): array {
             // 1) گروه‌ها → اتاق‌ها
-            if (Database::tableExists('groups')) {
+            $step('groups→rooms', static function () use ($c, &$counts, $has): void {
+                if (!$has('groups', 'rooms')) { return; }
                 $rows = Database::all("SELECT g.* FROM {$c('groups')} g LEFT JOIN {$c('rooms')} r ON r.id = g.id WHERE r.id IS NULL");
                 $usedSlugs = array_map('strval', array_column(Database::all("SELECT slug FROM {$c('rooms')}"), 'slug'));
                 foreach ($rows as $g) {
@@ -100,37 +112,47 @@ final class Installer
                     ]);
                     $counts['rooms']++;
                 }
-                // 2) اعضا
+            });
+            // 2) اعضا
+            $step('group_members→room_members', static function () use ($c, &$counts, $has): void {
+                if (!$has('group_members', 'rooms', 'room_members')) { return; }
                 $counts['members'] = Database::run("INSERT INTO {$c('room_members')} (room_id, user_id, status, joined_at, decided_at)
                     SELECT gm.group_id, gm.user_id, 'active', gm.joined_at, gm.joined_at FROM {$c('group_members')} gm
                     LEFT JOIN {$c('rooms')} r ON r.id = gm.group_id
                     WHERE r.id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM {$c('room_members')} rm WHERE rm.room_id = gm.group_id AND rm.user_id = gm.user_id)")->rowCount();
-                // 3) درخواست‌های در انتظار
-                if (Database::tableExists('join_requests')) {
-                    $counts['pending'] = Database::run("INSERT INTO {$c('room_members')} (room_id, user_id, status, joined_at)
-                        SELECT j.group_id, j.user_id, 'pending', j.created_at FROM {$c('join_requests')} j
-                        LEFT JOIN {$c('rooms')} r ON r.id = j.group_id
-                        WHERE r.id IS NOT NULL AND j.status = 'pending' AND NOT EXISTS (SELECT 1 FROM {$c('room_members')} rm WHERE rm.room_id = j.group_id AND rm.user_id = j.user_id)")->rowCount();
-                }
-            }
+            });
+            // 3) درخواست‌های در انتظار
+            $step('join_requests→room_members', static function () use ($c, &$counts, $has): void {
+                if (!$has('join_requests', 'rooms', 'room_members')) { return; }
+                $counts['pending'] = Database::run("INSERT INTO {$c('room_members')} (room_id, user_id, status, joined_at)
+                    SELECT j.group_id, j.user_id, 'pending', j.created_at FROM {$c('join_requests')} j
+                    LEFT JOIN {$c('rooms')} r ON r.id = j.group_id
+                    WHERE r.id IS NOT NULL AND j.status = 'pending' AND NOT EXISTS (SELECT 1 FROM {$c('room_members')} rm WHERE rm.room_id = j.group_id AND rm.user_id = j.user_id)")->rowCount();
+            });
             // 4) جلسه‌ها → جلسه‌های مطالعه + ثبت در study_logs
-            if (Database::tableExists('sessions')) {
+            $step('sessions→study_sessions', static function () use ($c, &$counts, $has): void {
+                if (!$has('sessions', 'study_sessions', 'study_logs')) { return; }
                 $counts['sessions'] = Database::run("INSERT INTO {$c('study_sessions')} (id, user_id, room_id, room_session_id, source, started_at, ended_at, minutes, date_key, created_at)
                     SELECT s.id, s.user_id, s.group_id, NULL, 'v1', s.started_at, s.ended_at, s.minutes, s.date_key, s.ended_at FROM {$c('sessions')} s
                     WHERE NOT EXISTS (SELECT 1 FROM {$c('study_sessions')} x WHERE x.id = s.id)")->rowCount();
                 $counts['logs'] = Database::run("INSERT INTO {$c('study_logs')} (user_id, day, type, minutes, count, note, session_id, created_at)
                     SELECT s.user_id, s.date_key, 'study', s.minutes, 0, '', s.id, s.ended_at FROM {$c('study_sessions')} s
                     WHERE NOT EXISTS (SELECT 1 FROM {$c('study_logs')} l WHERE l.session_id = s.id)")->rowCount();
-            }
+            });
             // 5) اسلات‌های برنامه → رویداد تقویم
-            if (Database::tableExists('plan_slots') && Database::tableExists('plan_days')) {
+            $step('plan_slots→calendar_events', static function () use ($c, &$counts, $has): void {
+                if (!$has('plan_slots', 'plan_days', 'calendar_events')) { return; }
+                $now = Database::pdo()->quote(Database::now());
                 $counts['events'] = Database::run("INSERT INTO {$c('calendar_events')} (id, user_id, day, type, title, body, start_time, end_time, minutes, subject, done_at, source_id, created_at, updated_at)
-                    SELECT sl.id, d.user_id, d.date_key, 'plan', sl.title, sl.subject, sl.start_time, sl.end_time, sl.minutes, sl.subject, CASE WHEN sl.is_done = 1 THEN " . Database::pdo()->quote(Database::now()) . " ELSE NULL END, sl.id, " . Database::pdo()->quote(Database::now()) . ", " . Database::pdo()->quote(Database::now()) . "
+                    SELECT sl.id, d.user_id, d.date_key, 'plan', sl.title, sl.subject, sl.start_time, sl.end_time, sl.minutes, sl.subject, CASE WHEN sl.is_done = 1 THEN $now ELSE NULL END, sl.id, $now, $now
                     FROM {$c('plan_slots')} sl JOIN {$c('plan_days')} d ON d.id = sl.day_id
                     WHERE sl.kind <> 'break' AND sl.start_time IS NOT NULL AND sl.start_time <> '' AND NOT EXISTS (SELECT 1 FROM {$c('calendar_events')} e WHERE e.source_id = sl.id)")->rowCount();
-            }
+            });
             // 6) last_seen_at
-            $counts['users_seen'] = Database::run("UPDATE {$c('users')} SET last_seen_at = last_login WHERE last_seen_at IS NULL AND last_login IS NOT NULL")->rowCount();
+            $step('users.last_seen_at', static function () use ($c, &$counts, $has): void {
+                if (!$has('users')) { return; }
+                $counts['users_seen'] = Database::run("UPDATE {$c('users')} SET last_seen_at = last_login WHERE last_seen_at IS NULL AND last_login IS NOT NULL")->rowCount();
+            });
             return $counts;
         });
     }

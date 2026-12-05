@@ -270,6 +270,20 @@ final class Schema
         ];
     }
 
+    /**
+     * مقدار پیش‌فرض یک ستون در DDL.
+     * MySQL/MariaDB در حالت سخت‌گیرانه (پیش‌فرض ۵.۷+/MariaDB ۱۰.۲+) به DATETIME NOT NULL DEFAULT '' خطای
+     * «Invalid default value» می‌دهد؛ برای DATETIME بدون مقدار، CURRENT_TIMESTAMP می‌گذاریم (کد همیشه مقدار صریح می‌فرستد).
+     * @param array<string, mixed> $c
+     */
+    private static function defaultClause(array $c, bool $sqlite): string
+    {
+        if (!array_key_exists('default', $c) || $c['default'] === null) { return $sqlite && empty($c['null']) ? " DEFAULT ''" : ''; }
+        $d = (string)$c['default'];
+        if (!$sqlite && strtoupper((string)$c['type']) === 'DATETIME' && $d === "''") { return ' DEFAULT CURRENT_TIMESTAMP'; }
+        return ' DEFAULT ' . $d;
+    }
+
     /** DDL کامل یک جدول */
     public static function createTable(string $fullName, string $name, array $spec, bool $sqlite): string
     {
@@ -280,7 +294,7 @@ final class Schema
             $line = self::q($col, $sqlite) . ' ' . $type;
             if (!empty($c['auto'])) { $line = self::q($col, $sqlite) . ' ' . ($sqlite ? 'INTEGER' : $type) . ' ' . ($sqlite ? '' : 'AUTO_INCREMENT'); }
             $line .= empty($c['null']) ? ' NOT NULL' : ' NULL';
-            if (array_key_exists('default', $c) && $c['default'] !== null) { $line .= ' DEFAULT ' . (string)$c['default']; }
+            $line .= self::defaultClause($c, $sqlite);
             $cols[] = $line;
         }
         $pkCols = implode(', ', array_map(static fn(string $c): string => self::q($c, $sqlite), $pk));
@@ -316,9 +330,7 @@ final class Schema
         $type = $sqlite ? self::sqliteType((string)$c['type']) : (string)$c['type'];
         if ($sqlite && !empty($c['auto'])) { $type = 'INTEGER'; }
         $line = $type . (empty($c['null']) ? ' NOT NULL' : ' NULL');
-        if (array_key_exists('default', $c) && $c['default'] !== null) { $line .= ' DEFAULT ' . (string)$c['default']; }
-        elseif ($sqlite && empty($c['null'])) { $line .= " DEFAULT ''"; }
-        return $line;
+        return $line . self::defaultClause($c, $sqlite);
     }
 
     private static function sqliteType(string $mysql): string

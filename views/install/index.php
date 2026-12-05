@@ -1,9 +1,13 @@
 <?php
-/** @var array $state @var array|null $report @var array $env @var array $form @var string $config_file @var array $writable @var bool $locked */
+/** @var array $state @var array|null $report @var array $env @var array $form @var string $config_file @var array $writable @var bool $locked @var string $log_dir @var array $log_tail */
 $installed = (bool)$state['installed']; $configured = (bool)$state['configured'];
 $tables = is_array($state['tables'] ?? null) ? $state['tables'] : [];
+$dbError = isset($state['tables']['error']) ? (string)$state['tables']['error'] : '';
+if ($dbError !== '') { $tables = []; }
 ?>
 <section class="install-wrap">
+  <?= \App\Core\View::partial('components/flash') ?>
+  <?php if ($dbError !== ''): ?><div class="flash flash-error" role="alert"><?= icon('alert') ?><span>اتصال به پایگاه داده با تنظیمات ذخیره‌شده برقرار نشد: <code dir="ltr"><?= e($dbError) ?></code></span></div><?php endif; ?>
   <div class="install-head">
     <div class="auth-logo"><?= icon('database') ?></div>
     <h1>نصب Study Nest</h1>
@@ -74,5 +78,12 @@ $tables = is_array($state['tables'] ?? null) ? $state['tables'] : [];
       <?php endif; ?>
       <p class="muted small">فایل تنظیمات: <code dir="ltr"><?= e(str_replace(\App\Core\Config::root(), '…', $config_file)) ?></code></p>
     </div>
+  </div>
+
+  <div class="card install-log">
+    <h2>۴) آخرین خطاهای ثبت‌شده</h2>
+    <p class="muted small">مسیر لاگ: <code dir="ltr"><?= e($log_dir) ?></code> — اگر نصب کامل نشد، خط‌های زیر علت را نشان می‌دهند (همین بخش را برای بررسی بفرست).</p>
+    <?php if ($log_tail === []): ?><p class="muted">هنوز خطایی ثبت نشده است.</p>
+    <?php else: ?><pre dir="ltr"><?= e(implode("\n", $log_tail)) ?></pre><?php endif; ?>
   </div>
 </section>

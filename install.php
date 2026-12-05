@@ -32,7 +32,14 @@ $router->post('/install', [InstallController::class, 'run']);
 try {
     $response = $router->dispatch(Request::fake($request->method, '/install', $request->post, $request->query, $request->server, $request->files));
 } catch (\Throwable $e) {
-    Logger::error('install exception', ['e' => $e->getMessage()]);
-    $response = new Response('Install failed: ' . (Config::get('app.debug', false) ? $e->getMessage() : 'see storage/logs'), 500, ['Content-Type' => 'text/plain; charset=utf-8']);
+    Logger::error('install exception', ['e' => $e->getMessage(), 'file' => $e->getFile(), 'line' => $e->getLine()]);
+    // پیام خطا (بدون رمز) را به صفحهٔ نصب می‌بریم تا کاربر علت را همان‌جا ببیند؛ لاگ هم همان‌جا نمایش داده می‌شود
+    $msg = mb_substr((string)preg_replace('/password=[^;\s]*/i', 'password=***', $e->getMessage()), 0, 300) . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')';
+    try {
+        Session::flash('error', 'اجرای نصب با خطا متوقف شد: ' . $msg);
+        $response = Response::redirect(url('/install'));
+    } catch (\Throwable $ignored) {
+        $response = new Response('Install failed: ' . $msg, 500, ['Content-Type' => 'text/plain; charset=utf-8']);
+    }
 }
 $response->send();
