@@ -6,3 +6,10 @@ studynest.db.key
 # اطلاعات اتصال دیتابیس — هرگز commit نمی‌شود
 api/config.php
 assets/js/config.js
+# Study Nest v2 — فایل‌های حساس/تولیدشده
+config/database.php
+sn-config/
+uploads/avatars/*
+!uploads/avatars/.htaccess
+!uploads/avatars/index.html
+storage/logs/*.log

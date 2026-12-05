@@ -1,0 +1,198 @@
+<?php
+declare(strict_types=1);
+namespace App\Services;
+
+use App\Core\Config;
+use App\Core\Database;
+use App\Core\Logger;
+use PDO;
+
+/**
+ * Study Nest — نصب‌کننده: ساخت جداول غایب، افزودن ستون‌های غایب به جداول موجود، مهاجرت داده‌های v1 (بدون حذف)
+ * همهٔ مراحل قابل اجرای مجدد (idempotent) هستند؛ هیچ جدول/ردیفی حذف نمی‌شود.
+ */
+final class Installer
+{
+    /** وضعیت نصب: آیا همهٔ جداول v2 وجود دارند؟ */
+    public static function isInstalled(): bool
+    {
+        try {
+            foreach (array_keys(Schema::tables()) as $t) {
+                if (!Database::tableExists($t)) { return false; }
+            }
+            return true;
+        } catch (\Throwable $e) { return false; }
+    }
+
+    /** نسخهٔ PHP و افزونه‌ها */
+    public static function environment(): array
+    {
+        $checks = [];
+        $checks[] = ['PHP ≥ 7.4', PHP_VERSION, version_compare(PHP_VERSION, '7.4.0', '>=')];
+        foreach (['pdo', 'pdo_mysql', 'mbstring', 'json', 'fileinfo', 'ctype', 'openssl'] as $ext) {
+            $checks[] = ['افزونهٔ ' . $ext, extension_loaded($ext) ? 'فعال' : 'غیرفعال', extension_loaded($ext)];
+        }
+        $checks[] = ['GD (پردازش تصویر آواتار)', extension_loaded('gd') ? 'فعال' : 'غیرفعال — آپلود بدون پردازش مجدد', true];
+        return $checks;
+    }
+
+    /**
+     * ساخت/تکمیل ساختار. @return array{created: string[], altered: array<string, string[]>, errors: string[]}
+     */
+    public static function ensureSchema(): array
+    {
+        $sqlite = Database::isSqlite();
+        $report = ['created' => [], 'altered' => [], 'errors' => []];
+        foreach (Schema::tables() as $name => $spec) {
+            $full = Database::t($name);
+            if (!Database::tableExists($name)) {
+                try {
+                    Database::pdo()->exec(Schema::createTable($full, $name, $spec, $sqlite));
+                    foreach (Schema::indexStatements($full, $name, $spec, $sqlite) as $idx) { Database::pdo()->exec($idx); }
+                    $report['created'][] = $name;
+                } catch (\Throwable $e) {
+                    $report['errors'][] = "CREATE $name: " . $e->getMessage();
+                    Logger::error("install: create $name failed", ['e' => $e->getMessage()]);
+                }
+                continue;
+            }
+            // جدول موجود (مثلاً از v1): ستون‌های غایب را اضافه کن
+            $existing = array_keys(Database::columns($name));
+            foreach ($spec['columns'] as $col => $c) {
+                if (in_array($col, $existing, true)) { continue; }
+                try {
+                    $ddl = Schema::columnDef($c, $sqlite);
+                    if ($sqlite && !empty($c['auto'])) { continue; } // SQLite کلید خودکار را با ALTER نمی‌پذیرد
+                    Database::pdo()->exec(sprintf('ALTER TABLE %s ADD COLUMN %s %s', $sqlite ? '"' . $full . '"' : '`' . $full . '`', $sqlite ? '"' . $col . '"' : '`' . $col . '`', $ddl));
+                    $report['altered'][$name][] = $col;
+                } catch (\Throwable $e) {
+                    $report['errors'][] = "ALTER $name.$col: " . $e->getMessage();
+                }
+            }
+        }
+        return $report;
+    }
+
+    /**
+     * مهاجرت داده‌های v1 → v2 (فقط ردیف‌هایی که هنوز منتقل نشده‌اند). @return array<string,int>
+     */
+    public static function migrateV1(): array
+    {
+        $c = static function (string $t): string { return Database::t($t); };
+        $counts = ['rooms' => 0, 'members' => 0, 'pending' => 0, 'sessions' => 0, 'logs' => 0, 'events' => 0, 'users_seen' => 0];
+        if (Database::isSqlite()) {
+            // در تست، v1 schema را تست‌ها می‌سازند؛ همان کوئری‌ها
+        }
+        return Database::tx(static function () use ($c, $counts): array {
+            // 1) گروه‌ها → اتاق‌ها
+            if (Database::tableExists('groups')) {
+                $rows = Database::all("SELECT g.* FROM {$c('groups')} g LEFT JOIN {$c('rooms')} r ON r.id = g.id WHERE r.id IS NULL");
+                $usedSlugs = array_map('strval', array_column(Database::all("SELECT slug FROM {$c('rooms')}"), 'slug'));
+                foreach ($rows as $g) {
+                    $slug = slugify((string)$g['name']);
+                    if ($slug === '' || in_array($slug, $usedSlugs, true)) { $slug = 'room-' . substr((string)$g['id'], -6); }
+                    $usedSlugs[] = $slug;
+                    Database::insert('rooms', [
+                        'id' => (string)$g['id'], 'slug' => $slug, 'code' => (string)$g['code'], 'name' => (string)$g['name'], 'description' => (string)($g['description'] ?? ''),
+                        'theme' => RoomTheme::forId((string)$g['id']), 'owner_id' => (string)$g['manager_id'],
+                        'is_public' => 1, 'require_approval' => 1, 'min_daily_min' => (int)($g['min_daily_min'] ?? 60), 'max_break_min' => (int)($g['max_break_min'] ?? 15),
+                        'focus_mode' => (int)($g['focus_mode'] ?? 0), 'chat_enabled' => 1, 'created_at' => (string)$g['created_at'],
+                    ]);
+                    $counts['rooms']++;
+                }
+                // 2) اعضا
+                $counts['members'] = Database::run("INSERT INTO {$c('room_members')} (room_id, user_id, status, joined_at, decided_at)
+                    SELECT gm.group_id, gm.user_id, 'active', gm.joined_at, gm.joined_at FROM {$c('group_members')} gm
+                    LEFT JOIN {$c('rooms')} r ON r.id = gm.group_id
+                    WHERE r.id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM {$c('room_members')} rm WHERE rm.room_id = gm.group_id AND rm.user_id = gm.user_id)")->rowCount();
+                // 3) درخواست‌های در انتظار
+                if (Database::tableExists('join_requests')) {
+                    $counts['pending'] = Database::run("INSERT INTO {$c('room_members')} (room_id, user_id, status, joined_at)
+                        SELECT j.group_id, j.user_id, 'pending', j.created_at FROM {$c('join_requests')} j
+                        LEFT JOIN {$c('rooms')} r ON r.id = j.group_id
+                        WHERE r.id IS NOT NULL AND j.status = 'pending' AND NOT EXISTS (SELECT 1 FROM {$c('room_members')} rm WHERE rm.room_id = j.group_id AND rm.user_id = j.user_id)")->rowCount();
+                }
+            }
+            // 4) جلسه‌ها → جلسه‌های مطالعه + ثبت در study_logs
+            if (Database::tableExists('sessions')) {
+                $counts['sessions'] = Database::run("INSERT INTO {$c('study_sessions')} (id, user_id, room_id, room_session_id, source, started_at, ended_at, minutes, date_key, created_at)
+                    SELECT s.id, s.user_id, s.group_id, NULL, 'v1', s.started_at, s.ended_at, s.minutes, s.date_key, s.ended_at FROM {$c('sessions')} s
+                    WHERE NOT EXISTS (SELECT 1 FROM {$c('study_sessions')} x WHERE x.id = s.id)")->rowCount();
+                $counts['logs'] = Database::run("INSERT INTO {$c('study_logs')} (user_id, day, type, minutes, count, note, session_id, created_at)
+                    SELECT s.user_id, s.date_key, 'study', s.minutes, 0, '', s.id, s.ended_at FROM {$c('study_sessions')} s
+                    WHERE NOT EXISTS (SELECT 1 FROM {$c('study_logs')} l WHERE l.session_id = s.id)")->rowCount();
+            }
+            // 5) اسلات‌های برنامه → رویداد تقویم
+            if (Database::tableExists('plan_slots') && Database::tableExists('plan_days')) {
+                $counts['events'] = Database::run("INSERT INTO {$c('calendar_events')} (id, user_id, day, type, title, body, start_time, end_time, minutes, subject, done_at, source_id, created_at, updated_at)
+                    SELECT sl.id, d.user_id, d.date_key, 'plan', sl.title, sl.subject, sl.start_time, sl.end_time, sl.minutes, sl.subject, CASE WHEN sl.is_done = 1 THEN " . Database::pdo()->quote(Database::now()) . " ELSE NULL END, sl.id, " . Database::pdo()->quote(Database::now()) . ", " . Database::pdo()->quote(Database::now()) . "
+                    FROM {$c('plan_slots')} sl JOIN {$c('plan_days')} d ON d.id = sl.day_id
+                    WHERE sl.kind <> 'break' AND sl.start_time IS NOT NULL AND sl.start_time <> '' AND NOT EXISTS (SELECT 1 FROM {$c('calendar_events')} e WHERE e.source_id = sl.id)")->rowCount();
+            }
+            // 6) last_seen_at
+            $counts['users_seen'] = Database::run("UPDATE {$c('users')} SET last_seen_at = last_login WHERE last_seen_at IS NULL AND last_login IS NOT NULL")->rowCount();
+            return $counts;
+        });
+    }
+
+    /** @return array<string, array{rows: int, status: string}> */
+    public static function tableStatus(): array
+    {
+        $out = [];
+        foreach (array_keys(Schema::tables()) as $t) {
+            if (!Database::tableExists($t)) { $out[$t] = ['rows' => 0, 'status' => 'missing']; continue; }
+            try { $out[$t] = ['rows' => (int)Database::val('SELECT COUNT(*) FROM ' . Database::t($t)), 'status' => 'ok']; }
+            catch (\Throwable $e) { $out[$t] = ['rows' => 0, 'status' => 'error']; }
+        }
+        return $out;
+    }
+
+    public static function dbInfo(): array
+    {
+        $pdo = Database::pdo();
+        $v = $pdo->getAttribute(PDO::ATTR_SERVER_VERSION);
+        $cfg = Config::get('db', []);
+        return ['server' => (string)$v, 'host' => (string)($cfg['DB_HOST'] ?? ''), 'name' => (string)($cfg['DB_NAME'] ?? ''), 'prefix' => Database::prefix(), 'config_file' => Config::databaseFile(Config::root())];
+    }
+
+    /** نوشتن فایل تنظیمات دیتابیس (اول خارج از ریشهٔ عمومی، وگرنه config/database.php) */
+    public static function writeDatabaseConfig(array $cfg): array
+    {
+        $root = Config::root();
+        $docRoot = (string)($_SERVER['DOCUMENT_ROOT'] ?? '');
+        $targets = [];
+        if ($docRoot !== '') { $targets[] = rtrim(dirname($docRoot), '/\\') . '/sn-config'; }
+        $targets[] = $root . '/config';
+        $content = "<?php\n// Study Nest — تنظیمات دیتابیس (این فایل را به اشتراک نگذار؛ در گیت نادیده گرفته می‌شود)\nreturn [\n"
+            . "    'DB_HOST'   => " . var_export((string)$cfg['DB_HOST'], true) . ",\n"
+            . "    'DB_PORT'   => " . (int)($cfg['DB_PORT'] ?? 3306) . ",\n"
+            . "    'DB_NAME'   => " . var_export((string)$cfg['DB_NAME'], true) . ",\n"
+            . "    'DB_USER'   => " . var_export((string)$cfg['DB_USER'], true) . ",\n"
+            . "    'DB_PASS'   => " . var_export((string)($cfg['DB_PASS'] ?? ''), true) . ",\n"
+            . "    'DB_PREFIX' => " . var_export((string)($cfg['DB_PREFIX'] ?? 'sn_'), true) . ",\n"
+            . "    'TEST_KEY'  => " . var_export((string)($cfg['TEST_KEY'] ?? ''), true) . ",\n"
+            . "    'DEBUG'     => false,\n"
+            . "];\n";
+        foreach ($targets as $dir) {
+            if (!is_dir($dir)) { @mkdir($dir, 0775, true); }
+            if (!is_dir($dir) || !is_writable($dir)) { continue; }
+            $file = $dir . '/database.php';
+            if (file_put_contents($file, $content, LOCK_EX) === false) { continue; }
+            @chmod($file, 0640);
+            return ['ok' => true, 'file' => $file, 'outside_root' => strpos($file, $root) !== 0];
+        }
+        return ['ok' => false, 'content' => $content];
+    }
+}
+
+/** انتخاب تم تصویری اتاق بر اساس شناسه (پایدار) */
+final class RoomTheme
+{
+    public static function forId(string $id): string
+    {
+        $sum = 0;
+        foreach (str_split($id) as $ch) { $sum += ord($ch); }
+        $themes = \App\Models\Room::THEMES;
+        return $themes[$sum % count($themes)];
+    }
+}
