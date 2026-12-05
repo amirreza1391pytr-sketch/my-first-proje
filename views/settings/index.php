@@ -24,6 +24,7 @@ $errors = [];
           <button class="btn btn-ghost" type="button" data-pwa-diag-run><?= icon('wifi') ?> بررسی وضعیت نصب</button>
         </div>
         <ul class="diag-list" data-pwa-diag aria-live="polite" aria-label="وضعیت نصب اپلیکیشن"><li class="diag-item"><span class="muted small">در حال بررسی…</span></li></ul>
+        <p class="muted small" style="margin-top:8px">خروجی کامل سمت سرور (برای ارسال به پشتیبانی): <a href="<?= e(url('/pwa-diag')) ?>" target="_blank" rel="noopener" dir="ltr"><?= e(url('/pwa-diag')) ?></a></p>
         <p class="hint muted small" style="margin-top:10px">آیفون: Share ← Add to Home Screen · اندروید/دسکتاپ: منوی مرورگر ← «نصب برنامه»</p>
       </section>
       <?php elseif ($section === 'account'): ?>

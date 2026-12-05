@@ -627,6 +627,11 @@ check('app.js: شروع/پایان مطالعه بدون بارگذاری (SN.se
 check('دستاوردها: هفتهٔ پرکار، هدف‌گذار، رکوردشکن اضافه شدند (۱۳)', count(\App\Services\Stats::achievements((string)\App\Core\Auth::id(), Jalali::today())) === 13);
 $setApp = dispatch('GET', '/settings?s=app');
 check('نصب: راهنمای نصب مخصوص پلتفرم + تشخیص وضعیت (pwa.js) و فهرست وضعیت در تنظیمات', strpos((string)file_get_contents(App\Core\Config::root() . '/assets/js/pwa.js'), 'SN.pwaDiag') !== false && strpos((string)file_get_contents(App\Core\Config::root() . '/assets/js/pwa.js'), 'در انتظار مرورگر') !== false && strpos($setApp->body, 'data-pwa-diag') !== false && strpos($setApp->body, 'data-pwa-diag-run') !== false);
+$pwaDiag = dispatch('GET', '/pwa-diag');
+$pwaDiagJson = json_decode((string)$pwaDiag->body, true);
+check('نصب: /pwa-diag عمومی و مستقل از دیتابیس (خروجی JSON با وضعیت sw.js/.htaccess/آیکون/DB)', $pwaDiag->status === 200 && is_array($pwaDiagJson) && ($pwaDiagJson['ok'] ?? false) === true && isset($pwaDiagJson['sw_js'], $pwaDiagJson['htaccess'], $pwaDiagJson['icons'], $pwaDiagJson['db']) && ($pwaDiagJson['sw_js']['exists'] ?? false) === true && (string)($pwaDiagJson['htaccess']['manifest_mime'] ?? '') === '1' && strpos((string)$pwaDiag->finalHeaders()['Content-Type'], 'json') !== false);
+$swSrc = (string)file_get_contents(App\Core\Config::root() . '/sw.js');
+check('نصب: SW — manifest شبکه-اول و فقط JSON سالم کش می‌شود، ۵۰۳ِ SW با statusText متمایز، پیش‌کش محدود', strpos($swSrc, 'manifestFirst') !== false && strpos($swSrc, 'isManifestResponse') !== false && strpos($swSrc, 'Offline (SW)') !== false && strpos($swSrc, "VERSION = 'darsbox-3.0.0-2'") !== false && strpos($swSrc, 'slice(0, 12)') !== false);
 check('سالن: اسکلت اعضا فقط در اولین بارگذاری با تیک ۱ ثانیه‌ای (rooms.js)', strpos((string)file_get_contents(App\Core\Config::root() . '/assets/js/rooms.js'), 'tickSkeleton') !== false && strpos($roomPage->body, 'id="membersSkeleton"') !== false);
 check('تنظیمات ← اپلیکیشن: دکمهٔ نصب + بررسی نسخه', $setApp->status === 200 && strpos($setApp->body, 'data-install-btn') !== false && strpos($setApp->body, 'data-install-btn hidden') === false && strpos($setApp->body, 'دانلود روی این دستگاه') !== false && strpos($setApp->body, 'data-sw-check') !== false);
 $authed = dispatch('GET', '/');

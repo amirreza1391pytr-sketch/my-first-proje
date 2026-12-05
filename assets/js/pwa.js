@@ -202,6 +202,23 @@ window.SN = window.SN || {};
       return { ok: r.ok && goodType, text: r.ok ? 'OK (' + ct.split(';')[0] + ')' : 'HTTP ' + r.status, hint: goodType ? '' : 'نوع محتوا باید application/manifest+json یا JSON باشد.', data: m };
     } catch (e) { return { ok: false, text: 'خوانده نشد', hint: 'manifest یا در دسترس نیست یا JSON معتبر برنمی‌گرداند.' }; }
   }
+  async function serverCheck() {
+    try {
+      const r = await fetch(SN.url('/pwa-diag'), { cache: 'no-store', credentials: 'same-origin' });
+      const d = await r.json();
+      const bad = [];
+      if (d.scheme !== 'https') { bad.push('سرور درخواست را http دیده'); }
+      if (!d.sw_js || !d.sw_js.exists) { bad.push('sw.js در ریشه نیست'); }
+      if (!d.htaccess || !d.htaccess.exists) { bad.push('.htaccess نیست'); } else { if (!d.htaccess.manifest_mime) { bad.push('.htaccess قدیمی (بدون AddType manifest)'); } if (!d.htaccess.rewrite) { bad.push('.htaccess بدون قاعدهٔ مسیریابی'); } }
+      if (!d.db || !d.db.configured) { bad.push('config/database.php تنظیم نشده'); }
+      else if (d.db.missing_tables && d.db.missing_tables.length) { bad.push('جدول غایب: ' + d.db.missing_tables.join('، ')); }
+      if (d.db && d.db.error) { bad.push('خطای دیتابیس: ' + String(d.db.error).slice(0, 120)); }
+      const iconBad = Object.keys(d.icons || {}).filter((k) => !d.icons[k]);
+      if (iconBad.length) { bad.push('آیکون نیست: ' + iconBad.join('، ')); }
+      const text = 'PHP ' + d.php + ' · ' + d.scheme + '://' + d.host + ' · ' + d.app + ' · sw.js ' + (d.sw_js && d.sw_js.exists ? d.sw_js.version : '—');
+      return { ok: bad.length === 0, text: bad.length ? text : text + ' · همه‌چیز سرور ✓', hint: bad.join(' | '), data: d };
+    } catch (e) { return { ok: false, text: '/pwa-diag خوانده نشد', hint: 'شاید .htaccess قدیمی باشد یا فایل‌های app/ کامل آپلود نشده باشند.' }; }
+  }
   async function iconsCheck(m) {
     if (!m || !m.icons) { return { ok: false, text: 'بدون manifest' }; }
     const pick = (sz) => m.icons.find((i) => String(i.sizes) === sz && (i.purpose || 'any') === 'any');
@@ -214,13 +231,14 @@ window.SN = window.SN || {};
   SN.pwaDiag = async function () {
     const pf = platformInfo();
     const manifest = await manifestCheck();
-    const [sw, icons] = await Promise.all([swState(), iconsCheck(manifest.data)]);
+    const [sw, icons, server] = await Promise.all([swState(), iconsCheck(manifest.data), serverCheck()]);
     return [
       { id: 'secure', label: 'اتصال امن (https معتبر)', ok: secure && window.isSecureContext !== false, text: secure ? (window.isSecureContext === false ? 'گواهی نامعتبر (isSecureContext=false)' : 'https') : 'http', hint: 'اگر کنار آدرس هشدار گواهی می‌بینی، مرورگر Service Worker و نصب را فعال نمی‌کند؛ اول هشدار را برطرف کن.' },
       { id: 'frame', label: 'صفحه داخل قاب (iframe) نیست', ok: !inFrame(), text: inFrame() ? 'داخل iframe' : 'تب مستقل', hint: 'مرورگر داخل iframe پنجرهٔ نصب نمی‌دهد؛ آدرس سایت را در تب جدید باز کن.' },
       { id: 'sw', label: 'Service Worker', ok: sw.ok, text: sw.text, hint: sw.hint || '' },
       { id: 'manifest', label: 'Manifest', ok: manifest.ok, text: manifest.text, hint: manifest.hint || '' },
       { id: 'icons', label: 'آیکون‌های ۱۹۲ و ۵۱۲', ok: icons.ok, text: icons.text, hint: icons.hint || '' },
+      { id: 'server', label: 'سرور (PHP، https، sw.js، .htaccess، دیتابیس)', ok: server.ok, text: server.text, hint: server.hint || '' },
       { id: 'installable', label: 'مرورگر پنجرهٔ نصب می‌دهد', ok: !!deferredPrompt || installed, text: installed ? 'نصب‌شده' : (deferredPrompt ? 'بله (beforeinstallprompt)' : 'هنوز نه'), hint: pf.ios ? 'در iOS مرورگر پنجرهٔ نصب به سایت نمی‌دهد؛ نصب از Share ← Add to Home Screen.' : (pf.browser === 'Firefox' ? 'فایرفاکس beforeinstallprompt ندارد؛ نصب از منوی مرورگر.' : 'در کروم/اج اگر همهٔ موارد بالا ✔ است، چند ثانیه صبر کن تا Service Worker فعال شود یا صفحه را رفرش کن؛ از منوی مرورگر هم می‌توانی «Install app» را بزنی.') },
       { id: 'mode', label: 'حالت اجرا', ok: true, text: isStandalone() ? 'standalone (از آیکون اپ)' : 'مرورگر' },
       { id: 'browser', label: 'مرورگر / دستگاه', ok: true, text: pf.label },
@@ -268,7 +286,10 @@ window.SN = window.SN || {};
     // وقتی SW کنترل صفحه را گرفت، دارایی‌های همین صفحه را هم پیش‌کش کن (برای آفلاین)
     navigator.serviceWorker.ready.then((reg) => {
       if (!navigator.serviceWorker.controller) { return; }
-      const urls = Array.from(document.querySelectorAll('link[rel="stylesheet"][href], script[src]')).map((el) => el.href || el.src).filter((u) => u.indexOf(location.origin) === 0);
+      // فقط CSSهای همین صفحه + حداکثر ۳ اسکریپت اصلی (بقیهٔ دارایی‌ها با SWR در طول استفاده کش می‌شوند)
+      const css = Array.from(document.querySelectorAll('link[rel="stylesheet"][href]')).map((el) => el.href);
+      const js = Array.from(document.scripts).map((s) => s.src).filter(Boolean).slice(0, 3);
+      const urls = css.concat(js).filter((u) => u.indexOf(location.origin) === 0).slice(0, 12);
       if (reg.active && urls.length) { reg.active.postMessage({ type: 'CACHE_URLS', urls: urls }); }
     }).catch(() => {});
   }

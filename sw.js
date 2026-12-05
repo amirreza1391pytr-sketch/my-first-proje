@@ -10,7 +10,7 @@
    فایل کاملاً ایستا است؛ مسیر پایه (نصب در زیرپوشه) از self.registration.scope خوانده می‌شود.
    ===================================================================================== */
 'use strict';
-const VERSION = 'darsbox-3.0.0-1';
+const VERSION = 'darsbox-3.0.0-2';
 const CACHE_SHELL = VERSION + '-shell';    // offline + manifest
 const CACHE_PAGES = VERSION + '-pages';   // صفحه‌های عمومی
 const CACHE_ASSETS = VERSION + '-assets'; // /assets/*
@@ -27,7 +27,10 @@ function relPath(url) {
   return url.pathname.slice(BASE.length).replace(/^\/+|\/+$/g, '');
 }
 function isPublicPage(p) { return PUBLIC_PATHS.indexOf(p) !== -1; }
-function isAsset(p) { return p.indexOf('assets/') === 0 || p.indexOf('uploads/') === 0 || p === 'favicon.ico' || p === 'manifest.webmanifest'; }
+function isAsset(p) { return p.indexOf('assets/') === 0 || p.indexOf('uploads/') === 0 || p === 'favicon.ico'; }
+function isManifest(p) { return p === 'manifest.webmanifest'; }
+/** فقط پاسخ JSON/manifest معتبر است (وگرنه صفحهٔ خطای HTML هاست بوده و نباید کش شود) */
+function isManifestResponse(r) { if (!r || !r.ok) { return false; } const ct = (r.headers.get('content-type') || '').toLowerCase(); return ct.indexOf('json') !== -1 || ct.indexOf('manifest') !== -1; }
 function isNeverCached(p) { return p.indexOf('api/') === 0 || p === 'install' || p === 'install.php' || p === 'test' || p.indexOf('auth/') === 0 || p.indexOf('study/') === 0; }
 
 async function cachePut(cacheName, request, response) {
@@ -42,7 +45,15 @@ async function cachePut(cacheName, request, response) {
   } catch (e) { /* کش اختیاری است */ }
 }
 function offlineJson() {
-  return new Response(JSON.stringify({ ok: false, error: 'offline' }), { status: 503, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+  // statusText عمداً متمایز است تا در کنسول مرورگر، ۵۰۳ِ ساختهٔ SW از ۵۰۳ِ خود هاست جدا شود
+  return new Response(JSON.stringify({ ok: false, error: 'offline' }), { status: 503, statusText: 'Offline (SW)', headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+/** manifest: network-first؛ فقط نسخهٔ سالم کش می‌شود؛ آفلاین → آخرین نسخهٔ سالم */
+async function manifestFirst(request) {
+  const res = await networkFirst(request, NAV_TIMEOUT_MS);
+  if (res) { if (isManifestResponse(res)) { await cachePut(CACHE_SHELL, request, res); } return res; }
+  const shell = await caches.open(CACHE_SHELL);
+  return (await shell.match(request, { ignoreVary: true })) || new Response('{}', { status: 503, statusText: 'Offline (SW)', headers: { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 async function networkFirst(request, timeoutMs) {
   const ctrl = new AbortController();
@@ -83,7 +94,12 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const shell = await caches.open(CACHE_SHELL);
     for (const p of ['offline', 'manifest.webmanifest']) {
-      try { const r = await fetch(scope.origin + BASE + p, { cache: 'reload', credentials: 'same-origin' }); if (r.ok) { await shell.put(scope.origin + BASE + p, r); } } catch (e) { /* ignore */ }
+      try {
+        const r = await fetch(scope.origin + BASE + p, { cache: 'reload', credentials: 'same-origin' });
+        if (!r.ok) { continue; }
+        if (p === 'manifest.webmanifest' && !isManifestResponse(r)) { continue; }   // صفحهٔ خطای HTML را جایش کش نکن
+        await shell.put(scope.origin + BASE + p, r);
+      } catch (e) { /* ignore */ }
     }
   })());
 });
@@ -100,7 +116,9 @@ self.addEventListener('message', (event) => {
   const data = event.data || {};
   if (data.type === 'SKIP_WAITING') { self.skipWaiting(); }
   if (data.type === 'CACHE_URLS' && Array.isArray(data.urls)) {
-    event.waitUntil((async () => { const c = await caches.open(CACHE_ASSETS); for (const u of data.urls.slice(0, 60)) { try { const r = await fetch(u, { cache: 'reload' }); if (r.ok) { await c.put(u, r); } } catch (e) { /* ignore */ } } })());
+    // فقط دارایی‌های همین سایت و حداکثر ۱۲ فایل (پرهیز از رگبار درخواست به هاست اشتراکی)
+    const urls = data.urls.filter((u) => typeof u === 'string' && u.indexOf(scope.origin + BASE + 'assets/') === 0).slice(0, 12);
+    event.waitUntil((async () => { const c = await caches.open(CACHE_ASSETS); for (const u of urls) { try { const r = await fetch(u, { cache: 'reload' }); if (r.ok) { await c.put(u, r); } } catch (e) { /* ignore */ } } })());
   }
 });
 
@@ -114,6 +132,7 @@ self.addEventListener('fetch', (event) => {
     if (p.indexOf('api/') === 0) { event.respondWith(fetch(req).catch(() => offlineJson())); }
     return;
   }
+  if (isManifest(p)) { event.respondWith(manifestFirst(req)); return; }
   if (isAsset(p)) { event.respondWith(staleWhileRevalidate(req)); return; }
   if (req.mode === 'navigate') { event.respondWith(handleNavigation(req)); return; }
 });

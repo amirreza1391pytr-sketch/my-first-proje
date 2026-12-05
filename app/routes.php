@@ -29,6 +29,7 @@ return static function (\App\Core\Router $r): void {
     // PWA: manifest پویا و صفحهٔ آفلاین (بدون میان‌افزار installed؛ حتی قبل از نصب جواب می‌دهند)
     $r->get('/manifest.webmanifest', [PwaController::class, 'manifest']);
     $r->get('/offline', [PwaController::class, 'offline']);
+    $r->get('/pwa-diag', [PwaController::class, 'diag']);   // تشخیص نصب (عمومی، بدون دیتابیس): خروجی JSON برای کاربر/پشتیبانی
     $r->get('/login', [AuthController::class, 'showLogin'], ['guest']);
     $r->get('/register', [AuthController::class, 'showRegister'], ['guest']);
     $r->post('/auth/login', [AuthController::class, 'login'], ['guest']);

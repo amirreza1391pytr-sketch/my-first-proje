@@ -37,7 +37,7 @@ $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 ini_set('session.save_path', '/preview/sessions');
 Session::start();
 $path = '/' . trim((string)(parse_url($uri, PHP_URL_PATH) ?? '/'), '/');
-if (in_array($path, ['/', '/login', '/register', '/offline'], true) || ($method === 'POST' && $path === '/auth/login')) {
+if (in_array($path, ['/', '/login', '/register', '/offline', '/pwa-diag'], true) || ($method === 'POST' && $path === '/auth/login')) {
     Session::destroy(); Session::start();   // صفحات مهمان در پیش‌نمایش هم قابل دیدن باشند
 }
 
@@ -67,7 +67,7 @@ if ($demo === null) {
     \App\Models\Message::post((string)$room->id, 'u_reza', 'بله، من ۸ می‌آیم.');
 }
 // توجه: اینجا Auth::check() را صدا نمی‌زنیم تا کش Auth قبل از خواندن نشست پر نشود
-if (!Session::has('uid') && !in_array($path, ['/', '/login', '/register', '/offline'], true)) {
+if (!Session::has('uid') && !in_array($path, ['/', '/login', '/register', '/offline', '/pwa-diag'], true)) {
     $demo = \App\Models\User::findByUsername('demo');
     if ($demo !== null) {
         Database::run('INSERT OR REPLACE INTO {t:user_sessions} (sid_hash, user_id, ip, user_agent, created_at, last_seen_at, revoked_at) VALUES (?, ?, ?, ?, ?, ?, NULL)', ['preview-session', (string)$demo->id, '127.0.0.1', 'preview', Database::now(), Database::now()]);

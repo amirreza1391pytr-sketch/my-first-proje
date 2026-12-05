@@ -34,6 +34,11 @@ window.SN = window.SN || {};
     if (res.status === 401 && !opts.silent401) { location.href = SN.url('/login?next=' + encodeURIComponent(location.pathname + location.search)); throw Object.assign(new Error('unauthorized'), { data }); }
     if (res.status === 503 && data && data.error === 'offline') { if (SN.netOffline) { SN.netOffline(); } throw Object.assign(new Error('offline'), { data }); }
     if (res.status === 419) { location.reload(); throw Object.assign(new Error('csrf'), { data }); }
+    if (res.status === 503 && !(data && data.error)) {
+      // ۵۰۳ِ خودِ هاست (صفحهٔ HTML «Service Unavailable») یا پاسخ خالی — یک بار به کاربر بگو
+      if (!SN._host503Shown) { SN._host503Shown = true; if (SN.toast) { SN.toast('سرور موقتاً پاسخ نمی‌دهد (۵۰۳). اگر ادامه داشت چند دقیقه بعد دوباره امتحان کن.', 'warn'); } }
+      throw Object.assign(new Error('host-503'), { data: { ok: false, error: 'host-503', status: res.status } });
+    }
     if (res.status === 503 && data && data.error === 'not-installed') {
       // برنامه نصب نشده (تنظیمات دیتابیس نیست یا جدولی کم است) — یک بار در صفحه بگو
       if (!SN._notInstalledShown) { SN._notInstalledShown = true; if (SN.toast) { SN.toast('برنامه نصب نشده است (' + (data.reason === 'tables-missing' ? 'جدول‌های غایب: ' + (data.missing || []).join('، ') : 'تنظیمات دیتابیس نیست') + ') — صفحهٔ /install را اجرا کن.', 'error'); } }
