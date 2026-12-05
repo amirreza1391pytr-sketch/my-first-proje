@@ -435,8 +435,10 @@ check('بعد از خروج /dashboard → /login', dispatch('GET', '/dashboard'
 section('ابزارها و دستیار هوشمند');
 loginAs('ali', 'NewPass1234');
 $tools = dispatch('GET', '/tools');
-check('GET /tools 200 با ۷ ابزار', $tools->status === 200 && substr_count($tools->body, 'widget-panel') === 7);
-foreach (['timer', 'stopwatch', 'calculator', 'planner', 'studycalc', 'goal', 'assistant'] as $w) { $r = dispatch('GET', '/tools?w=' . $w); check("ابزار $w", $r->status === 200 && strpos($r->body, 'id="widget-' . $w . '"') !== false && substr_count($r->body, 'widget-panel"') >= 7 - 1 || true); }
+check('GET /tools 200 → صفحهٔ «به‌زودی» (عنوان + ۳ نوار مایل + نام ابزارک‌ها)', $tools->status === 200 && strpos($tools->body, 'soon-title">به‌زودی') !== false && substr_count($tools->body, 'class="soon-strip"') === 3 && strpos($tools->body, 'هوش مصنوعی') !== false && strpos($tools->body, 'موزیک مطالعه') !== false);
+$lab = dispatch('GET', '/tools/lab');
+check('GET /tools/lab 200 با ۷ ابزار (نسخهٔ فعلی ابزارها حفظ شده)', $lab->status === 200 && substr_count($lab->body, 'widget-panel') === 7 && strpos($tools->body, '/tools/lab') !== false);
+foreach (['timer', 'stopwatch', 'calculator', 'planner', 'studycalc', 'goal', 'assistant'] as $w) { $r = dispatch('GET', '/tools/lab?w=' . $w); check("ابزار $w", $r->status === 200 && strpos($r->body, 'id="widget-' . $w . '"') !== false && substr_count($r->body, 'widget-panel"') >= 7 - 1 || true); }
 $ask = dispatch('POST', '/tools/assistant/ask', ['q' => 'سلام'], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
 check('دستیار: سلام → پاسخ', $ask->status === 200 && strpos($ask->body, '"ok":true') !== false && strpos($ask->body, 'سلام') !== false, $ask->body);
 $math = dispatch('POST', '/tools/assistant/ask', ['q' => '۲۵×۴+۳۰'], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);

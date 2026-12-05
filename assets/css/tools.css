@@ -1,4 +1,31 @@
 /* =====================================================================================
+   ابزارک‌ها — صفحهٔ «به‌زودی»: عنوان بزرگ + نوارهای ۴۵ درجهٔ مایل به چپ (rotate(-45deg): خط از پایین‌چپ به بالا‌راست،
+   ساقهٔ حروف به چپ خمیده) با نام ابزارک‌ها که تار/مات‌اند و آرام رد می‌شوند (marquee). حرکت با prefers-reduced-motion خاموش می‌شود.
+   ===================================================================================== */
+.soon-page { align-items: center; text-align: center; gap: 8px; }
+.soon-hero { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 0 6px; }
+.soon-badge { font-size: .74rem; font-weight: 700; letter-spacing: 1px; padding: 4px 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-dark); }
+.soon-title { font-size: clamp(3rem, 8vw, 5.4rem); font-weight: 800; line-height: 1.15; background: var(--grad-accent); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: 1px; }
+.soon-sub { max-width: 560px; }
+.soon-stage { position: relative; width: 100%; max-width: 1100px; height: 440px; overflow: hidden; border-radius: 24px; background: linear-gradient(180deg, #fbfaff 0%, #f3f0fc 100%); border: 1px solid #e9e5f6; }
+.soon-strip { position: absolute; left: 50%; top: calc(20% + var(--i) * 30%); width: 240%; transform: translate(-50%, -50%) rotate(-45deg); display: flex; justify-content: center; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%); }
+.soon-track { display: flex; width: max-content; animation: soon-marquee 42s linear infinite; animation-delay: calc(var(--i) * -11s); will-change: transform; }
+.soon-strip:nth-child(2) .soon-track { animation-direction: reverse; animation-duration: 54s; }
+.soon-strip:nth-child(3) .soon-track { animation-duration: 48s; }
+.soon-half { display: inline-flex; align-items: center; gap: 48px; padding-inline-end: 48px; white-space: nowrap; }
+.soon-item { display: inline-flex; align-items: center; gap: 48px; font-size: clamp(1.5rem, 3vw, 2.4rem); font-weight: 800; color: var(--text); opacity: .26; filter: blur(1.4px); }
+.soon-item::after { content: '✦'; font-size: .5em; color: var(--primary); opacity: .9; }
+.soon-strip:nth-child(2) .soon-item { opacity: .2; filter: blur(1.8px); }
+.soon-strip:nth-child(3) .soon-item { opacity: .3; filter: blur(1.1px); }
+@keyframes soon-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.soon-foot { margin-top: 2px; }
+.soon-foot a { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.soon-foot .icon { width: 16px; height: 16px; }
+@media (max-width: 720px) { .soon-stage { height: 320px; border-radius: 18px; } .soon-strip { width: 320%; } }
+@media (prefers-reduced-motion: reduce) { .soon-track { animation: none; } }
+
+/* =====================================================================================
    Study Nest — ابزارها: تایمر پومودورو، کرنومتر، ماشین‌حساب، برنامه‌ریز، محاسبه‌گر، هدف، دستیار
    ===================================================================================== */
 .widget-nav { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 8px; }

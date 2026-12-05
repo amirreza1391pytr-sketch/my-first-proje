@@ -13,7 +13,7 @@
     const id = a.getAttribute('data-widget-tab');
     $$('.widget-tab').forEach((t) => t.classList.toggle('is-active', t === a));
     $$('.widget-panel').forEach((p) => { p.hidden = p.id !== 'widget-' + id; });
-    history.replaceState(null, '', SN.url('/tools?w=' + id));
+    history.replaceState(null, '', SN.url('/tools/lab?w=' + id));
   }));
   function $$(s, r) { return Array.from((r || document).querySelectorAll(s)); }
 

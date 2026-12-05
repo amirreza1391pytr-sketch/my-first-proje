@@ -37,7 +37,7 @@ $today = \App\Core\Jalali::today(); ?>
         <div class="dropdown-user"><?= avatar_html($me, 44) ?><div><strong><?= e($me->displayName()) ?></strong><small dir="ltr">@<?= e($me->username) ?></small></div></div>
         <a href="<?= e(url('/profile')) ?>"><?= icon('user') ?> پروفایل</a>
         <a href="<?= e(url('/settings')) ?>"><?= icon('settings') ?> تنظیمات</a>
-        <a href="<?= e(url('/tools?w=assistant')) ?>"><?= icon('sparkles') ?> دستیار هوشمند</a>
+        <a href="<?= e(url('/tools/lab?w=assistant')) ?>"><?= icon('sparkles') ?> دستیار هوشمند</a>
         <?php if ((string)$me->role === 'admin'): ?><a href="<?= e(url('/admin')) ?>"><?= icon('shield') ?> پنل مدیر</a><?php endif; ?>
         <form method="post" action="<?= e(url('/auth/logout')) ?>" data-confirm="می‌خواهی خارج شوی؟"><?= csrf_field() ?><button type="submit"><?= icon('logout') ?> خروج</button></form>
       </div>

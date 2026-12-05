@@ -14,7 +14,7 @@ $weekStart = \App\Core\Jalali::weekOf($today)['start'];
   </section>
 
   <nav class="widget-nav card" aria-label="ابزارها">
-    <?php foreach ($meta as $k => [$ic, $lab]): ?><a class="widget-tab <?= $widget === $k ? 'is-active' : '' ?>" href="<?= e(url('/tools?w=' . $k)) ?>" data-widget-tab="<?= e($k) ?>"><?= icon($ic) ?><span><?= e($lab) ?></span></a><?php endforeach; ?>
+    <?php foreach ($meta as $k => [$ic, $lab]): ?><a class="widget-tab <?= $widget === $k ? 'is-active' : '' ?>" href="<?= e(url('/tools/lab?w=' . $k)) ?>" data-widget-tab="<?= e($k) ?>"><?= icon($ic) ?><span><?= e($lab) ?></span></a><?php endforeach; ?>
   </nav>
 
   <section class="widget-panel" id="widget-timer" <?= $widget === 'timer' ? '' : 'hidden' ?>>

@@ -92,7 +92,8 @@ return static function (\App\Core\Router $r): void {
     $r->post('/notifications/read-all', [NotificationController::class, 'readAll'], ['installed', 'auth']);
     $r->post('/notifications/{id}/read', [NotificationController::class, 'read'], ['installed', 'auth']);
 
-    $r->get('/tools', [ToolsController::class, 'index'], ['installed', 'auth']);
+    $r->get('/tools', [ToolsController::class, 'soon'], ['installed', 'auth']);
+    $r->get('/tools/lab', [ToolsController::class, 'index'], ['installed', 'auth']);
     $r->post('/tools/assistant/ask', [ToolsController::class, 'ask'], ['installed', 'auth']);
     $r->post('/tools/assistant/forget/{id}', [ToolsController::class, 'forget'], ['installed', 'auth']);
     $r->get('/tools/assistant/learned', [ToolsController::class, 'learned'], ['installed', 'auth']);

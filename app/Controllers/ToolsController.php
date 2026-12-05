@@ -9,10 +9,22 @@ use App\Services\Assistant;
 use App\Services\SessionService;
 use App\Services\Stats;
 
-/** Study Nest — ابزارها: تایمر، کرنومتر، ماشین‌حساب، برنامه‌ریز، محاسبه‌گر زمان مطالعه، هدف روزانه، دستیار هوشمند */
+/**
+ * Study Nest — ابزارک‌ها
+ *  • /tools      → صفحهٔ «به‌زودی» (نام ابزارک‌ها روی نوارهای مایلِ ۴۵ درجه، مات و در حال رد شدن)
+ *  • /tools/lab  → ابزارهای فعلی: تایمر، کرنومتر، ماشین‌حساب، برنامه‌ریز، محاسبه‌گر زمان مطالعه، هدف روزانه، دستیار هوشمند
+ */
 final class ToolsController extends Controller
 {
     public const WIDGETS = ['timer', 'stopwatch', 'calculator', 'planner', 'studycalc', 'goal', 'assistant'];
+
+    /** @return array<int, string> */
+    public const COMING_SOON = ['هوش مصنوعی', 'موزیک مطالعه', 'پومودورو هوشمند', 'ماشین‌حساب', 'فلش‌کارت', 'نقشهٔ ذهنی', 'یادداشت سریع', 'تبدیل واحد', 'تایمر آزمون', 'خلاصه‌ساز جزوه', 'برنامه‌ریز هفتگی', 'کتاب‌خوان'];
+
+    public function soon(Request $r): Response
+    {
+        return Response::view('tools/soon', ['title' => 'ابزارک‌ها', 'page_heading' => 'ابزارک‌ها', 'page_js' => [], 'widgets' => self::COMING_SOON]);
+    }
 
     public function index(Request $r): Response
     {

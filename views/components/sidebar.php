@@ -27,7 +27,7 @@ $isActive = static function (string $href) use ($path): bool {
         <li><a class="nav-item <?= $active ? 'is-active' : '' ?>" href="<?= e(url($it['href'])) ?>" <?= $active ? 'aria-current="page"' : '' ?>>
           <span class="nav-icon"><?= icon($it['icon']) ?></span>
           <span class="nav-label"><?= e($it['label']) ?></span>
-          <?php if ($it['href'] === '/consultation'): ?><span class="nav-badge">به‌زودی</span><?php endif; ?>
+          <?php if ($it['href'] === '/consultation' || $it['href'] === '/tools'): ?><span class="nav-badge">به‌زودی</span><?php endif; ?>
           <?php if ($it['href'] === '/rooms' && $running !== null): ?><span class="nav-live" title="در حال مطالعه"></span><?php endif; ?>
         </a></li>
       <?php endforeach; ?>
