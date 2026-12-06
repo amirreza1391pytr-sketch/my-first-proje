@@ -3,7 +3,7 @@
    ===================================================================================== */
 /* لپ‌تاپ‌های کوچک */
 @media (max-width: 1280px) {
-  :root { --sidebar-w: 240px; }
+  :root { --sidebar-w: 232px; }
   .pill-chip .clock-time { min-width: 0; }
   .desk-grid { grid-template-columns: 1fr 1fr; }
   .desk-timer { grid-column: 1 / -1; }
@@ -11,12 +11,8 @@
 }
 /* تبلت */
 @media (max-width: 1024px) {
-  .sidebar { transform: translateX(100%); box-shadow: var(--shadow-lg); }
-  [dir="rtl"] .sidebar { transform: translateX(100%); }
-  .sidebar.is-open { transform: translateX(0); }
-  .sidebar-close { display: inline-flex; }
+  /* موبایل/تبلت: بدون سایدبار؛ ناوبری با نوار پایین (sidebar.css). محتوا تمام‌عرض می‌شود */
   .app-main, .sidebar-collapsed .app-main { margin-inline-start: 0; }
-  .topbar .menu-toggle { display: inline-flex; }
   .chat-drawer { inset-inline-end: 0; }
   .dash-columns, .dash-columns-3, .profile-layout { grid-template-columns: 1fr; }
   .profile-side { position: static; }
@@ -34,7 +30,7 @@
 @media (max-width: 720px) {
   :root { --topbar-h: 60px; }
   body { font-size: 14.5px; }
-  .content { padding: 14px 12px 50px; }
+  .content { padding: 14px 12px calc(var(--bottom-nav-space) + 20px); }   /* فضای نوار پایین 
   .topbar { flex-wrap: wrap; padding: 8px 12px; row-gap: 8px; }
   .topbar-start { flex: 1; }
   .page-title { font-size: 1.05rem; }
@@ -102,6 +98,6 @@
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 @media print {
-  .sidebar, .topbar, .chat-drawer, .toasts, .study-bar, .hero-actions { display: none !important; }
+  .sidebar, .bottom-nav, .topbar, .chat-drawer, .toasts, .study-bar, .hero-actions { display: none !important; }
   .app-main { margin: 0 !important; }
 }

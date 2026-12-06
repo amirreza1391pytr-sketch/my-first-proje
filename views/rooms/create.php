@@ -1,6 +1,6 @@
 <?php /** @var array $themes @var array $old */ $old = is_array($old) ? $old : []; $errors = []; $topics = ['blue' => 'مطالعهٔ عمومی (آبی)', 'gold' => 'ریاضی و فرمول (طلایی)', 'green' => 'تجربی و زیست (سبز)', 'violet' => 'شخصی (بنفش)']; ?>
 <div class="page page-narrow">
-  <a class="back-link" href="<?= e(url('/rooms')) ?>"><?= icon('arrow-right') ?> بازگشت به سالن مطالعه</a>
+  <a class="back-link" href="<?= e(url('/rooms')) ?>"><?= icon('arrow-right') ?> بازگشت به مطالعه</a>
   <section class="card form-card">
     <div class="card-head"><h2><?= icon('plus') ?> ایجاد اتاق جدید</h2></div>
     <form method="post" action="<?= e(url('/rooms')) ?>" class="form" data-ajax="1">

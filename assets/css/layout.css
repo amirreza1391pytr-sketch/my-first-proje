@@ -30,7 +30,6 @@ body.app { background: radial-gradient(900px 520px at 100% -8%, rgba(124, 58, 23
 .page-title { font-size: 1.15rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .page-sub { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); white-space: nowrap; }
 .page-sub .dot { width: 7px; height: 7px; }
-.topbar .menu-toggle { display: none; }
 /* چیپ‌های نوار بالا (قابل‌خواندن، قاب بنفش) */
 .pill-chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--chip-border); background: #fff; color: var(--text); font-size: .76rem; white-space: nowrap; }
 .pill-chip .icon { width: 15px; height: 15px; color: #9ca3af; }
@@ -41,6 +40,8 @@ body.app { background: radial-gradient(900px 520px at 100% -8%, rgba(124, 58, 23
 .study-chip:hover { color: var(--text); }
 .study-chip.is-studying { background: var(--success-soft); color: #166534; border-color: #bbf7d0; }
 .study-chip .live-timer { direction: ltr; font-variant-numeric: tabular-nums; }
+.install-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 11px; white-space: nowrap; }
+.install-btn .icon { width: 17px; height: 17px; }
 .sq-btn { position: relative; width: 36px; height: 36px; border-radius: 11px; display: inline-grid; place-items: center; background: var(--primary-soft); color: var(--primary); transition: background .15s var(--ease); }
 .sq-btn:hover { background: #ddd6fe; }
 .sq-btn .icon { width: 18px; height: 18px; }

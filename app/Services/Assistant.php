@@ -255,7 +255,7 @@ final class Assistant
         // ۷) پایگاه دانش
         $hit = self::bestAny($q);
         if ($hit !== null) {
-            $chips = $hit['cat'] === 'site' ? ['چطور به اتاق بپیوندم؟', 'استراحت چطور است؟', 'برو به سالن مطالعه']
+            $chips = $hit['cat'] === 'site' ? ['چطور به اتاق بپیوندم؟', 'استراحت چطور است؟', 'برو به مطالعه']
                 : ($hit['cat'] === 'lesson' ? ['فرمول‌های مثلثاتی', 'قوانین نیوتن', 'آرایه‌های ادبی', 'قواعد مشتق'] : ['برنامه‌ریز چطور کار می‌کند؟', 'برو به برنامه‌ریز', 'چطور بهتر مطالعه کنم؟']);
             shuffle($chips);
             return ['ok' => true, 'html' => '<b>' . self::esc($hit['q']) . '</b><br>' . $hit['a'], 'chips' => array_slice($chips, 0, 3), 'link' => $hit['cat'] === 'site' ? url('/rooms') : null];

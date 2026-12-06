@@ -1,45 +1,105 @@
 /* =====================================================================================
-   DarsBox — نوار کناری ثابت (راست؛ RTL): لوگو، منوی اصلی، پایین: تنظیمات/پشتیبانی/کارت حساب
+   DarsBox — ناوبری: سایدبار دسکتاپ (>= 1025px؛ راست، RTL، جمع‌شونده) + نوار پایین موبایل/تبلت (<= 1024px)
+   چهار مسیر اصلی در هر دو: خانه / مطالعه / تقویم / تنظیمات. فقط transform/opacity برای انیمیشن‌ها.
    ===================================================================================== */
-.sidebar { position: fixed; top: 0; bottom: 0; inset-inline-start: 0; width: var(--sidebar-w); display: flex; flex-direction: column; background: var(--surface); border-inline-end: 1px solid var(--line); z-index: 50; transition: width .25s var(--ease), transform .3s var(--ease); }
-.sidebar-head { display: flex; align-items: center; justify-content: space-between; padding: 22px 20px 14px; }
-.brand { display: flex; align-items: center; gap: 10px; color: var(--text); min-width: 0; }
+
+/* ---------- سایدبار دسکتاپ ---------- */
+.sidebar { position: fixed; top: 0; bottom: 0; inset-inline-start: 0; width: var(--sidebar-w); display: flex; flex-direction: column; background: var(--surface); border-inline-end: 1px solid var(--line); z-index: 50; transition: width .28s var(--ease), transform .28s var(--ease); }
+.sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 20px 16px 12px 12px; min-height: 72px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); min-width: 0; flex: 1; }
 .brand:hover { color: var(--text); }
 /* نشان: سه میلهٔ بنفش/نارنجی */
-.brand-mark { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; filter: drop-shadow(0 4px 10px rgba(109, 40, 217, .25)); }
+.brand-mark { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; filter: drop-shadow(0 4px 10px rgba(109, 40, 217, .25)); }
 .brand-mark .brand-svg { width: 34px; height: 34px; border-radius: 9px; }
-.brand-text { display: flex; flex-direction: column; line-height: 1.15; }
-.brand-text strong { display: block; font-size: 1.1rem; font-weight: 800; background: linear-gradient(90deg, #b45309 0%, #ea580c 60%, #7c3aed 100%); -webkit-background-clip: text; background-clip: text; color: transparent; white-space: nowrap; }
-.brand-text small { font-size: .68rem; color: var(--muted); white-space: nowrap; }
-.sidebar-close { display: none; }
-.sidebar-nav { flex: 1; overflow-y: auto; padding: 6px 14px; }
-.sidebar-nav ul { display: flex; flex-direction: column; gap: 6px; }
-.nav-item { display: flex; align-items: center; gap: 12px; width: 100%; height: 44px; padding: 0 14px; border-radius: 12px; text-align: start; font-family: inherit; color: var(--text-2); font-weight: 500; font-size: .92rem; transition: background .18s var(--ease), color .18s var(--ease); white-space: nowrap; }
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; transition: opacity .2s var(--ease), transform .2s var(--ease); }
+.brand-text strong { display: block; font-size: 1.08rem; font-weight: 800; background: linear-gradient(90deg, #b45309 0%, #ea580c 60%, #7c3aed 100%); -webkit-background-clip: text; background-clip: text; color: transparent; white-space: nowrap; }
+.brand-text small { font-size: .7rem; color: var(--muted); white-space: nowrap; letter-spacing: .3px; }
+.collapse-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 10px; color: var(--muted); flex: 0 0 auto; background: transparent; transition: background .18s var(--ease), color .18s var(--ease), box-shadow .18s var(--ease); }
+.collapse-btn:hover { background: var(--track); color: var(--text); }
+.collapse-btn .icon { width: 18px; height: 18px; transition: transform .28s var(--ease); }
+.sidebar-nav { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 6px 12px; }
+.sidebar-nav ul { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.nav-item { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; height: 46px; padding: 0 12px; border-radius: 12px; text-align: start; font-family: inherit; color: var(--text-2); font-weight: 500; font-size: .92rem; transition: background .18s var(--ease), color .18s var(--ease), transform .18s var(--ease); }
 .nav-item:hover { background: var(--track); color: var(--text); }
+.nav-item:active { transform: scale(.985); }
 .nav-item.is-active { background: var(--nav-active-bg); color: var(--accent-dark); font-weight: 700; }
 .nav-item.is-active .nav-icon { color: var(--accent); }
-.nav-icon { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; color: #6b7280; flex: 0 0 auto; }
-.nav-icon .icon { width: 20px; height: 20px; }
-.nav-badge { margin-inline-start: auto; font-size: .66rem; font-weight: 700; color: var(--primary); background: var(--primary-soft); padding: 2px 8px; border-radius: 999px; }
-.nav-live { width: 8px; height: 8px; border-radius: 50%; background: var(--success); animation: pulse-dot 1.8s infinite; margin-inline-start: auto; }
-.sidebar-foot { padding: 8px 14px 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
-.sidebar-foot ul { display: flex; flex-direction: column; gap: 4px; }
-.account-card { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--track); }
-.account-avatar { flex: 0 0 auto; display: inline-flex; }
-.account-info { min-width: 0; flex: 1; line-height: 1.35; display: flex; flex-direction: column; color: var(--text); }
-.account-info:hover { color: var(--text); }
-.account-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.account-user { font-size: .74rem; color: var(--muted); }
-.collapse-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 10px; color: var(--muted); flex: 0 0 auto; }
-.collapse-btn:hover { background: #fff; color: var(--text); }
-.collapse-btn .icon { width: 18px; height: 18px; }
+/* نشانگر لبهٔ فعال: نوار کوچک سمت راست آیتم (RTL) که با scale نرم ظاهر می‌شود */
+.nav-item::before { content: ''; position: absolute; inset-inline-start: -12px; top: 11px; bottom: 11px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); transform: scaleY(0); transition: transform .22s var(--ease); }
+.nav-item.is-active::before { transform: scaleY(1); }
+.nav-icon { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; color: #6b7280; flex: 0 0 auto; transition: color .18s var(--ease); }
+.nav-icon .icon { width: 21px; height: 21px; }
+.nav-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; transition: opacity .2s var(--ease), transform .2s var(--ease); }
+.nav-live { width: 8px; height: 8px; border-radius: 50%; background: var(--success); animation: pulse-dot 1.8s infinite; }
+.sidebar-foot { padding: 10px 12px 14px; border-top: 1px solid var(--line); }
+.account-card { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 10px; border-radius: 14px; background: var(--track); }
+.account-avatar { display: inline-flex; min-width: 0; }
+.account-info { min-width: 0; display: flex; flex-direction: column; line-height: 1.35; transition: opacity .2s var(--ease), transform .2s var(--ease); }
+.account-name { color: var(--text); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.account-name:hover { color: var(--accent-dark); }
+.account-status { display: flex; align-items: center; gap: 4px; font-size: .74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.account-status .icon { width: 13px; height: 13px; flex: 0 0 auto; }
+.account-status.is-live { color: var(--success); }
+.account-logout { display: inline-flex; }
+.account-logout .icon-btn { width: 34px; height: 34px; border-radius: 10px; }
+.account-logout .icon-btn .icon { width: 18px; height: 18px; }
 
-/* حالت جمع‌شده (دسکتاپ) */
+/* حالت جمع‌شده (دسکتاپ): فقط آیکون‌ها؛ عرض استاندارد؛ عنوان‌ها با opacity/transform محو می‌شوند */
 .sidebar.is-collapsed { width: var(--sidebar-w-collapsed); }
-.sidebar.is-collapsed .brand-text, .sidebar.is-collapsed .brand-text small, .sidebar.is-collapsed .nav-label, .sidebar.is-collapsed .nav-badge, .sidebar.is-collapsed .nav-live, .sidebar.is-collapsed .account-info { display: none; }
-.sidebar.is-collapsed .nav-item { justify-content: center; padding: 0; }
-.sidebar.is-collapsed .nav-icon { color: var(--text-2); }
-.sidebar.is-collapsed .nav-item.is-active .nav-icon { color: var(--accent); }
 .sidebar.is-collapsed .sidebar-head { justify-content: center; padding-inline: 8px; }
-.sidebar.is-collapsed .account-card { justify-content: center; padding: 8px 6px; flex-direction: column; gap: 6px; }
-.sidebar-backdrop { position: fixed; inset: 0; background: rgba(20, 10, 50, .45); z-index: 45; backdrop-filter: blur(2px); }
+.sidebar.is-collapsed .brand { flex: 0 0 auto; }
+.sidebar.is-collapsed .brand-text { opacity: 0; transform: translateX(-6px); width: 0; overflow: hidden; }
+/* در حالت جمع‌شده، دکمهٔ باز‌کردن به لبهٔ بیرونی سایدبار می‌چسبد (دایرهٔ کوچک) تا با لوگو تداخل نکند */
+.sidebar.is-collapsed .collapse-btn { position: absolute; top: 22px; inset-inline-end: -13px; width: 26px; height: 26px; border-radius: 50%; background: #fff; color: var(--text-2); box-shadow: var(--shadow); border: 1px solid var(--line); z-index: 2; }
+.sidebar.is-collapsed .collapse-btn:hover { background: var(--primary-soft); color: var(--primary); }
+.sidebar.is-collapsed .collapse-btn .icon { width: 15px; height: 15px; transform: rotate(180deg); }
+.sidebar.is-collapsed .nav-item { grid-template-columns: 22px; justify-content: center; padding: 0; }
+.sidebar.is-collapsed .nav-label, .sidebar.is-collapsed .nav-live { opacity: 0; transform: translateX(-6px); width: 0; overflow: hidden; }
+.sidebar.is-collapsed .account-card { grid-template-columns: 1fr; justify-items: center; gap: 8px; padding: 10px 6px; }
+.sidebar.is-collapsed .account-info { display: none; }
+.sidebar.is-collapsed .account-logout { display: inline-flex; }
+
+/* ---------- نوار پایین (موبایل/تبلت) ---------- */
+.bottom-nav { display: none; }
+
+@media (max-width: 1024px) {
+  :root { --bottom-nav-space: calc(76px + env(safe-area-inset-bottom, 0px)); }   /* فضای خالیِ انتهای محتوا تا زیر نوار پوشیده نشود */
+  .sidebar { display: none; }   /* سایدبار در موبایل/تبلت کاملاً حذف است */
+  .bottom-nav {
+    position: fixed; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); inset-inline: 12px; margin-inline: auto; z-index: 45;   /* زیر کشوی گفتگو (۵۵) و مودال‌ها؛ بالای محتوا */
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 6px;
+    width: auto; max-width: 480px; height: 64px; box-sizing: border-box;
+    background: rgba(255, 255, 255, .78); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    border: 1px solid rgba(255, 255, 255, .75); border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(60, 40, 120, .16), inset 0 1px 0 rgba(255, 255, 255, .9);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .bottom-nav { background: rgba(255, 255, 255, .97); } }
+  .bn-item { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 14px; color: var(--muted); font-size: .72rem; font-weight: 600; line-height: 1; transition: color .2s var(--ease); -webkit-tap-highlight-color: transparent; }
+  .bn-item:hover { color: var(--text-2); }
+  .bn-pill { position: absolute; inset: 3px 12px; border-radius: 11px; background: var(--accent-soft); opacity: 0; transform: scale(.82); transition: opacity .22s var(--ease), transform .26s var(--ease); pointer-events: none; }
+  .bn-item.is-active { color: var(--accent-dark); }
+  .bn-item.is-active .bn-pill { opacity: 1; transform: none; }
+  .bn-icon { position: relative; display: inline-flex; color: inherit; transition: transform .22s var(--ease), color .2s var(--ease); }
+  .bn-icon .icon { width: 22px; height: 22px; }
+  .bn-item.is-active .bn-icon { color: var(--accent); transform: translateY(-1px); }
+  .bn-live { position: absolute; top: -2px; inset-inline-end: -4px; width: 7px; height: 7px; border: 1.5px solid #fff; box-sizing: content-box; }
+  .bn-label { position: relative; white-space: nowrap; }
+  .content { padding-bottom: calc(var(--bottom-nav-space) + 20px); }
+  body.app #toasts.toasts { bottom: calc(var(--bottom-nav-space) + 8px); }   /* بالای نوار پایین (اولویت بالاتر از motion.css) */
+  .install-btn-label { display: none; }   /* موبایل/تبلت: فقط آیکونِ «دانلود اپلیکیشن» در نوار بالا */
+  .install-btn { padding: 0 10px; }
+  .install-btn .icon { width: 18px; height: 18px; }
+}
+@media (max-width: 720px) {
+  .bottom-nav { inset-inline: 10px; height: 62px; padding: 5px; border-radius: 18px; }
+  .bn-item { font-size: .7rem; gap: 3px; }
+  .bn-icon .icon { width: 21px; height: 21px; }
+}
+@media (max-width: 380px) {
+  .bottom-nav { inset-inline: 8px; gap: 2px; }
+  .bn-item { font-size: .66rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav, .bn-pill, .bn-icon, .nav-item, .nav-item::before, .sidebar, .collapse-btn .icon { transition: none !important; }
+}
+@media print { .bottom-nav { display: none !important; } .content { padding-bottom: 20px; } }

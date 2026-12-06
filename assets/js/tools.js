@@ -139,7 +139,7 @@
         if (!r.ok) { add(esc((r.data && r.data.error) || 'پاسخی نگرفتم.'), false); return; }
         add(r.data.html || '', false);
         setChips(r.data.chips || chips0);
-        if (r.data.link) { const a = document.createElement('a'); a.className = 'link-btn'; a.href = SN.url(r.data.link); a.textContent = 'رفتن به ' + (r.data.link.indexOf('rooms') !== -1 ? 'سالن مطالعه' : 'صفحه'); body.lastChild.appendChild(document.createElement('br')); body.lastChild.appendChild(a); }
+        if (r.data.link) { const a = document.createElement('a'); a.className = 'link-btn'; a.href = SN.url(r.data.link); a.textContent = 'رفتن به ' + (r.data.link.indexOf('rooms') !== -1 ? 'مطالعه' : 'صفحه'); body.lastChild.appendChild(document.createElement('br')); body.lastChild.appendChild(a); }
         SN.setUnread && SN.setUnread(r.data.unread || 0);
       } catch (e) { t.remove(); add('ارتباط با سرور برقرار نشد.', false); }
     }

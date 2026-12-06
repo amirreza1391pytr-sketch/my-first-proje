@@ -1,6 +1,6 @@
 <?php
 /**
- * چیدمان اصلی برنامه (RTL): نوار کناری ثابت راست + نوار بالا (شیشه‌ای) + محتوا
+ * چیدمان اصلی برنامه (RTL): دسکتاپ = سایدبار ثابت راست؛ موبایل/تبلت = نوار پایین شناور؛ + نوار بالا (شیشه‌ای) + محتوا
  * ناوبری بدون رفرش (assets/js/nav.js): فقط #pageRoot و #flashRoot جایگزین می‌شوند؛ پوسته ثابت می‌ماند.
  * @var string $content @var string $title @var array $page_js @var string $page_heading @var string $body_class
  */
@@ -16,6 +16,7 @@ $unread = $uid !== '' ? Notification::unreadCount($uid) : 0;
 $online = \App\Services\RoomService::onlineUsers();
 $running = $uid !== '' ? \App\Models\StudySession::running($uid) : null;
 $exam = $me !== null ? \App\Services\ExamCountdown::forUser($me, \App\Core\Jalali::today()) : null;
+$level = $uid !== '' ? level_for(\App\Services\Stats::totalMinutes($uid)) : level_for(0);   // وضعیت حساب در کارت کاربر سایدبار
 $page_heading = (string)($page_heading ?? $title ?? '');
 $pageKey = trim(View::activePath(), '/');
 $body_class = trim('app ' . ($sidebarCollapsed ? 'sidebar-collapsed' : '') . ' ' . (string)($body_class ?? ''));
@@ -24,7 +25,7 @@ echo View::partial('components/head', ['title' => (string)($title ?? brand()), '
 <body class="<?= e($body_class) ?>" data-page="<?= e($pageKey) ?>" data-running-since="<?= e($running !== null ? (string)$running->started_at : '') ?>">
 <a class="skip-link" href="#main">رفتن به محتوا</a>
 <div class="app-shell" id="appShell">
-  <?= View::partial('components/sidebar', ['me' => $me, 'collapsed' => $sidebarCollapsed, 'running' => $running]) ?>
+  <?= View::partial('components/sidebar', ['me' => $me, 'collapsed' => $sidebarCollapsed, 'running' => $running, 'level' => $level]) ?>
   <div class="app-main">
     <?= View::partial('components/topbar', ['me' => $me, 'heading' => $page_heading, 'online' => $online, 'unread' => $unread, 'exam' => $exam, 'running' => $running]) ?>
     <main id="main" class="content" tabindex="-1">
@@ -33,7 +34,7 @@ echo View::partial('components/head', ['title' => (string)($title ?? brand()), '
     </main>
   </div>
 </div>
-<div id="sidebarBackdrop" class="sidebar-backdrop" hidden></div>
+<?= View::partial('components/bottom_nav', ['running' => $running]) ?>
 <div id="toasts" class="toasts" aria-live="polite"></div>
 <div id="modalRoot"></div>
 <script type="application/json" id="sn-boot"><?= \App\Helpers\JsBridge::boot() ?></script>

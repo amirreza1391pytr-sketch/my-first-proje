@@ -29,7 +29,7 @@ final class RoomController extends Controller
         $mine = RoomService::cards(array_map(static fn(Room $rm): string => (string)$rm->id, RoomService::forUser((string)$u->id)));
         $all = RoomService::publicRooms((string)$u->id);
         $pending = Database::all('SELECT r.id, r.slug, r.name FROM {t:room_members} rm JOIN {t:rooms} r ON r.id = rm.room_id WHERE rm.user_id = ? AND rm.status = ?', [(string)$u->id, 'pending']);
-        return Response::view('rooms/index', ['title' => 'سالن مطالعه', 'page_js' => ['assets/js/rooms.js'], 'tab' => $tab, 'mine' => $mine, 'all' => $all, 'pending' => $pending, 'online' => RoomService::onlineUsers()]);
+        return Response::view('rooms/index', ['title' => 'مطالعه', 'page_js' => ['assets/js/rooms.js'], 'tab' => $tab, 'mine' => $mine, 'all' => $all, 'pending' => $pending, 'online' => RoomService::onlineUsers()]);
     }
 
     public function createForm(Request $r): Response

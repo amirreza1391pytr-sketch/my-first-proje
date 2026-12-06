@@ -2,7 +2,6 @@
 $today = \App\Core\Jalali::today(); ?>
 <header class="topbar glass">
   <div class="topbar-start">
-    <button class="icon-btn menu-toggle" id="menuToggle" type="button" aria-label="باز کردن منو" aria-controls="sidebar"><?= icon('menu') ?></button>
     <div class="topbar-title">
       <h1 class="page-title" id="pageTitle"><?= e($heading) ?></h1>
       <span class="page-sub" id="pageSub">
@@ -21,6 +20,7 @@ $today = \App\Core\Jalali::today(); ?>
     <?php if ($exam !== null): ?>
       <span class="pill-chip" title="تا <?= e($exam['label']) ?> (<?= e($exam['jalali']) ?>)<?php if (!empty($exam['default'])): ?> — پیش‌فرض؛ از تنظیمات قابل تغییر است<?php endif; ?>"><?= icon('calendar') ?><span><span data-countdown-days><?= e(fa($exam['days'])) ?></span> روز تا آزمون <?= e($exam['label']) ?></span></span>
     <?php endif; ?>
+    <button class="btn btn-ghost btn-sm install-btn" type="button" data-install-btn title="نصب درس باکس روی این دستگاه" aria-label="دانلود اپلیکیشن"><?= icon('download') ?><span class="install-btn-label" data-install-label>دانلود اپلیکیشن</span></button>
     <div class="dropdown" id="notifDropdown">
       <button class="sq-btn bell" type="button" aria-haspopup="true" aria-expanded="false" aria-label="اعلان‌ها">
         <?= icon('bell') ?><?php if ($unread > 0): ?><span class="badge" data-unread><?= e(fa($unread)) ?></span><?php endif; ?>
@@ -36,8 +36,8 @@ $today = \App\Core\Jalali::today(); ?>
       <div class="dropdown-panel" hidden>
         <div class="dropdown-user"><span data-shell-avatar="44"><?= avatar_html($me, 44) ?></span><div><strong><?= e($me->displayName()) ?></strong><small dir="ltr">@<?= e($me->username) ?></small></div></div>
         <a href="<?= e(url('/profile')) ?>"><?= icon('user') ?> پروفایل</a>
-        <a href="<?= e(url('/settings')) ?>"><?= icon('settings') ?> تنظیمات</a>
-        <a href="<?= e(url('/tools/lab?w=assistant')) ?>"><?= icon('sparkles') ?> دستیار هوشمند</a>
+        <a href="<?= e(url('/tools/lab?w=assistant')) ?>"><?= icon('sparkles') ?> ابزارها و دستیار</a>
+        <a href="<?= e(url('/support')) ?>"><?= icon('support') ?> پشتیبانی</a>
         <?php if ((string)$me->role === 'admin'): ?><a href="<?= e(url('/admin')) ?>"><?= icon('shield') ?> پنل مدیر</a><?php endif; ?>
         <form method="post" action="<?= e(url('/auth/logout')) ?>" data-confirm="می‌خواهی خارج شوی؟"><?= csrf_field() ?><button type="submit"><?= icon('logout') ?> خروج</button></form>
       </div>
