@@ -83,7 +83,7 @@ final class Icons
     public static function get(string $name, string $class = ''): string
     {
         $p = self::PATHS[$name] ?? self::PATHS['info'];
-        return '<svg class="icon' . ($class !== '' ? ' ' . htmlspecialchars($class, ENT_QUOTES) : '') . '" data-ico="' . htmlspecialchars($name, ENT_QUOTES) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $p . '</svg>';
+        return '<svg class="icon' . ($class !== '' ? ' ' . htmlspecialchars($class, ENT_QUOTES) : '') . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $p . '</svg>';
     }
 
     public static function exists(string $name): bool { return isset(self::PATHS[$name]); }
