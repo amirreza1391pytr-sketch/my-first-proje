@@ -46,7 +46,7 @@ function dispatch(string $method, string $path, array $post = [], array $query =
     if ($withCsrf && $method === 'POST') { $post['_csrf'] = $post['_csrf'] ?? csrf(); }
     $router = new Router();
     Middleware::register($router);
-    (require dirname(__DIR__, 2) . '/app/routes.php')($router);   // داخل تابع: بدون اتکا به متغیر سراسری
+    (require dirname(__DIR__, 2) . '/app/routes.php')($router);
     $req = Request::fake($method, $path, $post, $query, $server);
     try { return $router->dispatch($req); } catch (\Throwable $e) { echo '    EXC: ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine() . "\n"; return new Response('exc', 500); }
 }
@@ -70,11 +70,11 @@ $rep = \App\Services\Installer::ensureSchema();
 registerUser('demo', 'دمو'); loginAs('demo', 'Test1234pass');
 $mk = dispatch('POST', '/rooms', ['name' => 'اتاق آزمایش', 'description' => 'تست', 'theme' => 'blue', 'is_public' => '1', 'require_approval' => '0', 'min_daily_min' => '30', 'max_break_min' => '15', 'chat_enabled' => '1', 'focus_mode' => '0']);
 $slug = '/rooms/' . basename((string)($mk->headers['Location'] ?? ''));
-$out = getenv('SN_ROOT') ?: '/site'; $out = rtrim($out, '/') . '/tests/js/fixtures/';
+$out = rtrim($ROOT, '/') . '/tests/js/fixtures/';
 if (!is_dir($out)) { mkdir($out, 0775, true); }
 file_put_contents($out . 'dash.html', (string)dispatch('GET', '/dashboard')->body);
 file_put_contents($out . 'room.html', (string)dispatch('GET', $slug)->body);
 $P = ['HTTP_X_DARSBOX_PARTIAL' => '1'];
-foreach (['stats' => '/dashboard?tab=stats&panel=1', 'plan' => '/dashboard?tab=plan&panel=1', 'overview' => '/dashboard?tab=overview&panel=1'] as $k => $u) { file_put_contents($out . "panel_$k.json", (string)dispatch('GET', $u, [], [], $P)->body); }
-foreach (['rooms' => '/rooms', 'settings' => '/settings?s=account', 'dash' => '/dashboard', 'dash_stats' => '/dashboard?tab=stats', 'profile' => '/profile', 'calendar' => '/calendar'] as $k => $u) { file_put_contents($out . "env_$k.json", (string)dispatch('GET', $u, [], [], $P)->body); }
+file_put_contents($out . 'room_settings_panel.json', (string)dispatch('GET', $slug . '/settings?panel=1', [], [], $P)->body);
+foreach (['rooms' => '/rooms', 'settings' => '/settings?s=account', 'dash' => '/dashboard', 'profile' => '/profile', 'calendar' => '/calendar'] as $k => $u) { file_put_contents($out . "env_$k.json", (string)dispatch('GET', $u, [], [], $P)->body); }
 echo "fixtures → $out (slug=$slug)\n";

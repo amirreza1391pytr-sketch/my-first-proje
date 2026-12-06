@@ -8,7 +8,7 @@
 
 $u = static fn(string $p): string => url($p);
 $features = [
-    ['icon' => 'users', 'title' => 'سالن مطالعهٔ زنده', 'text' => 'اتاق‌های مطالعه با حضور لحظه‌ای اعضا؛ ببین چه کسی آنلاین است و چه کسی در حال مطالعه.'],
+    ['icon' => 'users', 'title' => 'اتاق‌های مطالعهٔ زنده', 'text' => 'اتاق‌های مطالعه با حضور لحظه‌ای اعضا؛ ببین چه کسی آنلاین است و چه کسی در حال مطالعه.'],
     ['icon' => 'timer', 'title' => 'ثبت دقیق زمان مطالعه', 'text' => 'با یک لمس شروع کن و وقتی تمام شد ببین هر جلسه چقدر بوده؛ همهٔ جلسه‌ها به آمار و رکوردهایت اضافه می‌شوند.'],
     ['icon' => 'calendar', 'title' => 'تقویم جلالی و برنامه‌ریز', 'text' => 'برنامهٔ هفتگی، کارهای روزانه، یادآور و شمارش معکوس آزمون با تقویم شمسی.'],
     ['icon' => 'chart', 'title' => 'تحلیل پیشرفت و دستاوردها', 'text' => 'نمودار هفتگی، رکوردها، روزهای پیاپی و نشان‌هایی که با مطالعهٔ واقعی باز می‌شوند.'],
@@ -29,7 +29,7 @@ $steps = [
       <span class="ln-brand-text"><strong><?= e(brand('fa')) ?></strong><small dir="ltr"><?= e(brand()) ?></small></span>
     </a>
     <nav class="ln-links" aria-label="بخش‌های صفحه">
-      <a href="#features">امکانات</a><a href="#how">چطور کار می‌کند</a><a href="#live">سالن مطالعه</a>
+      <a href="#features">امکانات</a><a href="#how">چطور کار می‌کند</a><a href="#live">مطالعه</a>
     </nav>
     <div class="ln-nav-actions">
       <button class="btn btn-ghost ln-install" type="button" data-install-btn><?= icon('download') ?> <span data-install-label>دانلود اپلیکیشن</span></button>
@@ -68,7 +68,7 @@ $steps = [
           <div class="ln-mock-body">
             <aside class="ln-mock-side">
               <div class="ln-mock-brand"><?= brand_mark(22) ?><b>درس باکس</b></div>
-              <span class="on"><?= icon('home') ?> خانه</span><span><?= icon('calendar') ?> تقویم</span><span><?= icon('users') ?> سالن مطالعه</span><span><?= icon('grid') ?> ابزارک‌ها</span><span><?= icon('user') ?> پروفایل</span>
+              <span class="on"><?= icon('home') ?> خانه</span><span><?= icon('calendar') ?> تقویم</span><span><?= icon('users') ?> مطالعه</span><span><?= icon('grid') ?> ابزارک‌ها</span><span><?= icon('user') ?> پروفایل</span>
             </aside>
             <div class="ln-mock-main">
               <div class="ln-mock-head"><b>سلام، نمونهٔ کاربر</b><small>امروز · <?= e(fa('۱۸۰')) ?> دقیقه هدف</small></div>
@@ -137,7 +137,7 @@ $steps = [
   <section class="ln-section ln-live" id="live">
     <div class="ln-container ln-live-grid">
       <div class="ln-live-copy" data-reveal>
-        <span class="ln-eyebrow">سالن مطالعه</span>
+        <span class="ln-eyebrow">اتاق‌های مطالعه</span>
         <h2>با دیگران بخوان، <em>انگیزه‌ات را از دست نده</em></h2>
         <p>اتاق مطالعه‌ات را بساز یا با کد به اتاق دوست‌هایت بپیوند؛ هر کس تایمرش را که شروع کند بقیه می‌بینند و در پایان، زمان مطالعهٔ هر نفر ثبت می‌شود.</p>
         <ul class="ln-checks">

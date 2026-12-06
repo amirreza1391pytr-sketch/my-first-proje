@@ -39,7 +39,8 @@ $today = \App\Core\Jalali::today(); ?>
         <a href="<?= e(url('/profile')) ?>"><?= icon('user') ?> پروفایل</a>
         <a href="<?= e(url('/settings')) ?>"><?= icon('settings') ?> تنظیمات</a>
         <a href="<?= e(url('/support')) ?>"><?= icon('support') ?> پشتیبانی</a>
-        <a href="<?= e(url('/tools/lab?w=assistant')) ?>"><?= icon('sparkles') ?> دستیار هوشمند</a>
+        <a href="<?= e(url('/tools/lab?w=assistant')) ?>"><?= icon('grid') ?> ابزارها و دستیار</a>
+        <a href="<?= e(url('/consultation')) ?>"><?= icon('graduation') ?> مشاوره</a>
         <?php if ((string)$me->role === 'admin'): ?><a href="<?= e(url('/admin')) ?>"><?= icon('shield') ?> پنل مدیر</a><?php endif; ?>
         <form method="post" action="<?= e(url('/auth/logout')) ?>" data-confirm="می‌خواهی خارج شوی؟"><?= csrf_field() ?><button type="submit"><?= icon('logout') ?> خروج</button></form>
       </div>

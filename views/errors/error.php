@@ -7,7 +7,7 @@
     <?php if (!empty($debug)): ?><pre class="error-debug"><?= e($debug) ?></pre><?php endif; ?>
     <div class="error-actions">
       <a class="btn btn-primary" href="<?= e(url($auth ? '/dashboard' : '/login')) ?>"><?= $auth ? 'بازگشت به داشبورد' : 'ورود' ?></a>
-      <?php if ($auth): ?><a class="btn btn-ghost" href="<?= e(url('/rooms')) ?>">سالن مطالعه</a><?php endif; ?>
+      <?php if ($auth): ?><a class="btn btn-ghost" href="<?= e(url('/rooms')) ?>">مطالعه</a><?php endif; ?>
     </div>
   </div>
 </section>

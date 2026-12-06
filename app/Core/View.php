@@ -58,6 +58,9 @@ final class View
         $content = self::partial($template, $data);
         if ($layout === null || $layout === '') { return $content; }
         $data['content'] = $content;
+        // تیتر نوار بالا همیشه عنوانِ کوتاه (بدون نام برنامه) است — حتی وقتی کنترلر page_heading نفرستاده؛
+        // پس قبل از برند‌کردن title، همان مقدار را به‌عنوان page_heading تثبیت می‌کنیم (هم‌تراز با partialPayload).
+        $data['page_heading'] = (string)($data['page_heading'] ?? $data['title'] ?? '');
         $data['title'] = self::fullTitle((string)($data['title'] ?? ''));
         $data['page_js'] = array_values(array_unique(array_merge((array)($data['page_js'] ?? []), ['assets/js/app.js'])));
         return self::partial($layout, $data);

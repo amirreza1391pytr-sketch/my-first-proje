@@ -85,6 +85,8 @@
   });
   function toggleCollapse() {
     const sb = $('#sidebar'); sb.classList.toggle('is-collapsed'); document.body.classList.toggle('sidebar-collapsed');
+    const btn = $('#sidebarCollapse'); const collapsed = sb.classList.contains('is-collapsed');   // aria/عنوان دکمه همگام با وضعیت
+    if (btn) { const label = collapsed ? 'باز کردن منو' : 'جمع‌کردن منو'; btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true'); btn.setAttribute('aria-label', label); btn.title = label; }
     const fd = new FormData(); fd.append('sidebar_collapsed', sb.classList.contains('is-collapsed') ? '1' : '');
     SN.api.postForm('/settings/appearance', fd, { silent401: true }).catch(() => {});
   }
@@ -195,7 +197,7 @@
     const ft = $('[data-focus-timer]'); if (ft) ft.textContent = since ? '۰۰:۰۰:۰۰' : '—';
     const sub = $('.page-sub'); if (sub) sub.innerHTML = since ? studyChipHtml(since) : onlineHtml();
     $$('.nav-live').forEach((d) => d.remove());
-    const roomsLink = $('.sidebar-nav a[href$="/rooms"], .sidebar-nav a[href$="/desk"]'); if (since && roomsLink && !$('.nav-live', roomsLink)) roomsLink.insertAdjacentHTML('beforeend', '<span class="nav-live" title="در حال مطالعه"></span>');
+    const roomsLink = $('.sidebar .nav-item[data-nav="/rooms"]'); if (since && roomsLink && !$('.nav-live', roomsLink)) roomsLink.insertAdjacentHTML('beforeend', '<span class="nav-live" title="در حال مطالعه"></span>');
     const bnRooms = $('.bottom-nav .bn-item[data-nav="/rooms"] .bn-icon'); if (bnRooms) { const dot = $('.bn-live', bnRooms); if (since && !dot) { bnRooms.insertAdjacentHTML('beforeend', '<i class="bn-live" title="در حال مطالعه"></i>'); } else if (!since && dot) { dot.remove(); } }   // همان نشان روی «مطالعه» در نوار پایین
     document.dispatchEvent(new CustomEvent('sn:study', { detail: { since: since || null, slug: slug || null } }));
     tick();

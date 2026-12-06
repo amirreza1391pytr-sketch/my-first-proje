@@ -16,6 +16,7 @@ $unread = $uid !== '' ? Notification::unreadCount($uid) : 0;
 $online = \App\Services\RoomService::onlineUsers();
 $running = $uid !== '' ? \App\Models\StudySession::running($uid) : null;
 $exam = $me !== null ? \App\Services\ExamCountdown::forUser($me, \App\Core\Jalali::today()) : null;
+$level = $uid !== '' ? level_for(\App\Services\Stats::totalMinutes($uid)) : level_for(0);   // وضعیت حساب در جعبهٔ حساب سایدبار
 $page_heading = (string)($page_heading ?? $title ?? '');
 $pageKey = trim(View::activePath(), '/');
 $body_class = trim('app ' . ($sidebarCollapsed ? 'sidebar-collapsed' : '') . ' ' . (string)($body_class ?? ''));
@@ -24,7 +25,7 @@ echo View::partial('components/head', ['title' => (string)($title ?? brand()), '
 <body class="<?= e($body_class) ?>" data-page="<?= e($pageKey) ?>" data-running-since="<?= e($running !== null ? (string)$running->started_at : '') ?>">
 <a class="skip-link" href="#main">رفتن به محتوا</a>
 <div class="app-shell" id="appShell">
-  <?= View::partial('components/sidebar', ['me' => $me, 'collapsed' => $sidebarCollapsed, 'running' => $running]) ?>
+  <?= View::partial('components/sidebar', ['me' => $me, 'collapsed' => $sidebarCollapsed, 'running' => $running, 'level' => $level]) ?>
   <div class="app-main">
     <?= View::partial('components/topbar', ['me' => $me, 'heading' => $page_heading, 'online' => $online, 'unread' => $unread, 'exam' => $exam, 'running' => $running]) ?>
     <main id="main" class="content" tabindex="-1">

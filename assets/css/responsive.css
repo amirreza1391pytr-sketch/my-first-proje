@@ -3,7 +3,7 @@
    ===================================================================================== */
 /* لپ‌تاپ‌های کوچک */
 @media (max-width: 1280px) {
-  :root { --sidebar-w: 240px; }
+  :root { --sidebar-w: 232px; }
   .pill-chip .clock-time { min-width: 0; }
   .desk-grid { grid-template-columns: 1fr 1fr; }
   .desk-timer { grid-column: 1 / -1; }
@@ -13,7 +13,8 @@
 @media (max-width: 1024px) {
   .sidebar { display: none; }
   .app-main, .sidebar-collapsed .app-main { margin-inline-start: 0; }
-  .topbar .install-btn { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 12px; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+  .install-btn-label { display: none; }   /* موبایل/تبلت: فقط آیکونِ «دانلود اپلیکیشن» */
+  .topbar .install-btn { width: 36px; padding: 0; justify-content: center; }
   .chat-drawer { inset-inline-end: 0; }
   .dash-columns, .dash-columns-3, .profile-layout { grid-template-columns: 1fr; }
   .profile-side { position: static; }

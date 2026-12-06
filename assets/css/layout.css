@@ -30,8 +30,8 @@ body.app { background: radial-gradient(900px 520px at 100% -8%, rgba(124, 58, 23
 .page-title { font-size: 1.15rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .page-sub { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); white-space: nowrap; }
 .page-sub .dot { width: 7px; height: 7px; }
-/* «دانلود اپلیکیشن» در نوار بالا: فقط موبایل/تبلت (جایی که سایدبار نیست)؛ استایل پایهٔ دکمه */
-.install-btn { display: none; }
+/* «دانلود اپلیکیشن» در نوار بالا (همیشه نمایان؛ در دسکتاپ آیکون + نام، در موبایل فقط آیکون — sidebar.css) */
+.install-btn { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 12px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
 .install-btn .icon { width: 18px; height: 18px; }
 /* چیپ‌های نوار بالا (قابل‌خواندن، قاب بنفش) */
 .pill-chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--chip-border); background: #fff; color: var(--text); font-size: .76rem; white-space: nowrap; }
