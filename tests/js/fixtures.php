@@ -7,7 +7,7 @@ declare(strict_types=1);
  * تنظیمات، ابزارها/دستیار، اعلان‌ها، خطاها، آدرس‌های تمیز، DDL MySQL، هدرهای امنیتی، .htaccess
  */
 if (PHP_SAPI === 'cli') { $_SERVER['DOCUMENT_ROOT'] ??= '/site'; }
-$ROOT = getenv('SN_ROOT') ?: '/site';
+$ROOT = getenv('SN_ROOT') ?: dirname(__DIR__, 2);   // ریشهٔ پروژه (پیش‌فرض: دو سطح بالاتر از این فایل)
 require $ROOT . '/app/Loader.php';
 
 use App\Core\Config;
@@ -46,7 +46,7 @@ function dispatch(string $method, string $path, array $post = [], array $query =
     if ($withCsrf && $method === 'POST') { $post['_csrf'] = $post['_csrf'] ?? csrf(); }
     $router = new Router();
     Middleware::register($router);
-    (require $ROOT . '/app/routes.php')($router);
+    (require dirname(__DIR__, 2) . '/app/routes.php')($router);   // داخل تابع: بدون اتکا به متغیر سراسری
     $req = Request::fake($method, $path, $post, $query, $server);
     try { return $router->dispatch($req); } catch (\Throwable $e) { echo '    EXC: ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine() . "\n"; return new Response('exc', 500); }
 }

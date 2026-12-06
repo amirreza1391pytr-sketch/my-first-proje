@@ -41,6 +41,7 @@
   --shadow: 0 6px 22px rgba(60, 40, 120, .08);
   --shadow-lg: 0 16px 40px rgba(60, 40, 120, .14);
   --sidebar-w: 236px;
+  --bottom-nav-space: 0px;   /* موبایل/تبلت: ارتفاع نوار پایین + فاصله از لبه (در sidebar.css مقدار می‌گیرد) */
   --sidebar-w-collapsed: 84px;
   --topbar-h: 68px;
   --font: 'Mahoor', 'Vazirmatn', 'Segoe UI', Tahoma, sans-serif;

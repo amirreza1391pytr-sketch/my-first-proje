@@ -1,5 +1,6 @@
 /* =====================================================================================
-   DarsBox — نوار کناری ثابت (راست؛ RTL): لوگو، منوی اصلی، پایین: تنظیمات/پشتیبانی/کارت حساب
+   DarsBox — ناوبری: نوار کناری ثابت (دسکتاپ؛ راست، RTL): لوگو، منوی اصلی، پایین: تنظیمات/پشتیبانی/کارت حساب
+   + نوار پایین شناور (موبایل/تبلت ≤ 1024px؛ پایین همین فایل): چهار مسیر اصلی، فقط transform/opacity برای انیمیشن
    ===================================================================================== */
 .sidebar { position: fixed; top: 0; bottom: 0; inset-inline-start: 0; width: var(--sidebar-w); display: flex; flex-direction: column; background: var(--surface); border-inline-end: 1px solid var(--line); z-index: 50; transition: width .25s var(--ease), transform .3s var(--ease); }
 .sidebar-head { display: flex; align-items: center; justify-content: space-between; padding: 22px 20px 14px; }
@@ -11,7 +12,6 @@
 .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
 .brand-text strong { display: block; font-size: 1.1rem; font-weight: 800; background: linear-gradient(90deg, #b45309 0%, #ea580c 60%, #7c3aed 100%); -webkit-background-clip: text; background-clip: text; color: transparent; white-space: nowrap; }
 .brand-text small { font-size: .68rem; color: var(--muted); white-space: nowrap; }
-.sidebar-close { display: none; }
 .sidebar-nav { flex: 1; overflow-y: auto; padding: 6px 14px; }
 .sidebar-nav ul { display: flex; flex-direction: column; gap: 6px; }
 .nav-item { display: flex; align-items: center; gap: 12px; width: 100%; height: 44px; padding: 0 14px; border-radius: 12px; text-align: start; font-family: inherit; color: var(--text-2); font-weight: 500; font-size: .92rem; transition: background .18s var(--ease), color .18s var(--ease); white-space: nowrap; }
@@ -42,4 +42,58 @@
 .sidebar.is-collapsed .nav-item.is-active .nav-icon { color: var(--accent); }
 .sidebar.is-collapsed .sidebar-head { justify-content: center; padding-inline: 8px; }
 .sidebar.is-collapsed .account-card { justify-content: center; padding: 8px 6px; flex-direction: column; gap: 6px; }
-.sidebar-backdrop { position: fixed; inset: 0; background: rgba(20, 10, 50, .45); z-index: 45; backdrop-filter: blur(2px); }
+
+/* =====================================================================================
+   نوار پایین (موبایل/تبلت ≤ 1024px) — در این عرض‌ها سایدبار کاملاً پنهان است (responsive.css) و ناوبری فقط همین‌جاست.
+   چهار آیتم: آیکون خطی + نام زیر آن؛ فعال = رنگ + قرص نرم (scale/opacity)؛ بدون پوشاندن محتوا (--bottom-nav-space).
+   ===================================================================================== */
+.bottom-nav { display: none; }
+@media (max-width: 1024px) {
+  :root { --bottom-nav-space: calc(76px + env(safe-area-inset-bottom, 0px)); }   /* ارتفاع نوار + فاصله از لبه؛ محتوا به اندازهٔ همین فضای خالی می‌گیرد */
+  .bottom-nav {
+    position: fixed; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); inset-inline: 12px; margin-inline: auto;
+    z-index: 45;   /* زیر کشوی گفتگو (۵۵) و مودال‌ها؛ بالای محتوا */
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 6px;
+    width: auto; max-width: 480px; height: 64px; box-sizing: border-box;
+    /* هماهنگ با تم شیشه‌ای نوار بالا/سایدبار (.glass در components.css)؛ کمی مات‌تر برای خوانایی روی محتوا */
+    background: rgba(255, 255, 255, 0.74);
+    backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    border: 1px solid rgba(255, 255, 255, 0.6); border-radius: 20px;
+    box-shadow: 0 8px 32px rgba(60, 40, 120, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .bottom-nav { background: rgba(255, 255, 255, 0.97); } }
+  @media (prefers-reduced-transparency: reduce) { .bottom-nav { background: rgba(255, 255, 255, 0.97); backdrop-filter: none; -webkit-backdrop-filter: none; } }
+  .bn-item {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    border-radius: 14px; color: var(--muted); font-size: 0.72rem; font-weight: 600; line-height: 1;
+    -webkit-tap-highlight-color: transparent; transition: color 0.2s var(--ease);
+  }
+  .bn-item:hover { color: var(--text-2); }
+  .bn-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* قرصِ پشت آیتم فعال: فقط opacity/scale (بدون تغییر چیدمان → بدون CLS) */
+  .bn-pill { position: absolute; inset: 3px 12px; border-radius: 11px; background: var(--accent-soft); opacity: 0; transform: scale(0.82); transition: opacity 0.22s var(--ease), transform 0.26s var(--ease); pointer-events: none; }
+  .bn-item.is-active { color: var(--accent-dark); }
+  .bn-item.is-active .bn-pill { opacity: 1; transform: none; }
+  .bn-icon { position: relative; display: inline-flex; color: inherit; transition: transform 0.22s var(--ease), color 0.2s var(--ease); }
+  .bn-icon .icon { width: 22px; height: 22px; }
+  .bn-item.is-active .bn-icon { color: var(--accent); transform: translateY(-1px); }
+  .bn-live { position: absolute; top: -3px; inset-inline-end: -4px; width: 7px; height: 7px; border-radius: 50%; background: var(--success); border: 1.5px solid #fff; box-sizing: content-box; animation: pulse-dot 1.8s infinite; }
+  .bn-label { position: relative; white-space: nowrap; }
+  /* محتوا به اندازهٔ نوار فضای خالی می‌گیرد تا آخرین دکمه/کارت زیر نوار نرود؛ توست‌ها هم بالای نوار می‌آیند */
+  .content { padding-bottom: calc(var(--bottom-nav-space) + 20px); }
+  body.app #toasts.toasts { bottom: calc(var(--bottom-nav-space) + 8px); }
+}
+@media (max-width: 720px) {
+  .bottom-nav { inset-inline: 10px; height: 62px; padding: 5px; border-radius: 18px; }
+  .bn-item { font-size: 0.7rem; gap: 3px; }
+  .bn-icon .icon { width: 21px; height: 21px; }
+}
+@media (max-width: 380px) {
+  .bottom-nav { inset-inline: 8px; gap: 2px; }
+  .bn-item { font-size: 0.66rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav, .bn-pill, .bn-icon { transition: none !important; }
+  .bn-live { animation: none; }
+}
+@media print { .bottom-nav { display: none !important; } }

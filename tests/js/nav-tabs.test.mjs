@@ -124,5 +124,36 @@ const env = (f) => ({ body: read(f) });
   off = false; d.querySelector('[data-nav-retry]').click(); await sleep(60);
   check('تلاش دوباره → صفحهٔ سالن بارگذاری شد', !!d.querySelector('#pageRoot .rooms-page') && !d.querySelector('#pageRoot .nav-error'));
 }
+/* ================================================== ۴) ناوبری موبایل: نوار پایین با چهار مسیر اصلی، بدون رفرش، Back/Forward، هماهنگ با سایدبار */
+{
+  console.log('\n== نوار پایین (موبایل): چهار مسیر اصلی، ناوبری بدون رفرش، Back/Forward، هماهنگی وضعیت فعال با سایدبار ==');
+  const log = []; const routes = { '/calendar': env('env_calendar.json'), '/rooms': env('env_rooms.json'), '/dashboard': env('env_dash.json'), '/settings?s=account': env('env_settings.json') };
+  const { w, errors, boot } = makeDom(read('dash.html'), 'https://darsbox.test/dashboard', log, routes);
+  boot(['api.js', 'motion.js', 'nav.js', 'tabs.js', 'app.js', 'dashboard.js']);
+  await sleep(50);
+  const d = w.document; const $ = (s) => d.querySelector(s); const $$ = (s) => Array.from(d.querySelectorAll(s));
+  check('بدون خطای JS در بارگذاری', errors.length === 0, errors.join(' | '));
+  const bn = $('#bottomNav');
+  const keys = $$('#bottomNav .bn-item[data-nav]').map((a) => a.getAttribute('data-nav'));
+  check('نوار پایین: <nav aria-label> با دقیقاً ۴ آیتم به ترتیب خانه/مطالعه/تقویم/تنظیمات', !!bn && bn.getAttribute('aria-label') === 'ناوبری اصلی' && JSON.stringify(keys) === JSON.stringify(['/dashboard', '/rooms', '/calendar', '/settings']), JSON.stringify(keys));
+  check('هر آیتم: آیکون خطی (svg.icon) + نام زیر آن؛ لینک واقعی؛ بدون «سالن مطالعه»', $$('#bottomNav .bn-item').every((a) => a.querySelector('.bn-icon svg.icon') && a.querySelector('.bn-label') && a.getAttribute('href') === a.getAttribute('data-nav')) && $$('#bottomNav .bn-label').map((e) => e.textContent).join('|') === 'خانه|مطالعه|تقویم|تنظیمات' && bn.textContent.indexOf('سالن مطالعه') === -1);
+  check('وضعیت فعال اولیه = خانه (is-active + aria-current="page") فقط یک آیتم', $$('#bottomNav .bn-item.is-active').length === 1 && !!$('#bottomNav .bn-item.is-active[data-nav="/dashboard"][aria-current="page"]'));
+  check('بدون سایدبار کشویی: #menuToggle/#sidebarBackdrop/#sidebarClose نیست و SN.openSidebar تعریف نشده', !$('#menuToggle') && !$('#sidebarBackdrop') && !$('#sidebarClose') && typeof w.SN.openSidebar === 'undefined');
+  check('«دانلود اپلیکیشن» در نوار بالا (data-install-btn + برچسب)؛ «پشتیبانی» در منوی حساب', !!$('.topbar [data-install-btn]') && $('[data-install-label]').textContent === 'دانلود اپلیکیشن' && !!$('#userDropdown a[href="/support"]'));
+  // کلیک «تقویم» در نوار پایین → ناوبری بدون رفرش
+  $('#bottomNav .bn-item[data-nav="/calendar"]').click(); await sleep(60);
+  const cal = log.find((c) => c.key === '/calendar');
+  check('کلیک «تقویم» در نوار پایین → پاکت JSON با هدر X-DarsBox-Partial؛ pageRoot عوض شد؛ آدرس /calendar؛ تاریخچه push', !!cal && cal.headers['X-DarsBox-Partial'] === '1' && w.location.pathname === '/calendar' && !!$('#pageRoot .calendar-page') && w.history.length >= 2, w.location.pathname + ' ' + JSON.stringify(log.map((c) => c.key)));
+  check('وضعیت فعال در نوار پایین و سایدبار = تقویم؛ عنوان/تیتر به‌روز؛ اسکریپت calendar.js یک بار', $$('#bottomNav .bn-item.is-active[data-nav="/calendar"][aria-current="page"]').length === 1 && $$('#bottomNav .bn-item.is-active').length === 1 && $$('#bottomNav [aria-current]').length === 1 && !!$('.sidebar [data-nav="/calendar"].is-active') && d.title.indexOf('تقویم') !== -1 && $('#pageTitle').textContent.indexOf('تقویم') !== -1 && d.querySelectorAll('script[src*="js/calendar.js"]').length === 1, d.title);
+  // کلیک «مطالعه» → /rooms
+  $('#bottomNav .bn-item[data-nav="/rooms"]').click(); await sleep(60);
+  check('کلیک «مطالعه» در نوار پایین → /rooms با پاکت؛ فعال = مطالعه در هر دو', w.location.pathname === '/rooms' && !!$('#pageRoot .rooms-page') && $$('#bottomNav .bn-item.is-active[data-nav="/rooms"]').length === 1 && !!$('.sidebar [data-nav="/rooms"].is-active'));
+  // Back/Forward
+  w.history.back(); await sleep(80);
+  check('Back → تقویم (پاکت، بدون رفرش کامل) و فعال در نوار پایین = تقویم', w.location.pathname === '/calendar' && !!$('#pageRoot .calendar-page') && $$('#bottomNav .bn-item.is-active[data-nav="/calendar"]').length === 1);
+  w.history.forward(); await sleep(80);
+  check('Forward → مطالعه', w.location.pathname === '/rooms' && $$('#bottomNav .bn-item.is-active[data-nav="/rooms"]').length === 1);
+  check('بدون خطای JS در کل سناریو', errors.length === 0, errors.join(' | ').slice(0, 300));
+}
 console.log('\n----------------------------------------\nPASS: ' + pass + '   FAIL: ' + fail + (fails.length ? '\n - ' + fails.join('\n - ') : ''));
 process.exit(fail === 0 ? 0 : 1);

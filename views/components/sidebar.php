@@ -21,7 +21,6 @@ $isActive = static fn(string $href): bool => $activeKey === $href;
       <span class="brand-mark"><?= brand_mark(34) ?></span>
       <span class="brand-text"><strong><?= e(brand('fa')) ?></strong><small><?= e((string)\App\Core\Config::get('app.tagline', '')) ?></small></span>
     </a>
-    <button class="icon-btn sidebar-close" id="sidebarClose" type="button" aria-label="بستن منو"><?= icon('x') ?></button>
   </div>
   <nav class="sidebar-nav">
     <ul>

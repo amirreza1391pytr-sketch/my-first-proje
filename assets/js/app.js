@@ -17,7 +17,7 @@
     }
   });
   document.addEventListener('click', (e) => { if (e.target.closest('[data-close-modal]')) SN.closeModal(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { SN.closeModal(); closeDropdowns(); closeSidebar(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { SN.closeModal(); closeDropdowns(); } });
 
   /* ---------------------------------------------------------------- ساعت (همگام با سرور) و تایمرهای زنده */
   let clockReady = false;
@@ -72,18 +72,13 @@
     svg.querySelector('.m').setAttribute('transform', 'rotate(' + (mm * 6) + ' 30 30)');
   }
 
-  /* ---------------------------------------------------------------- نوار کناری و کشوها */
-  function openSidebar() { const sb = $('#sidebar'), bd = $('#sidebarBackdrop'); if (!sb) return; sb.classList.add('is-open'); if (bd) bd.hidden = false; }
-  function closeSidebar() { const sb = $('#sidebar'), bd = $('#sidebarBackdrop'); if (sb) sb.classList.remove('is-open'); if (bd) bd.hidden = true; }
-  SN.openSidebar = openSidebar; SN.closeSidebar = closeSidebar;
+  /* ---------------------------------------------------------------- کشوهای نوار بالا */
   function closeDropdowns() { $$('.dropdown-panel').forEach((p) => { p.hidden = true; }); $$('.dropdown > button').forEach((b) => b.setAttribute('aria-expanded', 'false')); }
   document.addEventListener('click', (e) => {
     const toggle = e.target.closest('.dropdown > button');
     if (toggle) { const panel = $('.dropdown-panel', toggle.parentElement); const willOpen = panel.hidden; closeDropdowns(); panel.hidden = !willOpen; toggle.setAttribute('aria-expanded', String(willOpen)); if (willOpen && toggle.classList.contains('bell')) loadNotifications(panel); e.stopPropagation(); return; }
     if (!e.target.closest('.dropdown')) closeDropdowns();
     if (!e.target.closest('#globalSearch')) { const sb = $('#searchSuggest'); if (sb) { sb.hidden = true; } }   // جست‌وجو: با رویداد نماینده (بعد از ناوبری بدون رفرش هم کار می‌کند)
-    if (e.target.closest('#menuToggle')) openSidebar();
-    if (e.target.closest('#sidebarClose') || e.target.id === 'sidebarBackdrop') closeSidebar();
     if (e.target.closest('.flash-close')) e.target.closest('.flash').remove();
     if (e.target.closest('#sidebarCollapse')) toggleCollapse();
     if (e.target.closest('.copy-code')) { const t = e.target.closest('.copy-code').textContent.trim(); navigator.clipboard && navigator.clipboard.writeText(t).then(() => SN.toast('کپی شد: ' + t, 'success')).catch(() => SN.toast(t)); }
@@ -201,6 +196,7 @@
     const sub = $('.page-sub'); if (sub) sub.innerHTML = since ? studyChipHtml(since) : onlineHtml();
     $$('.nav-live').forEach((d) => d.remove());
     const roomsLink = $('.sidebar-nav a[href$="/rooms"], .sidebar-nav a[href$="/desk"]'); if (since && roomsLink && !$('.nav-live', roomsLink)) roomsLink.insertAdjacentHTML('beforeend', '<span class="nav-live" title="در حال مطالعه"></span>');
+    const bnRooms = $('.bottom-nav .bn-item[data-nav="/rooms"] .bn-icon'); if (bnRooms) { const dot = $('.bn-live', bnRooms); if (since && !dot) { bnRooms.insertAdjacentHTML('beforeend', '<i class="bn-live" title="در حال مطالعه"></i>'); } else if (!since && dot) { dot.remove(); } }   // همان نشان روی «مطالعه» در نوار پایین
     document.dispatchEvent(new CustomEvent('sn:study', { detail: { since: since || null, slug: slug || null } }));
     tick();
   };
@@ -226,6 +222,6 @@
   setInterval(heartbeat, 60000);
   // نشست مطالعهٔ باز: هشدار هنگام بستن صفحه لازم نیست (زمان سمت سرور است)
   // ناوبری بدون رفرش (nav.js): بستن کشوها/پیشنهادهای جست‌وجو قبل از رفتن؛ انیمیشن‌های ورود برای محتوای تازه
-  document.addEventListener('sn:before-navigate', () => { closeDropdowns(); closeSidebar(); const sb = $('#searchSuggest'); if (sb) { sb.hidden = true; } });
+  document.addEventListener('sn:before-navigate', () => { closeDropdowns(); const sb = $('#searchSuggest'); if (sb) { sb.hidden = true; } });
   document.addEventListener('sn:navigated', () => { if (typeof SN.initMotion === 'function') { SN.initMotion(); } });
 })(window.SN);

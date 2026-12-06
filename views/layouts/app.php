@@ -1,7 +1,7 @@
 <?php
 /**
- * چیدمان اصلی برنامه (RTL): نوار کناری ثابت راست + نوار بالا (شیشه‌ای) + محتوا
- * ناوبری بدون رفرش (assets/js/nav.js): فقط #pageRoot و #flashRoot جایگزین می‌شوند؛ پوسته ثابت می‌ماند.
+ * چیدمان اصلی برنامه (RTL): نوار کناری ثابت راست (دسکتاپ) یا نوار پایین شناور (موبایل/تبلت؛ components/bottom_nav)
+ * + نوار بالا (شیشه‌ای) + محتوا. ناوبری بدون رفرش (assets/js/nav.js): فقط #pageRoot و #flashRoot جایگزین می‌شوند؛ پوسته ثابت می‌ماند.
  * @var string $content @var string $title @var array $page_js @var string $page_heading @var string $body_class
  */
 use App\Core\Auth;
@@ -33,7 +33,7 @@ echo View::partial('components/head', ['title' => (string)($title ?? brand()), '
     </main>
   </div>
 </div>
-<div id="sidebarBackdrop" class="sidebar-backdrop" hidden></div>
+<?= View::partial('components/bottom_nav', ['running' => $running]) ?>
 <div id="toasts" class="toasts" aria-live="polite"></div>
 <div id="modalRoot"></div>
 <script type="application/json" id="sn-boot"><?= \App\Helpers\JsBridge::boot() ?></script>
