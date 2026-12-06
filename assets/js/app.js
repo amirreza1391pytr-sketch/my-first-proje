@@ -170,7 +170,7 @@
         if (d.reload !== false) { setTimeout(() => { if (SN.nav) { SN.nav.refresh(); } else { location.reload(); } }, 400); }
         return;
       }
-      if (d.redirect) { if (SN.nav) { SN.nav.go(d.redirect); } else { location.href = d.redirect; } return; }   // صفحهٔ مقصد (مثل ریدایرکت سرور) بدون رفرش کامل
+      if (d.redirect) { if (SN.nav) { SN.nav.go(d.redirect, { replace: true }); } else { location.href = d.redirect; } return; }   // صفحهٔ مقصد (مثل ریدایرکت سرور) بدون رفرش کامل؛ بدون ورود تکراری به تاریخچه
     } catch (e) {
       SN.toast((e && e.data && e.data.error) || 'ارتباط با سرور برقرار نشد.', 'error');
     } finally { form.classList.remove('is-busy'); }

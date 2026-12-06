@@ -28,7 +28,7 @@ $errors = [];
       </section>
       <?php elseif ($section === 'account'): ?>
       <section class="card"><div class="card-head"><h3>حساب کاربری</h3><span class="muted small" dir="ltr">@<?= e($user->username) ?></span></div>
-        <form method="post" action="<?= e(url('/settings/account')) ?>" class="form">
+        <form method="post" action="<?= e(url('/settings/account')) ?>" class="form" data-ajax="1">
           <?= csrf_field() ?>
           <div class="grid-2">
             <?= \App\Core\View::partial('components/form_field', ['name' => 'name', 'label' => 'نام نمایشی', 'value' => $user->name, 'required' => true, 'errors' => $errors, 'extra' => 'maxlength="40"']) ?>
@@ -56,7 +56,7 @@ $errors = [];
         <div class="avatar-editor">
           <div class="avatar-preview"><?= avatar_html($user, 120) ?></div>
           <div>
-            <form method="post" action="<?= e(url('/settings/avatar')) ?>" enctype="multipart/form-data" class="form">
+            <form method="post" action="<?= e(url('/settings/avatar')) ?>" enctype="multipart/form-data" class="form" data-ajax="1">
               <?= csrf_field() ?>
               <div class="field"><label for="avatarFile">فایل تصویر (JPEG/PNG/WebP؛ حداکثر <?= e(fa(intdiv($max_upload, 1024 * 1024))) ?> مگابایت)</label>
                 <input id="avatarFile" type="file" name="avatar" accept="image/jpeg,image/png,image/webp" required></div>
@@ -76,7 +76,7 @@ $errors = [];
       <?php elseif ($section === 'security'): ?>
       <div class="stack">
         <section class="card"><div class="card-head"><h3>تغییر رمز عبور</h3></div>
-          <form method="post" action="<?= e(url('/settings/password')) ?>" class="form">
+          <form method="post" action="<?= e(url('/settings/password')) ?>" class="form" data-ajax="1">
             <?= csrf_field() ?>
             <?= \App\Core\View::partial('components/form_field', ['name' => 'current', 'label' => 'رمز فعلی', 'type' => 'password', 'required' => true, 'errors' => $errors, 'extra' => 'dir="ltr" autocomplete="current-password"']) ?>
             <div class="grid-2">
@@ -88,17 +88,17 @@ $errors = [];
           </form>
         </section>
         <section class="card"><div class="card-head"><h3>نشست‌های فعال <span class="tab-count"><?= e(fa(count($sessions))) ?></span></h3>
-          <?php if (count($sessions) > 1): ?><form method="post" action="<?= e(url('/settings/sessions/revoke-others')) ?>" class="inline-form" data-confirm="همهٔ نشست‌های دیگر بسته شوند؟"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit">بستن بقیهٔ نشست‌ها</button></form><?php endif; ?></div>
+          <?php if (count($sessions) > 1): ?><form method="post" action="<?= e(url('/settings/sessions/revoke-others')) ?>" class="inline-form" data-ajax="1" data-confirm="همهٔ نشست‌های دیگر بسته شوند؟"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit">بستن بقیهٔ نشست‌ها</button></form><?php endif; ?></div>
           <ul class="session-list"><?php foreach ($sessions as $s): $ua = mb_substr(trim((string)$s['user_agent']), 0, 60); $isCur = (string)$s['sid_hash'] === $current_sid; ?>
             <li><div><strong><?= $isCur ? 'این دستگاه (فعلی)' : 'دستگاه دیگر' ?></strong><span class="muted small" dir="ltr"><?= e($s['ip']) ?> · <?= e($ua !== '' ? $ua : 'ناشناس') ?></span><span class="muted small">آخرین فعالیت: <?= e(time_ago((string)$s['last_seen_at'])) ?> · ورود: <?= e(jdatetime((string)$s['created_at'])) ?></span></div>
-              <?php if (!$isCur): ?><form method="post" action="<?= e(url('/settings/sessions/revoke')) ?>" class="inline-form" data-confirm="این نشست بسته شود؟"><?= csrf_field() ?><input type="hidden" name="sid" value="<?= e($s['sid_hash']) ?>"><button class="btn btn-ghost btn-sm" type="submit">بستن</button></form><?php endif; ?></li>
+              <?php if (!$isCur): ?><form method="post" action="<?= e(url('/settings/sessions/revoke')) ?>" class="inline-form" data-ajax="1" data-confirm="این نشست بسته شود؟"><?= csrf_field() ?><input type="hidden" name="sid" value="<?= e($s['sid_hash']) ?>"><button class="btn btn-ghost btn-sm" type="submit">بستن</button></form><?php endif; ?></li>
           <?php endforeach; ?></ul>
         </section>
       </div>
 
       <?php elseif ($section === 'notifications'): ?>
       <section class="card"><div class="card-head"><h3>ترجیح اعلان‌ها</h3></div>
-        <form method="post" action="<?= e(url('/settings/notifications')) ?>" class="form">
+        <form method="post" action="<?= e(url('/settings/notifications')) ?>" class="form" data-ajax="1">
           <?= csrf_field() ?>
           <?= \App\Core\View::partial('components/form_field', ['name' => 'notif_room', 'label' => 'رویدادهای اتاق‌ها (عضو جدید، درخواست پیوستن)', 'type' => 'checkbox', 'checked' => (int)($settings['notif_room'] ?? 1) === 1, 'errors' => $errors]) ?>
           <?= \App\Core\View::partial('components/form_field', ['name' => 'notif_break', 'label' => 'درخواست‌ها و تأییدهای استراحت', 'type' => 'checkbox', 'checked' => (int)($settings['notif_break'] ?? 1) === 1, 'errors' => $errors]) ?>
@@ -112,7 +112,7 @@ $errors = [];
 
       <?php else: ?>
       <section class="card"><div class="card-head"><h3>ظاهر</h3></div>
-        <form method="post" action="<?= e(url('/settings/appearance')) ?>" class="form">
+        <form method="post" action="<?= e(url('/settings/appearance')) ?>" class="form" data-ajax="1">
           <?= csrf_field() ?>
           <?= \App\Core\View::partial('components/form_field', ['name' => 'clock_style', 'label' => 'سبک ساعت', 'type' => 'select', 'options' => ['digital' => 'دیجیتال', 'analog' => 'عقربه‌ای'], 'value' => $user->clock_style, 'errors' => $errors]) ?>
           <?= \App\Core\View::partial('components/form_field', ['name' => 'sidebar_collapsed', 'label' => 'منوی کناری جمع‌شده باشد (فقط آیکون)', 'type' => 'checkbox', 'checked' => (int)($settings['sidebar_collapsed'] ?? 0) === 1, 'errors' => $errors]) ?>

@@ -55,7 +55,7 @@ $q = static fn(array $extra): string => url('/calendar?' . http_build_query(arra
 
   <section class="card day-card" id="dayCard" data-day="<?= e($selected) ?>">
     <div class="card-head"><h3>برنامهٔ <?= e($selected_jalali) ?></h3>
-      <form method="post" action="<?= e(url('/calendar/events')) ?>" class="inline-row event-add" id="eventForm">
+      <form method="post" action="<?= e(url('/calendar/events')) ?>" class="inline-row event-add" id="eventForm" data-ajax="1">
         <?= csrf_field() ?><input type="hidden" name="day" value="<?= e($selected) ?>">
         <input type="hidden" name="type" value="plan"><input name="title" placeholder="عنوان رویداد…" maxlength="120" required>
         <input type="time" name="start_time" aria-label="شروع"><input type="time" name="end_time" aria-label="پایان">
@@ -74,7 +74,7 @@ $q = static fn(array $extra): string => url('/calendar?' . http_build_query(arra
             <div class="ev-main"><span class="ev-title"><?= e($ev->title) ?></span><span class="ev-meta"><span class="ev-type ev-<?= e($ev->type) ?>"><?= e($types[(string)$ev->type] ?? $ev->type) ?></span><?php if ($ev->start_time): ?><span dir="ltr"><?= e(fa($ev->start_time)) ?><?= $ev->end_time ? ' – ' . e(fa($ev->end_time)) : '' ?></span><?php endif; ?><?php if ($ev->subject): ?><span><?= e($ev->subject) ?></span><?php endif; ?><?php if ($ev->body): ?><span class="muted"><?= e($ev->body) ?></span><?php endif; ?></span></div>
             <div class="ev-actions">
               <button class="icon-btn ev-edit" type="button" title="ویرایش" data-id="<?= e($ev->id) ?>" data-title="<?= e($ev->title) ?>" data-type="<?= e($ev->type) ?>" data-start="<?= e((string)$ev->start_time) ?>" data-end="<?= e((string)$ev->end_time) ?>" data-subject="<?= e($ev->subject) ?>" data-body="<?= e($ev->body) ?>"><?= icon('edit') ?></button>
-              <form method="post" action="<?= e(url('/calendar/events/' . $ev->id . '/delete')) ?>" class="inline-form" data-confirm="حذف رویداد؟"><?= csrf_field() ?><button class="icon-btn" type="submit" title="حذف"><?= icon('trash') ?></button></form>
+              <form method="post" action="<?= e(url('/calendar/events/' . $ev->id . '/delete')) ?>" class="inline-form" data-confirm="حذف رویداد؟" data-ajax="1"><?= csrf_field() ?><button class="icon-btn" type="submit" title="حذف"><?= icon('trash') ?></button></form>
             </div>
           </li>
           <?php endforeach; ?>
@@ -82,9 +82,9 @@ $q = static fn(array $extra): string => url('/calendar?' . http_build_query(arra
       </div>
       <div>
         <h4>کارها <span class="tab-count"><?= e(fa(count($tasks))) ?></span></h4>
-        <form method="post" action="<?= e(url('/calendar/tasks')) ?>" class="inline-row task-add"><?= csrf_field() ?><input type="hidden" name="day" value="<?= e($selected) ?>"><input name="title" placeholder="کار جدید…" maxlength="120" required><input name="subject" placeholder="درس" maxlength="60" class="short"><button class="btn btn-primary btn-sm" type="submit"><?= icon('plus') ?></button></form>
+        <form method="post" action="<?= e(url('/calendar/tasks')) ?>" class="inline-row task-add" data-ajax="1"><?= csrf_field() ?><input type="hidden" name="day" value="<?= e($selected) ?>"><input name="title" placeholder="کار جدید…" maxlength="120" required><input name="subject" placeholder="درس" maxlength="60" class="short"><button class="btn btn-primary btn-sm" type="submit"><?= icon('plus') ?></button></form>
         <?php if ($tasks === []): ?><p class="empty-inline">بدون داده</p><?php else: ?>
-        <ul class="task-list"><?php foreach ($tasks as $t): ?><li class="<?= (int)$t->is_done === 1 ? 'is-done' : '' ?>"><form method="post" action="<?= e(url('/calendar/tasks/' . $t->id . '/toggle')) ?>" class="inline-form" data-ajax="1" data-toggle="1"><?= csrf_field() ?><button class="check-box" type="submit" aria-label="انجام شد"><?= icon('check') ?></button></form><span class="task-title"><?= e($t->title) ?></span><span class="muted small"><?= e($t->subject) ?> · <?= e(fa((int)$t->minutes)) ?> دقیقه</span><form method="post" action="<?= e(url('/calendar/tasks/' . $t->id . '/delete')) ?>" class="inline-form" data-confirm="حذف کار؟"><?= csrf_field() ?><button class="icon-btn" type="submit" aria-label="حذف"><?= icon('trash') ?></button></form></li><?php endforeach; ?></ul><?php endif; ?>
+        <ul class="task-list"><?php foreach ($tasks as $t): ?><li class="<?= (int)$t->is_done === 1 ? 'is-done' : '' ?>"><form method="post" action="<?= e(url('/calendar/tasks/' . $t->id . '/toggle')) ?>" class="inline-form" data-ajax="1" data-toggle="1"><?= csrf_field() ?><button class="check-box" type="submit" aria-label="انجام شد"><?= icon('check') ?></button></form><span class="task-title"><?= e($t->title) ?></span><span class="muted small"><?= e($t->subject) ?> · <?= e(fa((int)$t->minutes)) ?> دقیقه</span><form method="post" action="<?= e(url('/calendar/tasks/' . $t->id . '/delete')) ?>" class="inline-form" data-confirm="حذف کار؟" data-ajax="1"><?= csrf_field() ?><button class="icon-btn" type="submit" aria-label="حذف"><?= icon('trash') ?></button></form></li><?php endforeach; ?></ul><?php endif; ?>
       </div>
     </div>
   </section>

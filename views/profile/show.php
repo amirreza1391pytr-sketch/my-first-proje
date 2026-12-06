@@ -121,7 +121,7 @@ $statCards = [
       <div class="dash-columns">
         <section class="card">
           <div class="card-head"><h3><?= icon('edit') ?> ثبت دستی مطالعه</h3></div>
-          <form method="post" action="<?= e(url('/study/log')) ?>" class="form">
+          <form method="post" action="<?= e(url('/study/log')) ?>" class="form" data-ajax="1">
             <?= csrf_field() ?>
             <div class="grid-2">
               <?= \App\Core\View::partial('components/form_field', ['name' => 'type', 'label' => 'نوع', 'type' => 'select', 'options' => ['study' => 'مطالعه', 'test' => 'تست', 'descriptive' => 'تشریحی', 'class' => 'کلاس', 'mobile' => 'مطالعه با موبایل'], 'value' => 'study', 'errors' => []]) ?>
@@ -167,8 +167,8 @@ $statCards = [
             <a class="btn btn-primary" href="<?= e(url('/settings?s=account')) ?>"><?= icon('edit') ?> ویرایش پروفایل</a>
             <a class="btn btn-ghost" href="<?= e(url('/desk')) ?>"><?= icon('play') ?> شروع مطالعه</a>
           <?php else: ?>
-            <?php if ($is_following): ?><form method="post" action="<?= e(url('/profile/' . $profile->username . '/unfollow')) ?>" class="inline-form"><?= csrf_field() ?><button class="btn btn-ghost btn-block" type="submit"><?= icon('user-check') ?> دنبال می‌کنی</button></form>
-            <?php else: ?><form method="post" action="<?= e(url('/profile/' . $profile->username . '/follow')) ?>" class="inline-form"><?= csrf_field() ?><button class="btn btn-accent btn-block" type="submit"><?= icon('user-plus') ?> دنبال کردن</button></form><?php endif; ?>
+            <?php if ($is_following): ?><form method="post" action="<?= e(url('/profile/' . $profile->username . '/unfollow')) ?>" class="inline-form" data-ajax="1"><?= csrf_field() ?><button class="btn btn-ghost btn-block" type="submit"><?= icon('user-check') ?> دنبال می‌کنی</button></form>
+            <?php else: ?><form method="post" action="<?= e(url('/profile/' . $profile->username . '/follow')) ?>" class="inline-form" data-ajax="1"><?= csrf_field() ?><button class="btn btn-accent btn-block" type="submit"><?= icon('user-plus') ?> دنبال کردن</button></form><?php endif; ?>
           <?php endif; ?>
         </div>
       </div>

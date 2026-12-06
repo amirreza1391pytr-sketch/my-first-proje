@@ -92,6 +92,7 @@ final class View
             $u = \App\Core\Auth::user();
             $running = $u !== null ? \App\Models\StudySession::running((string)$u->id) : null;
             $payload['running_since'] = $running !== null ? (string)$running->started_at : null;
+            $payload['avatars'] = [38 => avatar_html($u, 38), 44 => avatar_html($u, 44)];   // به‌روزرسانی آواتار پوسته (نوار بالا) بعد از تغییر عکس بدون رفرش
         }
         return $payload;
     }

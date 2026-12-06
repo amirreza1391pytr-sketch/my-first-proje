@@ -1,7 +1,7 @@
 <?php /** @var array $tickets */ $errors = []; ?>
 <div class="page page-narrow">
   <section class="hero-row"><div class="hero-text"><h2>پشتیبانی</h2><p class="muted">مشکلت را بنویس؛ پاسخ در همین صفحه و از طریق اعلان می‌رسد.</p></div></section>
-  <section class="card"><form method="post" action="<?= e(url('/support')) ?>" class="form">
+  <section class="card"><form method="post" action="<?= e(url('/support')) ?>" class="form" data-ajax="1">
     <?= csrf_field() ?>
     <?= \App\Core\View::partial('components/form_field', ['name' => 'subject', 'label' => 'موضوع', 'value' => '', 'required' => true, 'errors' => $errors, 'extra' => 'maxlength="120" placeholder="مثلاً: زمان مطالعه اشتباه ثبت می‌شود"']) ?>
     <?= \App\Core\View::partial('components/form_field', ['name' => 'body', 'label' => 'شرح مشکل', 'type' => 'textarea', 'value' => '', 'required' => true, 'errors' => $errors, 'extra' => 'rows="5" maxlength="3000"']) ?>

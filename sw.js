@@ -10,7 +10,7 @@
    فایل کاملاً ایستا است؛ مسیر پایه (نصب در زیرپوشه) از self.registration.scope خوانده می‌شود.
    ===================================================================================== */
 'use strict';
-const VERSION = 'darsbox-3.0.0-3';
+const VERSION = 'darsbox-3.0.0-4';
 const CACHE_SHELL = VERSION + '-shell';    // offline + manifest
 const CACHE_PAGES = VERSION + '-pages';   // صفحه‌های عمومی
 const CACHE_ASSETS = VERSION + '-assets'; // /assets/*

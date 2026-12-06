@@ -16,7 +16,7 @@
       <?php if ($mine !== null): ?>
         <div class="notice-inline"><?= icon('check-circle') ?> ثبت شده‌ای (موضوع: <?= e($mine['topic']) ?> — <?= e(jdatetime((string)$mine['created_at'])) ?>). به محض راه‌اندازی اعلان می‌گیری.</div>
       <?php else: ?>
-      <form method="post" action="<?= e(url('/consultation/waitlist')) ?>" class="form">
+      <form method="post" action="<?= e(url('/consultation/waitlist')) ?>" class="form" data-ajax="1">
         <?= csrf_field() ?>
         <?= \App\Core\View::partial('components/form_field', ['name' => 'topic', 'label' => 'موضوع مورد علاقه', 'type' => 'select', 'options' => array_combine($topics, $topics), 'value' => $topics[0], 'required' => true, 'errors' => []]) ?>
         <?= \App\Core\View::partial('components/form_field', ['name' => 'note', 'label' => 'چه کمکی می‌خواهی؟ (اختیاری)', 'type' => 'textarea', 'value' => '', 'errors' => [], 'extra' => 'rows="3" maxlength="500"']) ?>

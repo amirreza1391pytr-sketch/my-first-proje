@@ -32,9 +32,9 @@ $today = \App\Core\Jalali::today(); ?>
     </div>
     <?php if ($me !== null): ?>
     <div class="dropdown" id="userDropdown">
-      <button class="avatar-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="حساب کاربری"><?= avatar_html($me, 38) ?></button>
+      <button class="avatar-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="حساب کاربری"><span data-shell-avatar="38"><?= avatar_html($me, 38) ?></span></button>
       <div class="dropdown-panel" hidden>
-        <div class="dropdown-user"><?= avatar_html($me, 44) ?><div><strong><?= e($me->displayName()) ?></strong><small dir="ltr">@<?= e($me->username) ?></small></div></div>
+        <div class="dropdown-user"><span data-shell-avatar="44"><?= avatar_html($me, 44) ?></span><div><strong><?= e($me->displayName()) ?></strong><small dir="ltr">@<?= e($me->username) ?></small></div></div>
         <a href="<?= e(url('/profile')) ?>"><?= icon('user') ?> پروفایل</a>
         <a href="<?= e(url('/settings')) ?>"><?= icon('settings') ?> تنظیمات</a>
         <a href="<?= e(url('/tools/lab?w=assistant')) ?>"><?= icon('sparkles') ?> دستیار هوشمند</a>

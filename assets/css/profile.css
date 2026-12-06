@@ -122,10 +122,6 @@
 .avatar-suggest { margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--border); }
 .avatar-row { display: flex; gap: 10px; margin-top: 8px; }
 .notif-page-list { padding: 8px; }
-.notif-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: var(--text); border-bottom: 1px solid var(--border); }
-.notif-row:last-child { border-bottom: 0; }
-.notif-row:hover { background: var(--surface-2); color: var(--text); }
-.notif-row.is-unread { background: var(--primary-soft); }
 .notif-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #fff; color: var(--primary); flex: 0 0 auto; }
 .notif-body { flex: 1; display: flex; flex-direction: column; line-height: 1.4; min-width: 0; }
 .notif-body span { color: var(--text-2); font-size: .9rem; }

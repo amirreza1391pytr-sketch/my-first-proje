@@ -134,6 +134,9 @@ window.SN = window.SN || {};
       if (next !== cur && typeof SN.setRunning === 'function') { SN.setRunning(next || null, null); }
     }
     setActiveNav(data.nav || '');
+    if (data.avatars) {                                      // آواتار پوسته (نوار بالا) با آخرین عکس کاربر همگام می‌شود
+      Object.keys(data.avatars).forEach((k) => { $$('[data-shell-avatar="' + k + '"]').forEach((el) => { if (el.innerHTML !== data.avatars[k]) { el.innerHTML = data.avatars[k]; } }); });
+    }
     PAGES.forEach(runOne);                                   // اسکریپت‌های از قبل بارگذاری‌شده
     document.dispatchEvent(new CustomEvent('sn:navigated', { detail: { url: abs.href, data: data } }));
     return loadScripts(data.scripts).then(() => { const list = pendingPages.splice(0); rendering = false; list.forEach(runOne); });

@@ -37,7 +37,7 @@ if ($is_owner) { $tabs[] = ['id' => 'settings', 'label' => 'تنظیمات', 'ic
   <section class="card join-banner">
     <div><h3><?= $status === 'banned' ? 'دسترسی تو به این اتاق بسته شده' : 'هنوز عضو این اتاق نیستی' ?></h3><p class="muted"><?= (int)$room->require_approval === 1 ? 'با درخواست پیوستن، مدیر اتاق تو را تأیید می‌کند.' : 'با یک کلیک عضو شو و مطالعه را شروع کن.' ?></p></div>
     <?php if ($status !== 'banned'): ?>
-    <form method="post" action="<?= e(url('/rooms/' . $room->slug . '/join')) ?>" class="inline-form"><?= csrf_field() ?><button class="btn btn-accent" type="submit"><?= icon('user-plus') ?> <?= (int)$room->require_approval === 1 ? 'درخواست پیوستن' : 'پیوستن به اتاق' ?></button></form>
+    <form method="post" action="<?= e(url('/rooms/' . $room->slug . '/join')) ?>" class="inline-form" data-ajax="1"><?= csrf_field() ?><button class="btn btn-accent" type="submit"><?= icon('user-plus') ?> <?= (int)$room->require_approval === 1 ? 'درخواست پیوستن' : 'پیوستن به اتاق' ?></button></form>
     <?php endif; ?>
   </section>
   <?php elseif ($status === 'pending'): ?>
@@ -57,14 +57,14 @@ if ($is_owner) { $tabs[] = ['id' => 'settings', 'label' => 'تنظیمات', 'ic
           <?= csrf_field() ?><input type="hidden" name="room" value="<?= e($room->slug) ?>"><button class="btn btn-dark btn-lg pressable" type="submit"><?= icon('stop') ?> پایان مطالعه</button>
         </form>
         <?php if ($my_break === null): ?>
-        <form method="post" action="<?= e(url('/rooms/' . $room->slug . '/break')) ?>" class="inline-row break-form">
+        <form method="post" action="<?= e(url('/rooms/' . $room->slug . '/break')) ?>" class="inline-row break-form" data-ajax="1">
           <?= csrf_field() ?><label for="breakMin">استراحت</label>
           <select id="breakMin" name="minutes"><?php for ($m = 5; $m <= min(60, max(5, (int)$room->max_break_min)); $m += 5): ?><option value="<?= $m ?>"><?= e(fa($m)) ?> دقیقه</option><?php endfor; ?></select>
           <button class="btn btn-ghost" type="submit"><?= icon('coffee') ?> درخواست</button>
         </form>
         <?php else: ?>
         <div class="chip chip-live break-active"><?= icon('coffee') ?> در استراحت <?= e(fa((int)$my_break->minutes)) ?> دقیقه‌ای
-          <form method="post" action="<?= e(url('/rooms/' . $room->slug . '/break/end')) ?>" class="inline-form"><?= csrf_field() ?><button class="link-btn" type="submit">پایان استراحت</button></form></div>
+          <form method="post" action="<?= e(url('/rooms/' . $room->slug . '/break/end')) ?>" class="inline-form" data-ajax="1"><?= csrf_field() ?><button class="link-btn" type="submit">پایان استراحت</button></form></div>
         <?php endif; ?>
       </div>
     </div>
@@ -126,27 +126,27 @@ if ($is_owner) { $tabs[] = ['id' => 'settings', 'label' => 'تنظیمات', 'ic
               <?php if (trim((string)$room->description) !== ''): ?><dt>توضیح</dt><dd><?= e($room->description) ?></dd><?php endif; ?>
             </dl>
             <div class="inline-row">
-              <?php if ($isMember && !$is_owner): ?><form method="post" action="<?= e(url('/rooms/' . $room->slug . '/leave')) ?>" class="inline-form" data-confirm="از اتاق خارج می‌شوی؟"><?= csrf_field() ?><button class="btn btn-ghost" type="submit"><?= icon('logout') ?> ترک اتاق</button></form><?php endif; ?>
+              <?php if ($isMember && !$is_owner): ?><form method="post" action="<?= e(url('/rooms/' . $room->slug . '/leave')) ?>" class="inline-form" data-confirm="از اتاق خارج می‌شوی؟" data-ajax="1"><?= csrf_field() ?><button class="btn btn-ghost" type="submit"><?= icon('logout') ?> ترک اتاق</button></form><?php endif; ?>
               <?php if ($is_owner): ?><a class="btn btn-ghost" href="<?= e(url('/rooms/' . $room->slug . '/settings')) ?>"><?= icon('settings') ?> تنظیمات اتاق</a><?php endif; ?>
             </div>
           </section>
           <section class="card"><div class="card-head"><h3>اعضا <span class="tab-count"><?= e(fa(count($members))) ?></span></h3></div>
             <ul class="member-list"><?php foreach ($members as $m): ?><li><?= $m['id'] === $me->id ? '<span class="chip chip-soft">تو</span>' : '' ?><?= e($m['display_name']) ?> <span class="muted small">از <?= e(jdate(substr((string)$m['joined_at'], 0, 10))) ?></span>
-              <?php if ($is_owner && $m['id'] !== $room->owner_id): ?><form method="post" action="<?= e(url('/rooms/' . $room->slug . '/members/' . $m['id'] . '/kick')) ?>" class="inline-form" data-confirm="این عضو بیرون گذاشته شود؟"><?= csrf_field() ?><button class="link-btn danger" type="submit">بیرون</button></form><?php endif; ?></li><?php endforeach; ?></ul>
-            <?php if ($is_owner && ($banned ?? []) !== []): ?><h4 class="muted small" style="margin-top:12px">مسدودشده‌ها</h4><ul class="member-list"><?php foreach ($banned as $b): ?><li><?= e($b['display_name']) ?><form method="post" action="<?= e(url('/rooms/' . $room->slug . '/members/' . $b['id'] . '/unban')) ?>" class="inline-form"><?= csrf_field() ?><button class="link-btn" type="submit">رفع مسدودی</button></form></li><?php endforeach; ?></ul><?php endif; ?>
+              <?php if ($is_owner && $m['id'] !== $room->owner_id): ?><form method="post" action="<?= e(url('/rooms/' . $room->slug . '/members/' . $m['id'] . '/kick')) ?>" class="inline-form" data-confirm="این عضو بیرون گذاشته شود؟" data-ajax="1"><?= csrf_field() ?><button class="link-btn danger" type="submit">بیرون</button></form><?php endif; ?></li><?php endforeach; ?></ul>
+            <?php if ($is_owner && ($banned ?? []) !== []): ?><h4 class="muted small" style="margin-top:12px">مسدودشده‌ها</h4><ul class="member-list"><?php foreach ($banned as $b): ?><li><?= e($b['display_name']) ?><form method="post" action="<?= e(url('/rooms/' . $room->slug . '/members/' . $b['id'] . '/unban')) ?>" class="inline-form" data-ajax="1"><?= csrf_field() ?><button class="link-btn" type="submit">رفع مسدودی</button></form></li><?php endforeach; ?></ul><?php endif; ?>
           </section>
         </div>
         <div class="stack">
           <?php if ($is_owner): ?>
           <section class="card"><div class="card-head"><h3>درخواست‌های پیوستن <span class="tab-count"><?= e(fa(count($pending))) ?></span></h3></div>
             <?php if ($pending === []): ?><p class="empty-inline">درخواستی نیست.</p><?php else: ?><ul class="request-list"><?php foreach ($pending as $p): ?><li><span><?= e($p['display_name']) ?> <small class="muted">@<?= e($p['username']) ?></small></span>
-              <form method="post" action="<?= e(url('/rooms/' . $room->slug . '/members/' . $p['id'] . '/approve')) ?>" class="inline-form"><?= csrf_field() ?><button class="btn btn-primary btn-sm" type="submit"><?= icon('check') ?> تأیید</button></form>
-              <form method="post" action="<?= e(url('/rooms/' . $room->slug . '/members/' . $p['id'] . '/reject')) ?>" class="inline-form"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit"><?= icon('x') ?> رد</button></form></li><?php endforeach; ?></ul><?php endif; ?>
+              <form method="post" action="<?= e(url('/rooms/' . $room->slug . '/members/' . $p['id'] . '/approve')) ?>" class="inline-form" data-ajax="1"><?= csrf_field() ?><button class="btn btn-primary btn-sm" type="submit"><?= icon('check') ?> تأیید</button></form>
+              <form method="post" action="<?= e(url('/rooms/' . $room->slug . '/members/' . $p['id'] . '/reject')) ?>" class="inline-form" data-ajax="1"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit"><?= icon('x') ?> رد</button></form></li><?php endforeach; ?></ul><?php endif; ?>
           </section>
           <section class="card"><div class="card-head"><h3>درخواست‌های استراحت <span class="tab-count"><?= e(fa(count($pending_breaks))) ?></span></h3></div>
             <?php if ($pending_breaks === []): ?><p class="empty-inline">درخواستی نیست.</p><?php else: ?><ul class="request-list"><?php foreach ($pending_breaks as $b): $bu = \App\Models\User::find((string)$b->user_id); ?><li><span><?= e($bu !== null ? $bu->displayName() : 'عضو') ?> — <?= e(fa((int)$b->minutes)) ?> دقیقه</span>
-              <form method="post" action="<?= e(url('/rooms/' . $room->slug . '/break/' . $b->id . '/approve')) ?>" class="inline-form"><?= csrf_field() ?><button class="btn btn-primary btn-sm" type="submit"><?= icon('check') ?> تأیید</button></form>
-              <form method="post" action="<?= e(url('/rooms/' . $room->slug . '/break/' . $b->id . '/reject')) ?>" class="inline-form"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit"><?= icon('x') ?> رد</button></form></li><?php endforeach; ?></ul><?php endif; ?>
+              <form method="post" action="<?= e(url('/rooms/' . $room->slug . '/break/' . $b->id . '/approve')) ?>" class="inline-form" data-ajax="1"><?= csrf_field() ?><button class="btn btn-primary btn-sm" type="submit"><?= icon('check') ?> تأیید</button></form>
+              <form method="post" action="<?= e(url('/rooms/' . $room->slug . '/break/' . $b->id . '/reject')) ?>" class="inline-form" data-ajax="1"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit"><?= icon('x') ?> رد</button></form></li><?php endforeach; ?></ul><?php endif; ?>
           </section>
           <?php endif; ?>
           <section class="card"><div class="card-head"><h3>تاریخچهٔ جلسه‌های اتاق</h3></div>

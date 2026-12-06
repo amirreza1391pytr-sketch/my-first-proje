@@ -3,7 +3,7 @@
   <a class="back-link" href="<?= e(url('/rooms')) ?>"><?= icon('arrow-right') ?> بازگشت به سالن مطالعه</a>
   <section class="card form-card">
     <div class="card-head"><h2><?= icon('plus') ?> ایجاد اتاق جدید</h2></div>
-    <form method="post" action="<?= e(url('/rooms')) ?>" class="form">
+    <form method="post" action="<?= e(url('/rooms')) ?>" class="form" data-ajax="1">
       <?= csrf_field() ?>
       <?= \App\Core\View::partial('components/form_field', ['name' => 'name', 'label' => 'نام اتاق', 'value' => $old['name'] ?? '', 'required' => true, 'errors' => $errors, 'extra' => 'maxlength="60" placeholder="مثلاً: شب‌امتحان ریاضی"']) ?>
       <?= \App\Core\View::partial('components/form_field', ['name' => 'description', 'label' => 'توضیح کوتاه', 'type' => 'textarea', 'value' => $old['description'] ?? '', 'errors' => $errors, 'extra' => 'maxlength="200" rows="2"']) ?>
