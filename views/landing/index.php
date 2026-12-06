@@ -9,7 +9,7 @@
 $u = static fn(string $p): string => url($p);
 $features = [
     ['icon' => 'users', 'title' => 'سالن مطالعهٔ زنده', 'text' => 'اتاق‌های مطالعه با حضور لحظه‌ای اعضا؛ ببین چه کسی آنلاین است و چه کسی در حال مطالعه.'],
-    ['icon' => 'timer', 'title' => 'تایمر واقعی سمت سرور', 'text' => 'زمان مطالعه روی سرور ثبت می‌شود؛ حتی اگر صفحه را ببندی، جلسه درست و دقیق ثبت می‌ماند.'],
+    ['icon' => 'timer', 'title' => 'ثبت دقیق زمان مطالعه', 'text' => 'با یک لمس شروع کن و وقتی تمام شد ببین هر جلسه چقدر بوده؛ همهٔ جلسه‌ها به آمار و رکوردهایت اضافه می‌شوند.'],
     ['icon' => 'calendar', 'title' => 'تقویم جلالی و برنامه‌ریز', 'text' => 'برنامهٔ هفتگی، کارهای روزانه، یادآور و شمارش معکوس آزمون با تقویم شمسی.'],
     ['icon' => 'chart', 'title' => 'تحلیل پیشرفت و دستاوردها', 'text' => 'نمودار هفتگی، رکوردها، روزهای پیاپی و نشان‌هایی که با مطالعهٔ واقعی باز می‌شوند.'],
     ['icon' => 'trophy', 'title' => 'رقابت و رتبه‌بندی', 'text' => 'رتبه‌بندی روزانهٔ هر اتاق و برترین‌ها؛ رقابتی سالم که به ادامه دادن کمک می‌کند.'],
@@ -57,7 +57,7 @@ $steps = [
           <a class="btn btn-ghost btn-lg pressable" href="#features">مشاهده امکانات</a>
           <button class="btn btn-ghost btn-lg pressable ln-install" type="button" data-install-btn title="نصب درس باکس روی گوشی یا کامپیوتر"><?= icon('download') ?> <span data-install-label>دانلود اپلیکیشن</span></button>
         </span></div>
-        <p class="ln-hint lr"><span class="lr-in" style="--i:5"><?= icon('check-circle') ?> رایگان · بدون تبلیغ · سالن مطالعهٔ زنده · تایمر مطالعه · تقویم و برنامه‌ریز · رتبه‌بندی و دستاورد</span></p>
+        <p class="ln-hint lr"><span class="lr-in" style="--i:5"><?= icon('check-circle') ?> رایگان · بدون تبلیغ · مناسب کنکور، امتحان و مطالعهٔ روزانه</span></p>
       </div>
 
       <div class="ln-hero-visual" data-reveal style="--d:2">

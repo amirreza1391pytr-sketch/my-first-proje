@@ -14,10 +14,7 @@
     </div>
   </div>
   <div class="auth-card">
-    <nav class="auth-tabs">
-      <a class="auth-tab" href="<?= e(url('/login')) ?>">ورود</a>
-      <a class="auth-tab is-active" href="<?= e(url('/register')) ?>">ثبت‌نام</a>
-    </nav>
+    <?= \App\Core\View::partial('components/tabs', ['tabs' => [['id' => 'login', 'label' => 'ورود', 'href' => url('/login'), 'active' => false], ['id' => 'register', 'label' => 'ثبت‌نام', 'href' => url('/register'), 'active' => true]], 'prefix' => 'auth-', 'links' => true, 'label' => 'ورود یا ثبت‌نام', 'class' => 'auth-tabs']) ?>
     <h2>ساخت حساب</h2>
     <p class="muted">چند قدم تا اولین جلسهٔ مطالعه.</p>
     <form method="post" action="<?= e(url('/auth/register')) ?>" class="form" novalidate data-ajax="1">

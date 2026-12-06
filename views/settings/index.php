@@ -8,11 +8,10 @@ $errors = [];
 ?>
 <div class="page settings-page" data-page="settings">
   <section class="hero-row"><div class="hero-text"><span class="eyebrow">تنظیمات</span><h2>حساب و ترجیحات</h2></div></section>
-  <div class="settings-layout">
-    <nav class="settings-nav card" aria-label="بخش‌های تنظیمات">
-      <?php foreach ($sections as $k => [$ic, $lab]): ?><a class="<?= $section === $k ? 'is-active' : '' ?>" href="<?= e(url('/settings?s=' . $k)) ?>"><?= icon($ic) ?> <?= e($lab) ?></a><?php endforeach; ?>
-      <?php if ((string)$user->role === 'admin'): ?><a href="<?= e(url('/admin')) ?>"><?= icon('shield') ?> مدیریت سایت</a><?php endif; ?>
-    </nav>
+  <?php /* بخش‌های تنظیمات: کامپوننت مشترک تب‌ها در حالت پیوند (هر بخش از سرور؛ ناوبری بدون رفرش با nav.js) */ ?>
+  <?php if ((string)$user->role === 'admin'): ?><a class="btn btn-ghost btn-sm settings-admin-link" href="<?= e(url('/admin')) ?>"><?= icon('shield') ?> مدیریت سایت</a><?php endif; ?>
+  <?= \App\Core\View::partial('components/tabs', ['tabs' => array_map(static fn($k, $s): array => ['id' => $k, 'label' => $s[1], 'icon' => $s[0], 'href' => url('/settings?s=' . $k), 'active' => $section === $k], array_keys($sections), $sections), 'variant' => 'underline', 'prefix' => 'set-', 'url_key' => 's', 'links' => true, 'label' => 'بخش‌های تنظیمات', 'class' => 'settings-tabs']) ?>
+
 
     <div class="settings-body">
       <?php if ($section === 'app'): ?>

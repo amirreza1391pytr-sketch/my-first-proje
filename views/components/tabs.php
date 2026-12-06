@@ -17,6 +17,8 @@ $prefix = (string)($prefix ?? 'tab-');
 $label = (string)($label ?? 'بخش‌ها');
 $cls = 'tabs-animated tabs-' . $variant . (isset($class) && (string)$class !== '' ? ' ' . (string)$class : '');
 $attrs = ' data-tabs-animated role="tablist" aria-label="' . e($label) . '" data-tabs-prefix="' . e($prefix) . '"';
+$ti = 0; $tn = max(1, count((array)$tabs)); foreach ((array)$tabs as $t) { if (!empty($t['active'])) { break; } $ti++; }   // بدون JS: نشانگر روی تب فعال رندرشدهٔ سرور
+$attrs .= ' style="--tab-n: ' . $tn . '; --tab-i: ' . min($ti, $tn - 1) . '"';
 if (!empty($url_key)) { $attrs .= ' data-tabs-url="' . e((string)$url_key) . '"'; }
 if (!empty($remember)) { $attrs .= ' data-tabs-remember="' . e((string)$remember) . '"'; }
 if (!empty($links)) { $attrs .= ' data-tabs-links'; }

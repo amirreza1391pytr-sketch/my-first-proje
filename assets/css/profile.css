@@ -17,10 +17,7 @@
 .profile-side .card { padding: 18px; }
 
 /* تب‌ها: نارنجی (مطابق مرجع) */
-.profile-tabs { border-bottom: 1px solid var(--line); padding: 0; gap: 10px; overflow: visible; justify-content: space-around; }
-.profile-tabs .tab { padding: 6px 4px 12px; font-size: .95rem; color: var(--muted); border-bottom-width: 2px; }
-.profile-tabs .tab.is-active { color: var(--accent-dark); border-color: var(--accent); }
-.profile-tabs .tab .icon { width: 17px; height: 17px; }
+.profile-tabs { max-width: 420px; }   /* تب‌های پروفایل: کامپوننت مشترک tabs-underline */
 
 /* فیلتر زمانی:-track خاکستری با آیتم فعال «بیرون‌زده» */
 .filter-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }

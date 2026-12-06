@@ -13,3 +13,7 @@ uploads/avatars/*
 !uploads/avatars/.htaccess
 !uploads/avatars/index.html
 storage/logs/*.log
+
+# jsdom behavioral test fixtures + deps
+tests/js/fixtures/
+tests/js/node_modules/

@@ -19,9 +19,8 @@
 .auth-card { display: flex; flex-direction: column; justify-content: center; padding: 48px clamp(20px, 5vw, 72px); background: #fff; }
 .auth-card h2 { font-size: 1.6rem; margin-top: 10px; }
 .auth-card .form { margin-top: 18px; }
-.auth-tabs { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface-2); border-radius: 999px; align-self: flex-start; }
-.auth-tab { padding: 8px 18px; border-radius: 999px; color: var(--muted); font-weight: 700; }
-.auth-tab.is-active { background: #fff; color: var(--primary); box-shadow: var(--shadow-sm); }
+.auth-tabs { align-self: flex-start; width: min(100%, 320px); margin-bottom: 6px; }   /* ورود ↔ ثبت‌نام: کامپوننت مشترک tabs-slide (حالت پیوند) */
+.auth-wrap > * { min-width: 0; }   /* جلوگیری از سرریز افقی در موبایل */
 .auth-alt { margin-top: 16px; color: var(--muted); font-size: .9rem; }
 .auth-alt a { font-weight: 700; }
 .bare .error-page { min-height: 100vh; }

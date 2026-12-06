@@ -88,7 +88,8 @@ window.SN = window.SN || {};
       if (!d || d.ok !== true || typeof d.html !== 'string') { throw Object.assign(new Error('tab'), { data: d || {} }); }
       panel.innerHTML = d.html;
       document.dispatchEvent(new CustomEvent('sn:tabloaded', { detail: { panel: panel, tab: tab, nav: nav } }));
-      if (typeof SN.runPages === 'function') { SN.runPages(); }          // راه‌اندازهای صفحه برای محتوای تازه
+      // راه‌اندازهای صفحه (SN.page) عمداً دوباره اجرا نمی‌شوند: فرم‌های داخل پنل با رویدادهای نمایندگی‌شدهٔ app.js کار می‌کنند و
+      // اجرای دوباره، پاک‌سازی نظرسنجی صفحه (مثل حضور زندهٔ اتاق) را باعث می‌شد. رویداد sn:tabloaded برای اتصال‌های خاص همین تب است.
     } catch (e) {
       panel.innerHTML = (SN.navErrorHtml || ((u) => '<div class="nav-error card" role="alert"><p class="muted">این بخش بارگذاری نشد.</p><div class="inline-row"><button type="button" class="btn btn-primary" data-tab-retry>تلاش دوباره</button><a class="btn btn-ghost" href="' + esc(u) + '">باز کردن صفحه</a></div></div>'))(SN.url(url), e);
       panel.removeAttribute('data-tab-loaded');

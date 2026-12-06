@@ -2,7 +2,7 @@
 $nav = ['overview' => 'نمای کلی', 'users' => 'کاربران', 'tickets' => 'تیکت‌ها', 'logs' => 'لاگ‌ها']; ?>
 <div class="page admin-page">
   <section class="hero-row"><div class="hero-text"><span class="eyebrow">مدیریت</span><h2>پنل مدیر</h2></div>
-    <nav class="segmented"><?php foreach ($nav as $k => $l): ?><a class="seg <?= $section === $k ? 'is-active' : '' ?>" href="<?= e(url('/admin?s=' . $k)) ?>"><?= e($l) ?><?php if ($k === 'tickets' && $counts['open_tickets'] > 0): ?> <span class="tab-count"><?= e(fa($counts['open_tickets'])) ?></span><?php endif; ?></a><?php endforeach; ?></nav>
+    <?= \App\Core\View::partial('components/tabs', ['tabs' => array_map(static fn($k, $l): array => ['id' => $k, 'label' => $l, 'href' => url('/admin?s=' . $k), 'active' => $section === $k, 'count' => $k === 'tickets' && $counts['open_tickets'] > 0 ? (int)$counts['open_tickets'] : null], array_keys($nav), $nav), 'prefix' => 'adm-', 'url_key' => 's', 'links' => true, 'label' => 'بخش‌های مدیریت', 'class' => 'admin-tabs']) ?>
   </section>
   <?php if ($section === 'overview'): ?>
     <section class="stats-grid admin-stats"><?php foreach (['users' => 'کاربران', 'rooms' => 'اتاق‌ها', 'sessions' => 'جلسه‌های باز', 'study_logs' => 'ردیف‌های مطالعه', 'open_tickets' => 'تیکت‌های باز'] as $k => $l): ?><div class="stat-card"><div class="stat-body"><span class="stat-label"><?= e($l) ?></span><strong class="stat-value"><?= e(fa($counts[$k])) ?></strong></div></div><?php endforeach; ?></section>

@@ -30,10 +30,10 @@ $statCards = [
         <span class="profile-handle" dir="ltr">@<?= e($profile->username) ?></span>
         <?php if ($is_me): ?><a class="icon-btn round-soft" href="<?= e(url('/settings?s=profile')) ?>" title="تنظیمات پروفایل" aria-label="تنظیمات پروفایل"><?= icon('settings') ?></a><?php endif; ?>
       </div>
-      <nav class="tabs profile-tabs" aria-label="بخش‌های پروفایل">
-        <a class="tab <?= $tab === 'analysis' ? 'is-active' : '' ?>" href="<?= e($tabLink('analysis')) ?>"><?= icon('chart') ?> تحلیل‌گر</a>
-        <a class="tab <?= $tab === 'achievements' ? 'is-active' : '' ?>" href="<?= e($tabLink('achievements')) ?>"><?= icon('award') ?> دستاوردها <span class="tab-count"><?= e(fa($unlockedCount)) ?>/<?= e(fa(count($achievements))) ?></span></a>
-      </nav>
+      <?= \App\Core\View::partial('components/tabs', ['tabs' => [
+          ['id' => 'analysis', 'label' => 'تحلیل‌گر', 'icon' => 'chart', 'href' => $tabLink('analysis'), 'active' => $tab === 'analysis'],
+          ['id' => 'achievements', 'label' => 'دستاوردها', 'icon' => 'award', 'href' => $tabLink('achievements'), 'active' => $tab === 'achievements', 'extra' => '<span class="tab-count">' . e(fa($unlockedCount)) . '/' . e(fa(count($achievements))) . '</span>'],
+      ], 'variant' => 'underline', 'prefix' => 'prof-', 'url_key' => 'tab', 'links' => true, 'label' => 'بخش‌های پروفایل', 'class' => 'profile-tabs']) ?>
 
       <?php if ($tab === 'achievements'): ?>
       <section class="achievements-grid">
