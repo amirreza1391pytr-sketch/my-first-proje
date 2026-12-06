@@ -111,7 +111,7 @@
 .goal-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .ring-bg, .ring-fg { fill: none; stroke-width: 10; }
 .ring-bg { stroke: var(--surface-2); }
-.ring-fg { stroke: url(#goalGrad), var(--accent); stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 326.7; stroke-dashoffset: calc(326.7 * (1 - var(--pct, 0) / 100)); transition: stroke-dashoffset .9s var(--ease-expo, ease-out); }
+.ring-fg { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 326.7; stroke-dashoffset: calc(326.7 * (1 - var(--pct, 0) / 100)); transition: stroke-dashoffset .9s var(--ease-expo, ease-out); }
 .ring-label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1.2; }
 .ring-label strong { font-size: 1.25rem; font-weight: 800; color: var(--accent-dark); }
 .ring-label small { font-size: .74rem; color: var(--muted); }
@@ -135,6 +135,9 @@
 .perf-list li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; background: var(--surface-2); font-size: .86rem; }
 .perf-list span:nth-child(2) { color: var(--muted); }
 .perf-list strong { white-space: nowrap; }
+.perf-list li.perf-sub { grid-template-columns: 1fr 72px; padding: 0 10px 6px 38px; background: none; font-size: .74rem; color: var(--muted); margin-top: -4px; }
+.level-mini { display: block; height: 5px; border-radius: 999px; background: var(--track); overflow: hidden; }
+.level-mini i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 .perf-ic { display: inline-flex; color: var(--primary); }
 .perf-ic .icon { width: 16px; height: 16px; }
 .sparkline { display: flex; align-items: center; gap: 10px; margin-top: 10px; }

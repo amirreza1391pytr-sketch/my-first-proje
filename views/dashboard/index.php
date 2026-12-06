@@ -47,7 +47,8 @@ $resumeUrl = $running !== null ? ($runRoom !== null ? '/rooms/' . $runRoom->slug
     <article class="card perf-card" aria-labelledby="perfTitle">
       <div class="card-head"><h3 id="perfTitle"><?= icon('trend') ?> خلاصهٔ عملکرد</h3><a class="link-btn" href="<?= e(url('/profile')) ?>">تحلیل کامل</a></div>
       <ul class="perf-list">
-        <li><span class="perf-ic"><?= icon('award') ?></span><span>سطح</span><strong><?= e(fa((int)$level['level'] + 1)) ?> · <?= e($level['title']) ?></strong></li>
+        <li><span class="perf-ic"><?= icon('award') ?></span><span>سطح</span><strong><?= e(fa((int)$level['level'])) ?> · <?= e($level['title']) ?></strong></li>
+        <?php if ($level['next'] !== null): ?><li class="perf-sub"><span><?= e(minutes_fmt((int)$level['next_minutes'])) ?> تا سطح <?= e(fa((int)$level['level'] + 1)) ?> («<?= e($level['next']) ?>»)</span><span class="level-mini" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int)$level['progress'] ?>" aria-label="پیشرفت تا سطح بعد"><i style="width: <?= (int)$level['progress'] ?>%"></i></span></li><?php endif; ?>
         <li><span class="perf-ic"><?= icon('clock') ?></span><span>مجموع مطالعه</span><strong><?= $total > 0 ? e(minutes_fmt($total)) : 'بدون داده' ?></strong></li>
         <li><span class="perf-ic"><?= icon('calendar') ?></span><span>این ماه</span><strong><?= $month_total > 0 ? e(minutes_fmt($month_total)) : 'بدون داده' ?></strong></li>
         <li><span class="perf-ic"><?= icon('trophy') ?></span><span>بهترین روز</span><strong><?= $best !== null ? e(minutes_fmt((int)$best['minutes'])) : 'بدون داده' ?></strong></li>

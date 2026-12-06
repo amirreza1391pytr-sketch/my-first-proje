@@ -14,7 +14,11 @@
   /* موبایل/تبلت: بدون سایدبار؛ ناوبری با نوار پایین (sidebar.css). محتوا تمام‌عرض می‌شود */
   .app-main, .sidebar-collapsed .app-main { margin-inline-start: 0; }
   .chat-drawer { inset-inline-end: 0; }
-  .dash-columns, .dash-columns-3, .profile-layout { grid-template-columns: 1fr; }
+  .profile-layout { grid-template-columns: 1fr; }
+  /* خانه در تبلت: ردیف‌های دومتقه؛ کارت «پیشرفت این هفته» تمام‌عرض */
+  .dash-columns { grid-template-columns: 1.2fr 1fr; }
+  .dash-columns-3 { grid-template-columns: 1fr 1fr; }
+  .dash-columns-3 > :first-child { grid-column: 1 / -1; }
   .profile-side { position: static; }
   .pill-chip[data-countdown-days], .pill-chip.clock-chip { display: none; }
   .page-sub { display: none; }
@@ -51,6 +55,7 @@
   .room-card { width: auto; }
   .members-grid, .achievements-grid { grid-template-columns: 1fr; }
   .desk-grid, .grid-2, .grid-3, .cons-grid, .focus-stats { grid-template-columns: 1fr; }
+  .dash-columns, .dash-columns-3, .dash-columns-3 > :first-child { grid-template-columns: 1fr; grid-column: auto; }   /* خانه در موبایل: تک‌ستونه */
   .room-header { grid-template-columns: auto 1fr auto; padding: 16px; }
   .room-title h2 { font-size: 1.2rem; }
   .hero-row { align-items: flex-start; flex-direction: column; }
