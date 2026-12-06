@@ -16,6 +16,7 @@ DirectoryIndex index.php
   RewriteRule ^tools(/lab)?/?$ index.php [L]
 
   # --- دسترسی مستقیم به فایل‌های داخلی ممناع ---
+  RewriteRule ^webview-edition(/|$) - [F,L]   # نسخهٔ اپ (بستهٔ مستقل برای هاست جدا)؛ از وب قابل دسترس نیست
   RewriteRule ^(app|config|storage|database|tests|tools|legacy)(/|$) - [F,L]
   RewriteRule (^\.|/\.) - [F]
   # فایل‌های نمونه/حساس با پسوند
