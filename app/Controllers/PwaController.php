@@ -25,7 +25,7 @@ final class PwaController extends Controller
         $icons[] = ['src' => url('/assets/img/favicon.svg'), 'sizes' => 'any', 'type' => 'image/svg+xml', 'purpose' => 'any'];
         $shortcuts = [
             ['name' => 'داشبورد', 'short_name' => 'داشبورد', 'url' => url('/dashboard'), 'icons' => [['src' => url('/assets/img/icons/icon-192.png'), 'sizes' => '192x192']]],
-            ['name' => 'مطالعه', 'short_name' => 'مطالعه', 'url' => url('/rooms'), 'icons' => [['src' => url('/assets/img/icons/icon-192.png'), 'sizes' => '192x192']]],
+            ['name' => 'سالن مطالعه', 'short_name' => 'سالن', 'url' => url('/rooms'), 'icons' => [['src' => url('/assets/img/icons/icon-192.png'), 'sizes' => '192x192']]],
             ['name' => 'تقویم و برنامه', 'short_name' => 'تقویم', 'url' => url('/calendar'), 'icons' => [['src' => url('/assets/img/icons/icon-192.png'), 'sizes' => '192x192']]],
         ];
         $res = Response::json([

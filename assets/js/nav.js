@@ -63,8 +63,8 @@ window.SN = window.SN || {};
     })));
   }
   function saveScroll() { try { history.replaceState(Object.assign({}, history.state || {}, { scrollY: window.scrollY }), '', location.href); } catch (e) { /* ignore */ } }
-  function setActiveNav(key) {   // هم سایدبار دسکتاپ هم نوار پایین موبایل (هر دو منتخب [data-nav])
-    $$('[data-nav]').forEach((a) => {
+  function setActiveNav(key) {
+    $$('.sidebar [data-nav]').forEach((a) => {
       const on = !!key && a.getAttribute('data-nav') === key;
       a.classList.toggle('is-active', on);
       if (on) { a.setAttribute('aria-current', 'page'); } else { a.removeAttribute('aria-current'); }

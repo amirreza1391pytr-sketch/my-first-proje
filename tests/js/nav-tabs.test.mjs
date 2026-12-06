@@ -1,8 +1,5 @@
 import { JSDOM, VirtualConsole } from 'jsdom';
 import fs from 'node:fs';
-
-/* تست رفتاری ناوبری و تب‌ها (jsdom) — راهنما: tests/js/README.md
-   فیکسچرها (HTML/JSON واقعیِ رندرشدهٔ PHP) با tests/js/fixtures.php ساخته می‌شوند. */
 const ROOT = new URL('../../assets/js/', import.meta.url).pathname;
 const FX = process.env.SN_FIXTURES || (new URL('./fixtures/', import.meta.url).pathname);
 const src = (f) => fs.readFileSync(ROOT + f, 'utf8');
@@ -19,13 +16,13 @@ function makeDom(html, url, fetchLog, routes) {
   w.matchMedia = (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
   w.scrollTo = () => {}; w.HTMLElement.prototype.scrollIntoView = function () {};
   w.addEventListener('error', (e) => errors.push('window error: ' + (e.error && e.error.stack || e.message)));
-  const mk = (body, status) => ({ status, ok: status >= 200 && status < 300, headers: { get: (k) => (k.toLowerCase() === 'content-type' ? 'application/json; charset=utf-8' : null) }, json: async () => JSON.parse(body), text: async () => body });
-  // fetch stub: جدول مسیرها (pathname+search → فایل JSON)؛ همهٔ فراخوانی‌ها ثبت می‌شوند
+  // fetch stub: route table (pathname+search → file/json), records calls
   w.fetch = async (input, init) => {
     const u = new URL(typeof input === 'string' ? input : input.url, url);
     const key = u.pathname + u.search;
-    fetchLog.push({ key, method: (init && init.method) || 'GET', headers: (init && init.headers) || {} });
+    fetchLog.push({ key, headers: (init && init.headers) || {} });
     const r = routes[key];
+    const mk = (body, status) => ({ status, ok: status >= 200 && status < 300, headers: { get: (k) => (k.toLowerCase() === 'content-type' ? 'application/json; charset=utf-8' : null) }, json: async () => JSON.parse(body), text: async () => body });
     if (!r) { return mk(JSON.stringify({ ok: false, error: 'not-found' }), 404); }
     await sleep(5);
     return mk(r.body, r.status || 200);
@@ -33,62 +30,56 @@ function makeDom(html, url, fetchLog, routes) {
   const boot = (files) => { for (const f of files) { w.eval(src(f)); } };
   return { dom, w, errors, boot };
 }
-const env = (f) => ({ body: read(f) });
 const json = (f) => JSON.parse(read(f));
+const env = (f) => ({ body: read(f) });
 
-/* ================================================== ۱) خانه: چهار مسیر اصلی، ناوبری بدون رفرش، Back، جمع‌کردن سایدبار */
+/* ================================================== ۱) داشبورد: تب تنبل + ناوبری + Back */
 {
-  console.log('\n== خانه: ناوبری چهارگانه (سایدبار + نوار پایین)، بدون رفرش، Back/Forward، جمع‌کردن سایدبار ==');
+  console.log('\n== داشبورد: تب‌های تنبل، ناوبری بدون رفرش، Back ==');
   const log = []; const routes = {
-    '/calendar': env('env_calendar.json'), '/rooms': env('env_rooms.json'), '/dashboard': env('env_dash.json'),
-    '/settings?s=account': env('env_settings.json'), '/settings/appearance': { body: JSON.stringify({ ok: true, message: 'ذخیره شد', redirect: '/settings?s=appearance' }) },
+    '/dashboard?tab=stats&panel=1': env('panel_stats.json'), '/dashboard?tab=plan&panel=1': env('panel_plan.json'), '/dashboard?tab=overview&panel=1': env('panel_overview.json'),
+    '/rooms': env('env_rooms.json'), '/dashboard': env('env_dash.json'), '/dashboard?tab=stats': env('env_dash_stats.json'), '/settings?s=account': env('env_settings.json'), '/profile': env('env_profile.json'),
   };
   const { w, errors, boot } = makeDom(read('dash.html'), 'https://darsbox.test/dashboard', log, routes);
   boot(['api.js', 'motion.js', 'nav.js', 'tabs.js', 'app.js', 'dashboard.js']);
   await sleep(50);
-  const d = w.document; const $ = (s) => d.querySelector(s); const $$ = (s) => Array.from(d.querySelectorAll(s));
+  const d = w.document; const $ = (s) => d.querySelector(s);
   check('بدون خطای JS در بارگذاری', errors.length === 0, errors.join(' | '));
-  check('خانه: یک صفحهٔ یکپارچه بدون تب محتوایی (بدون dash-tab-*/پنل تنبل)', !!$('.dash-home') && !$('.dash-tab-stats') && ! $('[data-tab-lazy^="/dashboard"]'));
-  const sideItems = $$('.sidebar .nav-item[data-nav]').map((a) => a.getAttribute('data-nav'));
-  const bnItems = $$('.bottom-nav .bn-item[data-nav]').map((a) => a.getAttribute('data-nav'));
-  check('سایدبار دسکتاپ و نوار پایین: دقیقاً ۴ مسیر اصلی به همین ترتیب (خانه/مطالعه/تقویم/تنظیمات)', JSON.stringify(sideItems) === JSON.stringify(['/dashboard', '/rooms', '/calendar', '/settings']) && JSON.stringify(bnItems) === JSON.stringify(['/dashboard', '/rooms', '/calendar', '/settings']), JSON.stringify(sideItems) + ' / ' + JSON.stringify(bnItems));
-  check('برچسب‌ها: خانه/مطالعه/تقویم/تنظیمات (بدون «سالن مطالعه»)؛ نوار پایین آیکون + نام', $$('.bottom-nav .bn-label').map((e) => e.textContent).join('|') === 'خانه|مطالعه|تقویم|تنظیمات' && d.body.textContent.indexOf('سالن مطالعه') === -1 && $$('.bottom-nav .bn-icon .icon').length === 4);
-  check('وضعیت فعال اولیه در هر دو = خانه (کلاس + aria-current)', $$('.sidebar .nav-item.is-active[data-nav="/dashboard"]').length === 1 && $$('.bottom-nav .bn-item.is-active[data-nav="/dashboard"]').length === 1 && $$('.bottom-nav [aria-current="page"]').length === 1);
-  check('بدون سایدبار کشویی/دکمهٔ منو؛ کارت حساب با آواتار/نام/وضعیت/خروج', !$('#menuToggle') && !$('#sidebarBackdrop') && !!$('.account-card .account-avatar') && !!$('.account-name') && !!$('.account-status') && !!('form.account-logout[action$="/auth/logout"]'));
-  check('«دانلود اپلیکیشن» همیشه نمایان در نوار بالا', !!$('.topbar [data-install-btn]') && $('.topbar [data-install-btn]').hidden === false && $('[data-install-label]').textContent === 'دانلود اپلیکیشن');
-  // فیلتر اتاق‌ها (تب مشترک، درون‌صفحه‌ای): بدون fetch
-  const n0 = log.length;
-  $('#dashrf-tab-all').click(); await sleep(40);
-  check('فیلتر «همهٔ اتاق‌ها»: فقط تب عوض می‌شود (بدون درخواست، بدون تغییر آدرس)', $('#dashrf-all').hidden === false && $('#dashrf-mine').hidden === true && log.length === n0 && w.location.search === '');
-  // ناوبری با نوار پایین → تقویم
-  $('.bottom-nav .bn-item[data-nav="/calendar"]').click(); await sleep(60);
-  const cal = log.find((c) => c.key === '/calendar');
-  check('کلیک «تقویم» در نوار پایین → پاکت JSON با هدر X-DarsBox-Partial؛ pageRoot عوض شد؛ آدرس /calendar', !!cal && cal.headers['X-DarsBox-Partial'] === '1' && w.location.pathname === '/calendar' && !!$('#pageRoot .calendar-page'), w.location.pathname + ' ' + JSON.stringify(log.map((c) => c.key)));
-  check('وضعیت فعال در هر دو ناوبری = تقویم؛ عنوان/تیتر به‌روز؛ اسکریپت calendar.js یک بار', $$('.sidebar .nav-item.is-active[data-nav="/calendar"]').length === 1 && $$('.bottom-nav .bn-item.is-active[data-nav="/calendar"]').length === 1 && d.title.indexOf('تقویم') !== -1 && $('#pageTitle').textContent.indexOf('تقویم') !== -1 && d.querySelectorAll('script[src*="js/calendar.js"]').length === 1);
-  // سایدبار → مطالعه (سالن)
-  $('.sidebar .nav-item[data-nav="/rooms"]').click(); await sleep(60);
-  check('کلیک «مطالعه» در سایدبار → /rooms با پاکت؛ فعال در هر دو', w.location.pathname === '/rooms' && !!$('#pageRoot .rooms-page') && $$('.bottom-nav .bn-item.is-active[data-nav="/rooms"]').length === 1 && $$('.sidebar .nav-item.is-active[data-nav="/rooms"]').length === 1 && d.title.indexOf('مطالعه') !== -1, d.title);
-  // Back → تقویم، Forward → rooms
-  w.history.back(); await sleep(80);
-  check('Back → تقویم (پاکت، بدون رفرش کامل)', w.location.pathname === '/calendar' && !!$('#pageRoot .calendar-page') && $$('.bottom-nav .bn-item.is-active[data-nav="/calendar"]').length === 1);
-  w.history.forward(); await sleep(80);
-  check('Forward → مطالعه', w.location.pathname === '/rooms' && !!$('#pageRoot .rooms-page'));
-  // جمع‌کردن سایدبار
-  const n1 = log.length;
-  $('#sidebarCollapse').click(); await sleep(30);
-  const ap = log.slice(n1).find((c) => c.key === '/settings/appearance');
-  check('جمع‌کردن سایدبار: کلاس is-collapsed روی سایدبار و body + aria-expanded=false + ذخیره در تنظیمات ظاهر (POST)', $('#sidebar').classList.contains('is-collapsed') && d.body.classList.contains('sidebar-collapsed') && $('#sidebarCollapse').getAttribute('aria-expanded') === 'false' && !!ap && ap.method === 'POST');
-  $('#sidebarCollapse').click(); await sleep(30);
-  check('بازکردن سایدبار: کلاس‌ها برمی‌گردند + aria-expanded=true', !$('#sidebar').classList.contains('is-collapsed') && !d.body.classList.contains('sidebar-collapsed') && $('#sidebarCollapse').getAttribute('aria-expanded') === 'true');
+  check('۶ تب اصلی + ۳ تب فیلتر؛ فقط نمای کلی رندر شده؛ ۵ پنل تنبل', d.querySelectorAll('[data-tabs-animated] > .tab').length === 9 && d.querySelectorAll('[data-tab-lazy]').length === 5 && $('#dash-stats').hidden === true && $('#dash-overview').hidden === false);
+  // کلیک تب آمار
+  $('#dash-tab-stats').click();
+  await sleep(60);
+  const lazyCall = log.find((c) => c.key === '/dashboard?tab=stats&panel=1');
+  check('کلیک تب «آمار» → فقط همان پنل با هدر X-DarsBox-Partial گرفته می‌شود (نه صفحهٔ کامل)', !!lazyCall && lazyCall.headers['X-DarsBox-Partial'] === '1' && !log.some((c) => c.key === '/dashboard' ), JSON.stringify(log.map((c) => c.key)));
+  check('پنل آمار پر و نمایان؛ نمای کلی پنهان؛ ARIA', $('#dash-stats').hidden === false && !!$('#dash-stats .stats-grid') && $('#dash-overview').hidden === true && $('#dash-tab-stats').getAttribute('aria-selected') === 'true' && $('#dash-tab-overview').getAttribute('aria-selected') === 'false');
+  check('آدرس ?tab=stats با pushState؛ تب در نشست ذخیره شد', w.location.search === '?tab=stats' && w.sessionStorage.getItem('darsbox.tab.dashboard') === 'stats', w.location.search + ' / ' + w.sessionStorage.getItem('darsbox.tab.dashboard'));
+  check('عنوان صفحه عوض نشده (همان صفحه) و sidenav فعال', d.title.indexOf('داشبورد') !== -1 && !!$('.sidebar [data-nav="/dashboard"].is-active'));
+  // ناوبری به سالن بدون رفرش
+  const roomsLink = $('.sidebar a[data-nav="/rooms"]') || d.querySelector('a[href="/rooms"]');
+  roomsLink.click();
+  await sleep(60);
+  const roomsCall = log.find((c) => c.key === '/rooms');
+  check('کلیک «سالن مطالعه» → پاکت JSON /rooms (هدر پارشیال)؛ pageRoot عوض شد؛ تاریخچه push', !!roomsCall && roomsCall.headers['X-DarsBox-Partial'] === '1' && w.location.pathname === '/rooms' && !!$('#pageRoot .rooms-page') && w.history.length >= 2, w.location.pathname);
+  check('عنوان/تیتر/منوی فعال به‌روز؛ اسکریپت rooms.js یک بار تزریق شد', d.title.indexOf('سالن مطالعه') !== -1 && $('#pageTitle').textContent.indexOf('سالن') !== -1 && !!$('.sidebar [data-nav="/rooms"].is-active') && d.querySelectorAll('script[src*="js/rooms.js"]').length === 1, d.title + ' | ' + d.querySelectorAll('script[src*="js/rooms.js"]').length);
+  // Back → داشبورد
+  w.history.back();
+  await sleep(80);
+  const dashFetches = log.filter((c) => c.key.indexOf('/dashboard') === 0).length;
+  check('Back → داشبورد?tab=stats با پاکت JSON (بدون رفرش کامل)', w.location.pathname === '/dashboard' && w.location.search === '?tab=stats' && !!$('#pageRoot .dashboard') && dashFetches === 2, w.location.pathname + w.location.search + ' fetches=' + dashFetches);
+  check('بعد از Back تب «آمار» فعال است (از آدرس) و پنل تنبلش گرفته شد', $('#dash-tab-stats').classList.contains('is-active') && $('#dash-stats').hidden === false && log.some((c) => c.key === '/dashboard?tab=stats&panel=1'), $('#dash-stats') && $('#dash-stats').hidden);
+  const before = log.length;
+  w.history.back();
+  await sleep(80);
+  check('Back دوباره → /dashboard (نمای کلی): فقط تب عوض می‌شود، بدون درخواست جدید', w.location.search === '' && $('#dash-tab-overview').classList.contains('is-active') && $('#dash-overview').hidden === false && log.length === before, w.location.search + ' new=' + (log.length - before));
   check('بدون خطای JS در کل سناریو', errors.length === 0, errors.join(' | ').slice(0, 300));
 }
 
-/* ================================================== ۲) اتاق: حضور زنده با تعویض تب ادامه دارد؛ تب تنبل تنظیمات؛ با ترک صفحه متوقف می‌شود */
+/* ================================================== ۲) اتاق: حضور زنده با تعویض تب ادامه دارد؛ با ترک صفحه متوقف می‌شود */
 {
-  console.log('\n== اتاق: حضور زنده هنگام تعویض تب زنده می‌ماند؛ تب تنبل «تنظیمات» فقط همان پنل را می‌گیرد؛ با ترک صفحه متوقف می‌شود ==');
+  console.log('\n== اتاق: تایمر/حضور زنده هنگام تعویض تب زنده می‌ماند و هنگام ترک صفحه متوقف می‌شود ==');
   const log = []; let presence = { ok: true, members_count: 1, online: 1, my_today: 0, pending_breaks: 0, pending_joins: 0, server_time: Math.floor(Date.now() / 1000), members: [] };
-  const routes = { '/dashboard': env('env_dash.json'), '/rooms/room/settings?panel=1': env('room_settings_panel.json') };
-  const { w, errors, boot } = makeDom(read('room.html'), 'https://darsbox.test/rooms/room', log, routes);
+  const routes = { '/dashboard': env('env_dash.json') };
+  const { w, errors, boot } = makeDom(read('room.html'), 'https://darsbox.test/rooms/room', log, { ...routes, __presence: true });
   const baseFetch = w.fetch;
   w.fetch = async (input, init) => {
     const u = new URL(typeof input === 'string' ? input : input.url, 'https://darsbox.test/rooms/room');
@@ -100,19 +91,18 @@ const json = (f) => JSON.parse(read(f));
   const d = w.document; const $ = (s) => d.querySelector(s);
   const n1 = log.filter((c) => c.key.indexOf('/presence') !== -1).length;
   check('نظرسنجی حضور با دورهٔ ~۱ ثانیه شروع شد', n1 >= 1, String(n1));
-  check('در صفحهٔ اتاق، فعال = مطالعه در هر دو ناوبری', !!$('.sidebar .nav-item.is-active[data-nav="/rooms"]') && !!$('.bottom-nav .bn-item.is-active[data-nav="/rooms"]'));
-  $('#room-tab-ranking').click(); await sleep(50);
+  // تعویض تب داخل اتاق
+  $('#room-tab-ranking').click();
+  await sleep(50);
   check('تب «رتبه‌بندی» بدون fetch صفحه: پنل عوض شد و آدرس ?tab=ranking', $('#room-ranking').hidden === false && $('#room-study').hidden === true && w.location.search === '?tab=ranking' && !log.some((c) => c.key.indexOf('/rooms/room?') !== -1), w.location.search);
   await sleep(2300);
   const n2 = log.filter((c) => c.key.indexOf('/presence') !== -1).length;
   check('حضور زنده بعد از تعویض تب ادامه دارد (حداقل ۲ درخواست دیگر)', n2 - n1 >= 2, (n2 - n1) + ' در ۲.۳ ثانیه');
   check('اسکلت اعضا بعد از تیک ۱ ثانیه‌ای جای خود را به داده داده', !$('#membersSkeleton') || $('#membersSkeleton').hidden === true || !d.querySelector('#membersSkeleton .sk-wrap'));
-  $('#room-tab-settings').click(); await sleep(60);
-  const lazy = log.find((c) => c.key === '/rooms/room/settings?panel=1');
-  check('تب «تنظیمات» (تنبل): فقط همان پنل با هدر X-DarsBox-Partial گرفته و پر می‌شود؛ آدرس ?tab=settings', !!lazy && lazy.headers['X-DarsBox-Partial'] === '1' && $('#room-settings').hidden === false && !!$('#room-settings .theme-picker') && w.location.search === '?tab=settings', JSON.stringify(log.map((c) => c.key)));
-  (d.querySelector('.bottom-nav .bn-item[data-nav="/dashboard"]') || d.querySelector('.sidebar a[data-nav="/dashboard"]')).click();
+  // ترک صفحه با ناوبری بدون رفرش
+  (d.querySelector('.sidebar a[data-nav="/dashboard"]') || d.querySelector('a[href="/dashboard"]')).click();
   await sleep(60);
-  check('ترک اتاق → خانه (پاکت) و صفحهٔ اتاق از DOM رفت', !!$('#pageRoot .dash-home') && !$('#roomPage'));
+  check('ترک اتاق → داشبورد (پاکت) و صفحهٔ اتاق از DOM رفت', !!$('#pageRoot .dashboard') && !$('#roomPage'));
   await sleep(2500);
   const n3 = log.filter((c) => c.key.indexOf('/presence') !== -1).length;
   check('نظرسنجی حضور بعد از ترک صفحه متوقف شد (صفر درخواست در ۲.۵ ثانیه)', n3 === n2, (n3 - n2) + ' درخواست اضافه');
@@ -128,11 +118,11 @@ const json = (f) => JSON.parse(read(f));
   const bf = w.fetch; w.fetch = async (i, init) => { if (off) { throw new TypeError('Failed to fetch'); } return bf(i, init); };
   boot(['api.js', 'motion.js', 'nav.js', 'tabs.js', 'app.js', 'dashboard.js']);
   await sleep(30);
-  const d = w.document; d.querySelector('.bottom-nav .bn-item[data-nav="/rooms"]').click();
+  const d = w.document; (d.querySelector('.sidebar a[data-nav="/rooms"]') || d.querySelector('a[href="/rooms"]')).click();
   await sleep(60);
-  check('قطعی شبکه → کارت خطای مشترک (role=alert) با «تلاش دوباره»؛ ناوبری فعال هنوز خانه', !!d.querySelector('#pageRoot .nav-error[role="alert"] [data-nav-retry]') && !!d.querySelector('.bottom-nav .bn-item.is-active[data-nav="/dashboard"]'));
+  check('قطعی شبکه → کارت خطای مشترک (role=alert) با «تلاش دوباره»', !!d.querySelector('#pageRoot .nav-error[role="alert"] [data-nav-retry]'));
   off = false; d.querySelector('[data-nav-retry]').click(); await sleep(60);
-  check('تلاش دوباره → صفحهٔ مطالعه بارگذاری شد و فعال = مطالعه', !!d.querySelector('#pageRoot .rooms-page') && !d.querySelector('#pageRoot .nav-error') && !!d.querySelector('.bottom-nav .bn-item.is-active[data-nav="/rooms"]'));
+  check('تلاش دوباره → صفحهٔ سالن بارگذاری شد', !!d.querySelector('#pageRoot .rooms-page') && !d.querySelector('#pageRoot .nav-error'));
 }
 console.log('\n----------------------------------------\nPASS: ' + pass + '   FAIL: ' + fail + (fails.length ? '\n - ' + fails.join('\n - ') : ''));
 process.exit(fail === 0 ? 0 : 1);

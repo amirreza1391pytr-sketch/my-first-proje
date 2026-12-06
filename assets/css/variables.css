@@ -40,11 +40,10 @@
   --shadow-sm: 0 1px 2px rgba(40, 25, 90, .06);
   --shadow: 0 6px 22px rgba(60, 40, 120, .08);
   --shadow-lg: 0 16px 40px rgba(60, 40, 120, .14);
-  --sidebar-w: 248px;            /* سایدبار دسکتاپ: حالت باز */
-  --sidebar-w-collapsed: 80px;    /* حالت جمع‌شده (فقط آیکون) */
+  --sidebar-w: 236px;
+  --sidebar-w-collapsed: 84px;
   --topbar-h: 68px;
-  --bottom-nav-space: 0px;        /* فقط در موبایل/تبلت مقدار می‌گیرد (sidebar.css) */
-  --font: 'Dana', 'Mahoor', 'Vazirmatn', 'Segoe UI', Tahoma, sans-serif;   /* دانا اگر روی دستگاه نصب باشد؛ وگرنه ماهور (وب)
+  --font: 'Mahoor', 'Vazirmatn', 'Segoe UI', Tahoma, sans-serif;
   --grad-primary: linear-gradient(135deg, #7c3aed 0%, #6d28d9 55%, #5b21b6 100%);
   --grad-accent: linear-gradient(135deg, #fb923c 0%, #f97316 60%, #ea580c 100%);
   --grad-info: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
