@@ -25,7 +25,7 @@ final class RoomController extends Controller
     public function index(Request $r): Response
     {
         $u = $this->user();
-        $tab = in_array($r->string('tab'), ['mine', 'all'], true) ? $r->string('tab') : 'mine';
+        $tab = in_array($r->string('tab'), ['mine', 'all', 'join'], true) ? $r->string('tab') : 'mine';
         $mine = RoomService::cards(array_map(static fn(Room $rm): string => (string)$rm->id, RoomService::forUser((string)$u->id)));
         $all = RoomService::publicRooms((string)$u->id);
         $pending = Database::all('SELECT r.id, r.slug, r.name FROM {t:room_members} rm JOIN {t:rooms} r ON r.id = rm.room_id WHERE rm.user_id = ? AND rm.status = ?', [(string)$u->id, 'pending']);
@@ -78,7 +78,7 @@ final class RoomController extends Controller
     {
         if (isset($res['error'])) { return $this->fail($r, $res['error'], '/rooms?tab=all'); }
         $type = $res['status'] === 'active' ? 'success' : 'info';
-        if ($r->wantsJson()) { return Response::json(['ok' => true, 'status' => $res['status'], 'message' => $res['message']]); }
+        if ($r->wantsJson()) { return Response::json(['ok' => true, 'status' => $res['status'], 'message' => $res['message'], 'redirect' => url($back)]); }
         Session::flash($type, $res['message']);
         return Response::redirect(url($back));
     }
@@ -124,6 +124,7 @@ final class RoomController extends Controller
         $room = $this->room($p['slug'] ?? '');
         if ($room === null) { return $this->fail($r, 'اتاق پیدا نشد.', '/rooms'); }
         if (!$room->isOwner((string)$u->id)) { return (new ErrorController())->forbidden($r); }
+        if (\App\Core\View::partialRequested() && ($r->query['panel'] ?? '') === '1') { return Response::json(['ok' => true, 'html' => \App\Core\View::partial('rooms/_settings_form', ['room' => $room, 'themes' => Room::THEMES, 'errors' => []])]); }
         return Response::view('rooms/settings', ['title' => 'تنظیمات اتاق', 'page_js' => ['assets/js/rooms.js'], 'room' => $room, 'themes' => Room::THEMES, 'old' => $room->toArray()]);
     }
 
@@ -153,7 +154,7 @@ final class RoomController extends Controller
         return $this->done($r, 'اتاق حذف شد (داده‌ها نگه داشته شده‌اند).', '/rooms');
     }
 
-    /** صفحهٔ اتاق: تب‌های رتبه‌بندی / اتاق مطالعه / جزئیات */
+    /** صفحهٔ اتاق: تب‌های رتبه‌بندی / اتاق مطالعه / جزئیات / تنظیمات (مدیر؛ پنل تنبل از settingsForm?panel=1) */
     public function show(Request $r, array $p): Response
     {
         $u = $this->user();
@@ -161,7 +162,8 @@ final class RoomController extends Controller
         if ($room === null) { return (new ErrorController())->notFound($r); }
         $uid = (string)$u->id;
         $status = RoomMember::status((string)$room->id, $uid);
-        $tab = in_array($r->string('tab'), ['ranking', 'study', 'details'], true) ? $r->string('tab') : 'study';
+        $tab = in_array($r->string('tab'), ['ranking', 'study', 'details', 'settings'], true) ? $r->string('tab') : 'study';
+        if ($tab === 'settings' && !$room->isOwner((string)$u->id)) { $tab = 'study'; }   // تب تنظیمات فقط برای مدیر اتاق
         $members = RoomService::members((string)$room->id);
         $running = StudySession::running($uid);
         $owner = User::find((string)$room->owner_id);

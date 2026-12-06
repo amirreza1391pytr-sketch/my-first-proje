@@ -5,6 +5,8 @@
 (function (SN) {
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  (SN.page || ((fn) => fn()))(init);
+  function init() {
   const page = $('.calendar-page'); if (!page) return;
   const modal = $('#eventModal'), form = $('#eventEditForm');
   if (modal && form) {
@@ -30,5 +32,6 @@
       wrap.appendChild(b);
     });
     add.prepend(wrap);
+  }
   }
 })(window.SN);

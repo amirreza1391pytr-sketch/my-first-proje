@@ -43,3 +43,39 @@
 .stat-value { font-size: 1.05rem; font-weight: 800; }
 .stat-value.is-empty { color: var(--muted); font-weight: 600; font-size: .95rem; }
 .admin-stats .stat-card { padding: 18px; }
+
+/* ---------- تب‌های داشبورد (کامپوننت مشترک) و پنل‌ها ---------- */
+.dash-tabs { margin-top: 2px; }
+.tab-panels { display: flex; flex-direction: column; min-width: 0; }
+.tab-panels > .tab-panel { display: flex; flex-direction: column; gap: 18px; }
+.tab-panels > .tab-panel[hidden] { display: none; }
+/* فیلتر اتاق‌ها در «نمای کلی»: قرصی کوچک‌تر، به اندازهٔ محتوا (نه تمام عرض) */
+.tabs-auto { display: inline-grid; grid-auto-columns: minmax(max-content, auto); width: auto; max-width: 100%; }
+.tabs-sm > .tab { padding: 6px 12px; font-size: .84rem; }
+.rooms-section .section-head > .tabs-animated { flex: 0 1 auto; }
+.stat-card .stat-sub { display: block; font-size: .74rem; }
+/* ---------- نمودار میله‌ای افقی (تفکیک نوع مطالعه) ---------- */
+.hbars { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 0; }
+.hbars li { display: grid; grid-template-columns: 72px 1fr auto; gap: 10px; align-items: center; font-size: .86rem; }
+.hbar-label { color: var(--text-2); font-weight: 600; white-space: nowrap; }
+.hbar-track { display: block; height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.hbar { display: block; height: 100%; border-radius: 999px; background: var(--grad-primary); transition: width .6s var(--ease); }
+.hbars li:nth-child(2) .hbar { background: var(--grad-accent); }
+.hbars li:nth-child(3) .hbar { background: linear-gradient(135deg, #22c55e, #16a34a); }
+.hbars li:nth-child(4) .hbar { background: linear-gradient(135deg, #0ea5e9, #0369a1); }
+.hbars li:nth-child(5) .hbar { background: linear-gradient(135deg, #ec4899, #be185d); }
+.hbar-value { font-size: .82rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kv ul.hbars { margin: 4px 0 0; }
+/* ---------- فهرست فعالیت‌ها (اعلان‌های اخیر در داشبورد) ---------- */
+.activity-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.activity-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); border-inline-start: 3px solid transparent; }
+.activity-row.is-unread { background: var(--primary-soft); border-inline-start-color: var(--primary); }
+.activity-main { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; color: var(--text); }
+.activity-main:hover { color: var(--text); }
+.activity-main .notif-ic { display: inline-flex; color: var(--primary); flex: 0 0 auto; margin-top: 2px; }
+.activity-main .notif-ic .icon { width: 18px; height: 18px; }
+.activity-body { display: flex; flex-direction: column; min-width: 0; line-height: 1.5; }
+.activity-body strong { font-size: .9rem; }
+.activity-body span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.activity-body small { font-size: .72rem; }
+.table-wrap { overflow-x: auto; }

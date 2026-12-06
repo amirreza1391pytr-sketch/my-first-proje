@@ -631,11 +631,83 @@ $pwaDiag = dispatch('GET', '/pwa-diag');
 $pwaDiagJson = json_decode((string)$pwaDiag->body, true);
 check('نصب: /pwa-diag عمومی و مستقل از دیتابیس (خروجی JSON با وضعیت sw.js/.htaccess/آیکون/DB)', $pwaDiag->status === 200 && is_array($pwaDiagJson) && ($pwaDiagJson['ok'] ?? false) === true && isset($pwaDiagJson['sw_js'], $pwaDiagJson['htaccess'], $pwaDiagJson['icons'], $pwaDiagJson['db']) && ($pwaDiagJson['sw_js']['exists'] ?? false) === true && (string)($pwaDiagJson['htaccess']['manifest_mime'] ?? '') === '1' && strpos((string)$pwaDiag->finalHeaders()['Content-Type'], 'json') !== false);
 $swSrc = (string)file_get_contents(App\Core\Config::root() . '/sw.js');
-check('نصب: SW — manifest شبکه-اول و فقط JSON سالم کش می‌شود، ۵۰۳ِ SW با statusText متمایز، پیش‌کش محدود', strpos($swSrc, 'manifestFirst') !== false && strpos($swSrc, 'isManifestResponse') !== false && strpos($swSrc, 'Offline (SW)') !== false && strpos($swSrc, "VERSION = 'darsbox-3.0.0-2'") !== false && strpos($swSrc, 'slice(0, 12)') !== false);
+check('نصب: SW — manifest شبکه-اول و فقط JSON سالم کش می‌شود، ۵۰۳ِ SW با statusText متمایز، پیش‌کش محدود', strpos($swSrc, 'manifestFirst') !== false && strpos($swSrc, 'isManifestResponse') !== false && strpos($swSrc, 'Offline (SW)') !== false && strpos($swSrc, "VERSION = 'darsbox-3.0.0-3'") !== false && strpos($swSrc, 'slice(0, 12)') !== false);
 check('سالن: اسکلت اعضا فقط در اولین بارگذاری با تیک ۱ ثانیه‌ای (rooms.js)', strpos((string)file_get_contents(App\Core\Config::root() . '/assets/js/rooms.js'), 'tickSkeleton') !== false && strpos($roomPage->body, 'id="membersSkeleton"') !== false);
 check('تنظیمات ← اپلیکیشن: دکمهٔ نصب + بررسی نسخه', $setApp->status === 200 && strpos($setApp->body, 'data-install-btn') !== false && strpos($setApp->body, 'data-install-btn hidden') === false && strpos($setApp->body, 'دانلود روی این دستگاه') !== false && strpos($setApp->body, 'data-sw-check') !== false);
 $authed = dispatch('GET', '/');
 check('GET / برای کاربر واردشده → داشبورد (guest)', $authed->status === 302 && strpos((string)($authed->headers['Location'] ?? ''), '/dashboard') !== false);
+
+/* ================================================================ ۱۵) ناوبری بدون رفرش + کامپوننت تب‌های مشترک */
+section('۱۵) ناوبری بدون رفرش + تب‌های مشترک');
+loginAs('ali', 'NewPass1234');   // رمز علی در بخش ۹ (تنظیمات) عوض شده
+$dash = dispatch('GET', '/dashboard');
+check('داشبورد: ۶ تب با کامپوننت مشترک (data-tabs-animated، url_key=tab، یادآوری)', $dash->status === 200 && substr_count($dash->body, 'data-tabs-animated') >= 2 && strpos($dash->body, 'data-tabs-url="tab"') !== false && strpos($dash->body, 'data-tabs-remember="dashboard"') !== false && substr_count($dash->body, 'id="dash-tab-') === 6);
+check('داشبورد: فقط تب فعال رندر شده، بقیه تنبل (data-tab-lazy با &panel=1)', substr_count($dash->body, 'data-tab-lazy="/dashboard?tab=') === 5 && substr_count($dash->body, '&amp;panel=1') === 5 && strpos($dash->body, 'id="dash-overview"') !== false && strpos($dash->body, 'class="tab-panel" id="dash-overview"') !== false && strpos($dash->body, 'data-study="start"') !== false && strpos($dash->body, 'data-study="stop"') !== false);
+check('داشبورد: بدون رفرش قدیمی (#roomFilter / #panel-mine نیست)', strpos($dash->body, 'id="roomFilter"') === false && strpos($dash->body, 'id="panel-mine"') === false && strpos($dash->body, 'id="segmented"') === false, 'roomFilter=' . strpos($dash->body, 'id="roomFilter"') . ' panel-mine=' . strpos($dash->body, 'id="panel-mine"'));
+check('داشبورد: عنوان صفحه در #pageTitle و بدون برند تکراری', strpos($dash->body, 'id="pageTitle"') !== false && strpos($dash->body, 'DarsBox · DarsBox') === false && strpos($dash->body, 'درس باکس · درس باکس') === false);
+$navSrc = (string)file_get_contents($ROOT . '/assets/js/nav.js'); $tabsSrc = (string)file_get_contents($ROOT . '/assets/js/tabs.js'); $appSrc = (string)file_get_contents($ROOT . '/assets/js/app.js');
+check('layout: nav.js و tabs.js قبل از app.js، بدون اسکریپت درون‌خطی', strpos($dash->body, 'js/nav.js') !== false && strpos($dash->body, 'js/tabs.js') !== false && strpos($dash->body, 'js/nav.js') < strpos($dash->body, 'js/app.js') && preg_match('/<script(?![^>]*\bsrc=)(?![^>]*application\/json)[^>]*>/i', $dash->body) === 0 && strpos($dash->body, 'id="pageRoot"') !== false && strpos($dash->body, 'id="flashRoot"') !== false);
+check('nav.js: هدر X-DarsBox-Partial، pushState/popstate، رویدادها، حذف اسکریپت تکراری، انصراف درخواست', strpos($navSrc, 'X-DarsBox-Partial') !== false && strpos($navSrc, 'pushState') !== false && strpos($navSrc, 'popstate') !== false && strpos($navSrc, 'sn:before-navigate') !== false && strpos($navSrc, 'sn:navigated') !== false && strpos($navSrc, 'AbortController') !== false && strpos($navSrc, 'data-no-nav') !== false);
+check('tabs.js: نشانگر اندازه‌گیری‌شده، کلیدها، ARIA، پنل تنبل، ذخیرهٔ تب، رویداد sn:tab', strpos($tabsSrc, '--tab-x') !== false && strpos($tabsSrc, 'ArrowLeft') !== false && strpos($tabsSrc, 'aria-selected') !== false && strpos($tabsSrc, 'data-tab-lazy') !== false && strpos($tabsSrc, 'sessionStorage') !== false && strpos($tabsSrc, 'sn:tab') !== false && strpos((string)file_get_contents($ROOT . '/assets/css/motion.css'), 'prefers-reduced-motion') !== false);
+check('app.js: showPanel حذف شده؛ ریدایرکت/تازه‌سازی فرم‌ها از SN.nav', strpos($appSrc, 'showPanel') === false && strpos($appSrc, 'SN.nav.go') !== false && strpos($appSrc, 'SN.nav.refresh') !== false);
+foreach (['paradigm', 'stats', 'reports', 'plan', 'activity'] as $tb) {
+    $full = dispatch('GET', '/dashboard?tab=' . $tb);
+    $part = dispatch('GET', '/dashboard?tab=' . $tb . '&panel=1', [], [], ['HTTP_X_DARSBOX_PARTIAL' => '1']);
+    $pj = json_decode((string)$part->body, true);
+    check("داشبورد ?tab=$tb: صفحهٔ کامل ۲۰۰ و پنل تنبل JSON {ok,html}", $full->status === 200 && $part->status === 200 && is_array($pj) && ($pj['ok'] ?? false) === true && mb_strlen((string)($pj['html'] ?? '')) > 200 && strpos((string)($part->finalHeaders()['Cache-Control'] ?? ''), 'no-store') !== false, (string)$part->body !== '' ? mb_substr((string)$part->body, 0, 160) : '');
+}
+$ov = json_decode((string)dispatch('GET', '/dashboard?tab=overview&panel=1', [], [], ['HTTP_X_DARSBOX_PARTIAL' => '1'])->body, true);
+check('داشبورد ?tab=overview&panel=1: پنل کامل نمای کلی', is_array($ov) && strpos((string)($ov['html'] ?? ''), 'هدف امروز') !== false);
+$partDash = dispatch('GET', '/dashboard', [], [], ['HTTP_X_DARSBOX_PARTIAL' => '1']);
+$pdj = json_decode((string)$partDash->body, true);
+check('داشبورد: پاکت ناوبری (ok, layout, url, title, heading, page, nav, html, flash, scripts, running_since)', is_array($pdj) && ($pdj['ok'] ?? false) === true && ($pdj['layout'] ?? '') === 'app' && ($pdj['url'] ?? '') === '/dashboard' && strpos((string)($pdj['title'] ?? ''), '· DarsBox') !== false && strpos((string)($pdj['html'] ?? ''), 'data-page="dashboard"') !== false && strpos(json_encode($pdj['scripts'] ?? [], JSON_UNESCAPED_SLASHES), 'js/dashboard.js') !== false && strpos(json_encode($pdj['scripts'] ?? [], JSON_UNESCAPED_SLASHES), 'js/app.js') === false && array_key_exists('running_since', $pdj) && strpos((string)($pdj['heading'] ?? ''), 'سلام') !== false, mb_substr((string)$partDash->body, 0, 200));
+$partGuest = dispatch('GET', '/dashboard', [], [], ['HTTP_X_DARSBOX_PARTIAL' => '1']);
+resetSession();
+$partAnon = dispatch('GET', '/dashboard', [], [], ['HTTP_X_DARSBOX_PARTIAL' => '1']);
+check('پاکت ناوبری برای مهمان → ۴۰۱ JSON unauthorized (بدون HTML؛ nav.js صفحهٔ ورود را کامل بار می‌کند)', $partAnon->status === 401 && (json_decode((string)$partAnon->body, true)['error'] ?? '') === 'unauthorized', mb_substr((string)$partAnon->body, 0, 160));
+$partAnonPanel = dispatch('GET', '/dashboard?tab=stats&panel=1', [], [], ['HTTP_X_DARSBOX_PARTIAL' => '1']);
+check('پنل تنبل برای مهمان: بدون HTML داده (رد سمت سرور)', $partAnonPanel->status === 401 && strpos((string)$partAnonPanel->body, 'stats-grid') === false);
+registerUser('navuser', 'ناوبری'); loginAs('navuser', 'Test1234pass');
+$partAdmin = dispatch('GET', '/admin', [], [], ['HTTP_X_DARSBOX_PARTIAL' => '1']);
+check('پاکت ناوبری برای صفحهٔ مدیر (کاربر عادی) → ۴۰۳ JSON', $partAdmin->status === 403 && (json_decode((string)$partAdmin->body, true)['error'] ?? '') === 'forbidden', (string)$partAdmin->status . ' ' . mb_substr((string)$partAdmin->body, 0, 80));
+loginAs('ali', 'NewPass1234');
+$navMk = dispatch('POST', '/rooms', ['name' => 'اتاق ناوبری', 'description' => 'تست تب‌ها', 'theme' => 'violet', 'is_public' => '1', 'require_approval' => '0', 'min_daily_min' => '30', 'max_break_min' => '15', 'chat_enabled' => '1', 'focus_mode' => '0']);
+$navSlug = '/rooms/' . basename((string)($navMk->headers['Location'] ?? ''));
+check('اتاق تازه برای تست تب‌ها ساخته شد', $navMk->status === 302 && $navSlug !== '/rooms/');
+$dashNoStore = dispatch('GET', '/dashboard', [], [], ['HTTP_X_DARSBOX_PARTIAL' => '1']);
+check('پاسخ پاکت no-store است', strpos((string)($dashNoStore->finalHeaders()['Cache-Control'] ?? ''), 'no-store') !== false);
+$roomTabs = dispatch('GET', $navSlug);
+check('اتاق: تب‌ها با کامپوننت مشترک (پیشوند room-، پنل‌های room-study/ranking/details + تنظیمات مدیر)', $roomTabs->status === 200 && strpos($roomTabs->body, 'id="room-study"') !== false && strpos($roomTabs->body, 'id="room-ranking"') !== false && strpos($roomTabs->body, 'id="room-details"') !== false && strpos($roomTabs->body, 'id="room-tab-settings"') !== false && strpos($roomTabs->body, 'data-pending-joins') !== false && strpos($roomTabs->body, 'data-tabs-url="tab"') !== false && strpos($roomTabs->body, 'data-tabs-remember') === false, 'st=' . strpos($roomTabs->body, 'id="room-study"') . ' rk=' . strpos($roomTabs->body, 'id="room-ranking"') . ' dt=' . strpos($roomTabs->body, 'id="room-details"') . ' st2=' . strpos($roomTabs->body, 'id="room-tab-settings"') . ' pj=' . strpos($roomTabs->body, 'data-pending-joins') . ' url=' . strpos($roomTabs->body, 'data-tabs-url="tab"') . ' rem=' . strpos($roomTabs->body, 'data-tabs-remember') . ' status=' . $roomTabs->status . ' slug=' . $slug);
+$roomSettingsTab = dispatch('GET', $navSlug . '?tab=settings');
+check('اتاق ?tab=settings (مدیر): فرم تنظیمات داخل پنل رندر می‌شود', $roomSettingsTab->status === 200 && strpos($roomSettingsTab->body, 'data-tab-lazy=') === false && strpos($roomSettingsTab->body, '/settings" class="form" data-ajax="1"') !== false && strpos($roomSettingsTab->body, 'ذخیرهٔ تغییرات') !== false, 'status=' . $roomSettingsTab->status . ' lazy=' . strpos($roomSettingsTab->body, 'data-tab-lazy=') . ' ajax=' . strpos($roomSettingsTab->body, 'class="form" data-ajax="1"') . ' save=' . strpos($roomSettingsTab->body, 'ذخیرهٔ تغییرات'));
+$roomSettingsPanel = dispatch('GET', $navSlug . '/settings?panel=1', [], [], ['HTTP_X_DARSBOX_PARTIAL' => '1']);
+$rsp = json_decode((string)$roomSettingsPanel->body, true);
+check('اتاق /settings?panel=1 (مدیر): JSON {ok,html} با فرم', is_array($rsp) && ($rsp['ok'] ?? false) === true && strpos((string)($rsp['html'] ?? ''), 'theme-picker') !== false, 'status=' . $roomSettingsPanel->status . ' ' . mb_substr((string)$roomSettingsPanel->body, 0, 100));
+$roomSettingsFull = dispatch('GET', $navSlug . '/settings', [], [], ['HTTP_X_DARSBOX_PARTIAL' => '1']);
+$rsf = json_decode((string)$roomSettingsFull->body, true);
+check('اتاق /settings با هدر پاکت: صفحهٔ کامل (نه پنل) در پاکت', is_array($rsf) && ($rsf['layout'] ?? '') === 'app' && strpos((string)($rsf['html'] ?? ''), 'back-link') !== false, 'status=' . $roomSettingsFull->status . ' ' . mb_substr((string)$roomSettingsFull->body, 0, 100));
+loginAs('sara', 'Test1234pass');
+$saraSettingsTab = dispatch('GET', $navSlug . '?tab=settings');
+check('اتاق ?tab=settings برای غیرمدیر → به تب مطالعه می‌افتد و تب تنظیمات نیست', $saraSettingsTab->status === 200 && strpos($saraSettingsTab->body, 'id="room-settings"') === false && strpos($saraSettingsTab->body, 'id="room-tab-settings"') === false);
+$saraPanel = dispatch('GET', $navSlug . '/settings?panel=1', [], [], ['HTTP_X_DARSBOX_PARTIAL' => '1']);
+check('پنل تنظیمات برای غیرمدیر → ۴۰۳ (سمت سرور)', $saraPanel->status === 403 || $saraPanel->status === 422, (string)$saraPanel->status);
+$roomsIndex = dispatch('GET', '/rooms');
+check('سالن: تب‌های خودم/همه با کامپوننت مشترک', $roomsIndex->status === 200 && strpos($roomsIndex->body, 'data-tabs-animated') !== false && strpos($roomsIndex->body, 'data-tabs-url') !== false);
+$toolsPage = dispatch('GET', '/tools/lab');
+check('ابزارها: تب‌های ابزار با کامپوننت مشترک (بدون data-widget-tab اختصاصی)', $toolsPage->status === 200 && strpos($toolsPage->body, 'data-tabs-animated') !== false && strpos($toolsPage->body, 'data-widget-tab') === false && strpos((string)file_get_contents($ROOT . '/assets/js/tools.js'), 'data-widget-tab') === false);
+$roomsJs = (string)file_get_contents($ROOT . '/assets/js/rooms.js');
+check('rooms.js: بدون selectTab اختصاصی؛ SN.page با cleanup؛ رویداد sn:tab', strpos($roomsJs, 'function selectTab') === false && strpos($roomsJs, 'SN.page') !== false && strpos($roomsJs, 'sn:tab') !== false && strpos($roomsJs, 'removeEventListener') !== false);
+foreach (['dashboard', 'calendar', 'auth', 'profile', 'settings', 'tools', 'timer', 'rooms'] as $jf) {
+    $src = (string)file_get_contents($ROOT . '/assets/js/' . $jf . '.js');
+    check("js/$jf.js از SN.page استفاده می‌کند و رفرش کامل فقط به‌عنوان جایگزین بدون SN.nav", strpos($src, 'SN.page') !== false && (strpos($src, 'location.reload') === false || strpos($src, 'SN.nav') !== false));
+}
+$setIdx = dispatch('GET', '/settings?s=account');
+check('تنظیمات: در پاکت ناوبری رندر می‌شود', $setIdx->status === 200 && json_decode((string)dispatch('GET', '/settings?s=account', [], [], ['HTTP_X_DARSBOX_PARTIAL' => '1'])->body, true)['ok'] === true);
+$cal = dispatch('GET', '/calendar');
+$calJ = json_decode((string)dispatch('GET', '/calendar', [], [], ['HTTP_X_DARSBOX_PARTIAL' => '1'])->body, true);
+check('تقویم: در پاکت ناوبری با اسکریپت صفحه', $cal->status === 200 && strpos($cal->body, 'calendar-page') !== false && is_array($calJ) && strpos(json_encode($calJ['scripts'] ?? [], JSON_UNESCAPED_SLASHES), 'js/calendar.js') !== false, 'cal=' . $cal->status . ' ' . mb_substr((string)dispatch('GET', '/calendar', [], [], ['HTTP_X_DARSBOX_PARTIAL' => '1'])->body, 0, 120));
+$prof = dispatch('GET', '/profile');
+check('پروفایل: در پاکت ناوبری', $prof->status === 200 && strpos((string)dispatch('GET', '/profile', [], [], ['HTTP_X_DARSBOX_PARTIAL' => '1'])->body, '"html"') !== false);
 
 /* ================================================================ خلاصه */
 echo "\n----------------------------------------\n";

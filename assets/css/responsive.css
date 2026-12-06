@@ -8,7 +8,8 @@
   .desk-grid { grid-template-columns: 1fr 1fr; }
   .desk-timer { grid-column: 1 / -1; }
   .room-grid-2 { grid-template-columns: 1.4fr 1fr; }
-  .widget-nav { grid-template-columns: repeat(4, 1fr); }
+  .widget-nav { grid-template-columns: repeat(7, minmax(96px, 1fr)); overflow-x: auto; scrollbar-width: none; }   /* موبایل: ردیف تکی با اسکرول افقی داخل خودش (بدون اسکرول صفحه) */
+  .widget-nav::-webkit-scrollbar { display: none; }
 }
 /* تبلت */
 @media (max-width: 1024px) {
@@ -73,8 +74,8 @@
   .cal-day { min-height: 58px; padding: 6px 4px; }
   .cal-num { font-size: .8rem; }
   .cal-min, .cal-tasks { font-size: .6rem; }
-  .widget-nav { grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px; }
-  .widget-tab { font-size: .7rem; padding: 10px 4px; }
+  .widget-nav { gap: 4px; padding: 6px; }
+  .widget-nav > .tab { font-size: .74rem; padding: 10px 4px; }
   .calc-keys button { height: 50px; }
   .free-grid { grid-template-columns: repeat(4, 1fr); }
   .plan-slot { grid-template-columns: 90px 1fr; }

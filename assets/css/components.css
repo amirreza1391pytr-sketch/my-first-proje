@@ -213,3 +213,47 @@
 .loading { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); }
 .loading::before { content: ''; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--border-strong); border-top-color: var(--primary); animation: spin .8s linear infinite; }
 .is-busy { opacity: .6; pointer-events: none; }
+
+/* ---------- ناوبری بدون رفرش (assets/js/nav.js): نوار پیشرفت بالای صفحه، محتوای در حال بارگذاری، کارت خطا ---------- */
+.nav-progress { position: fixed; top: 0; inset-inline: 0; height: 3px; z-index: 1200; pointer-events: none; background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 100%); transform: scaleX(0); transform-origin: inline-start; opacity: 0; transition: transform 2.2s cubic-bezier(.1, .6, .2, 1), opacity 200ms ease-in-out; }
+.nav-progress.is-running { transform: scaleX(.82); opacity: 1; }
+.nav-progress.is-done { transform: scaleX(1); opacity: 0; transition: transform 200ms ease-out, opacity 260ms ease-in 60ms; }
+body.is-nav-loading #pageRoot { opacity: .72; transition: opacity 180ms ease-in-out; }
+#pageRoot { transition: opacity 180ms ease-in-out; }
+.nav-error { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 36px 20px; }
+.nav-error h3 { font-size: 1.05rem; }
+.nav-error p { max-width: 420px; margin: 0; }
+.nav-error .inline-row { margin-top: 8px; justify-content: center; }
+
+/* ---------- شیشه (Glass) — سبک مرجع: سطح نیمه‌شفاف + مات‌کنندهٔ پس‌زمینه + خطوط روشن لبه + درخشش درونی
+   روی نوار بالا، نوار کناری، نوار اطلاعات/هدف/مطالعه، میز شخصی و کارت نقل‌قول استفاده می‌شود
+   (body.app در layout.css گرادیان ملایم دارد تا مات‌شدن دیده شود). ---------- */
+.glass-card, .topbar.glass, .sidebar.glass, .info-bar.glass, .goal-strip.glass, .study-bar.glass, .desk-timer.glass, .quote-card.glass {
+  background: rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -1px 0 rgba(255, 255, 255, 0.1), inset 0 0 14px 7px rgba(255, 255, 255, 0.7);
+}
+.glass-card, .info-bar.glass, .goal-strip.glass, .study-bar.glass, .desk-timer.glass, .quote-card.glass { position: relative; }
+.glass-card::before, .topbar.glass::before, .sidebar.glass::before, .info-bar.glass::before, .goal-strip.glass::before, .study-bar.glass::before, .desk-timer.glass::before, .quote-card.glass::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8), transparent);
+}
+.glass-card::after, .topbar.glass::after, .sidebar.glass::after, .info-bar.glass::after, .goal-strip.glass::after, .study-bar.glass::after, .desk-timer.glass::after, .quote-card.glass::after {
+  content: ''; position: absolute; top: 0; left: 0; width: 1px; height: 100%; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.8), transparent, rgba(255, 255, 255, 0.3));
+}
+.glass-card { overflow: hidden; }
+.card.glass-card { padding: 18px; }
+/* نوار بالا/کناری تمام‌عرض: بدون گردی گوشه، سایهٔ ملایم‌تر؛ نوار بالا باید sticky بماند */
+.topbar.glass { border-radius: 0; box-shadow: 0 8px 32px rgba(60, 40, 120, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -1px 0 rgba(255, 255, 255, 0.12), inset 0 0 14px 7px rgba(255, 255, 255, 0.55); background: rgba(255, 255, 255, 0.55); }
+.sidebar.glass { border-radius: 0; border-inline-end: 1px solid rgba(255, 255, 255, 0.3); box-shadow: 0 8px 32px rgba(60, 40, 120, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -1px 0 rgba(255, 255, 255, 0.12), inset 0 0 14px 7px rgba(255, 255, 255, 0.55); }
+/* مرورگرهای بدون backdrop-filter یا کاربر با «کاهش شفافیت»: سطح تقریباً مات و خوانا */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-card, .topbar.glass, .sidebar.glass, .info-bar.glass, .goal-strip.glass, .study-bar.glass, .desk-timer.glass, .quote-card.glass { background: rgba(255, 255, 255, 0.94); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-card, .topbar.glass, .sidebar.glass, .info-bar.glass, .goal-strip.glass, .study-bar.glass, .desk-timer.glass, .quote-card.glass { background: rgba(255, 255, 255, 0.97); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}

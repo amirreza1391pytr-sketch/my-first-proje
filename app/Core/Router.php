@@ -31,6 +31,7 @@ final class Router
 
     public function dispatch(Request $request): Response
     {
+        View::setActiveRequest($request);   // برای Response::view: تشخیص درخواست «بخشی» (ناوبری بدون رفرش)
         $methodAllowed = false;
         foreach ($this->routes as $route) {
             if (!preg_match($route['regex'], $request->path, $m)) { continue; }

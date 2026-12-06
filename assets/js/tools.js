@@ -4,18 +4,15 @@
 'use strict';
 (function (SN) {
   const $ = (s, r) => (r || document).querySelector(s);
+  function $$(s, r) { return Array.from((r || document).querySelectorAll(s)); }
   const fa = SN.fa, esc = SN.esc;
+  // تب‌های ابزار (تایمر/کرنومتر/…) با کامپوننت مشترک tabs.js کار می‌کنند (پنل‌ها inline؛ آدرس ?w= همگام می‌شود).
+  // با SN.page: بعد از هر ناوبری بدون رفرش به ابزارها، همهٔ ابزارهای صفحهٔ تازه دوباره متصل می‌شوند.
+  const timers = [];
+  (SN.page || ((fn) => fn()))(function () {
   const page = $('.tools-page');
   if (!page) return;
-  // تب‌های ابزار: بدون بارگذاری مجدد
-  $$('.widget-tab').forEach((a) => a.addEventListener('click', (e) => {
-    e.preventDefault();
-    const id = a.getAttribute('data-widget-tab');
-    $$('.widget-tab').forEach((t) => t.classList.toggle('is-active', t === a));
-    $$('.widget-panel').forEach((p) => { p.hidden = p.id !== 'widget-' + id; });
-    history.replaceState(null, '', SN.url('/tools/lab?w=' + id));
-  }));
-  function $$(s, r) { return Array.from((r || document).querySelectorAll(s)); }
+  return () => { timers.splice(0).forEach((t) => { clearTimeout(t); clearInterval(t); }); };
 
   /* ------------------------------------------------ ماشین‌حساب (تجزیه‌گر بازگشتی؛ بدون eval) */
   const calc = $('#calculator');
@@ -104,7 +101,7 @@
       if (!plan.length) { e.preventDefault(); SN.toast('اول برنامه را بساز.', 'error'); return; }
       e.preventDefault();
       const items = []; plan.forEach((p) => p.slots.forEach((s) => items.push(s)));
-      SN.api.post('/calendar/plan', { items }).then((r) => { if (r.ok) { SN.toast(r.data.message || 'ذخیره شد.', 'success'); setTimeout(() => { location.href = SN.url('/calendar'); }, 900); } else SN.toast((r.data && r.data.error) || 'ذخیره نشد.', 'error'); }).catch(() => SN.toast('ارتباط با سرور برقرار نشد.', 'error'));
+      SN.api.post('/calendar/plan', { items }).then((r) => { if (r.ok) { SN.toast(r.data.message || 'ذخیره شد.', 'success'); timers.push(setTimeout(() => { if (SN.nav) { SN.nav.go(SN.url('/calendar')); } else { location.href = SN.url('/calendar'); } }, 900)); } else SN.toast((r.data && r.data.error) || 'ذخیره نشد.', 'error'); }).catch(() => SN.toast('ارتباط با سرور برقرار نشد.', 'error'));
     });
   }
 
@@ -163,4 +160,5 @@
       if (r.ok) { SN.toast('فراموش کردم.', 'success'); learnedBtn.click(); learnedBtn.click(); }
     });
   }
+  });
 })(window.SN);

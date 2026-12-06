@@ -4,8 +4,11 @@
 'use strict';
 (function (SN) {
   const $ = (s) => document.querySelector(s);
+  // با SN.page: جابه‌جایی ورود ↔ ثبت‌نام بدون رفرش (nav.js) فرم تازه را هم متصل می‌کند
+  (SN.page || ((fn) => fn()))(init);
+  function init() {
   const form = $('.auth-card form[data-ajax]');
-  if (!form) return;
+  if (!form || form._authBound) return; form._authBound = true;
   let box = $('.form-error', form);
   if (!box) { box = document.createElement('div'); box.className = 'flash flash-error form-error'; box.hidden = true; box.setAttribute('role', 'alert'); form.prepend(box); }
   const card = form.closest('.auth-card') || form;
@@ -26,7 +29,7 @@
       const r = await SN.submitForm(form);
       const d = r.data || {};
       if (r.ok && d.redirect) { location.href = d.redirect; return; }
-      if (r.ok && d.ok) { location.reload(); return; }
+      if (r.ok && d.ok) { if (SN.nav) { SN.nav.reload(); } else { location.reload(); } return; }   // چیدمان عوض می‌شود (ورود → پنل): بارگذاری کامل صفحهٔ مقصد
       const msg = d.error || (d.errors && d.errors[0]) || 'نام کاربری یا رمز عبور درست نیست.';
       showError(msg);
     } catch (err) {
@@ -36,4 +39,5 @@
       showError(msg);
     } finally { btn.classList.remove('is-busy'); btn.disabled = false; }
   });
+  }
 })(window.SN);

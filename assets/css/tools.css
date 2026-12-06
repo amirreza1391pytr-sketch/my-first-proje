@@ -28,12 +28,15 @@
 /* =====================================================================================
    DarsBox — ابزارها: تایمر پومودورو، کرنومتر، ماشین‌حساب، برنامه‌ریز، محاسبه‌گر، هدف، دستیار
    ===================================================================================== */
-.widget-nav { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 8px; }
-.widget-tab { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 12px; color: var(--text-2); font-size: .82rem; font-weight: 600; text-align: center; transition: all .15s var(--ease); }
-.widget-tab .icon { width: 22px; height: 22px; color: var(--muted); }
-.widget-tab:hover { background: var(--surface-2); color: var(--text); }
-.widget-tab.is-active { background: var(--accent-soft); color: var(--accent-dark); }
-.widget-tab.is-active .icon { color: var(--accent); }
+/* تب‌های ابزار: همان کامپوننت مشترک tabs-slide (نشانگر لغزان)، فقط چیدمان عمودی آیکون+برچسب */
+.widget-nav { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 8px; border-radius: 18px; }
+.widget-nav::before { border-radius: 12px; top: 8px; bottom: 8px; }
+.widget-nav > .tab { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 12px; color: var(--text-2); font-size: .82rem; font-weight: 600; text-align: center; }
+.widget-nav > .tab .icon { width: 22px; height: 22px; color: var(--muted); }
+.widget-nav > .tab:hover { color: var(--text); }
+.widget-nav > .tab.is-active { color: var(--accent-dark); }
+.widget-nav > .tab.is-active .icon { color: var(--accent); }
+.widget-nav > .tab .tab-label { white-space: nowrap; }
 .widget-panel { animation: fade-up .3s var(--ease); }
 .pomodoro, .stopwatch { max-width: 560px; }
 .pomo-display { text-align: center; padding: 14px 0 18px; }

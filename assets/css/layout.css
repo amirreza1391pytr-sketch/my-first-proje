@@ -2,9 +2,13 @@
    DarsBox — چیدمان: پوستهٔ برنامه، نوار بالا، محتوا، چیدمان «ساده» (ورود/نصب)
    ===================================================================================== */
 .app-shell { min-height: 100vh; }
+/* پس‌زمینهٔ برنامه: گرادیان ملایم بنفش/هلایی تا سطح‌های شیشه‌ای (نوار بالا/کناری/کارت‌ها) مات‌شدنشان دیده شود؛ بدون CLS (ثابت) */
+body.app { background: radial-gradient(900px 520px at 100% -8%, rgba(124, 58, 237, .13), transparent 60%), radial-gradient(820px 480px at 0% 108%, rgba(249, 115, 22, .11), transparent 60%), linear-gradient(180deg, #faf8ff 0%, #ffffff 45%, #fff8f1 100%) fixed; }
 .app-main { min-height: 100vh; display: flex; flex-direction: column; margin-inline-start: var(--sidebar-w); transition: margin .25s var(--ease); }
 .sidebar-collapsed .app-main { margin-inline-start: var(--sidebar-w-collapsed); }
 .content { flex: 1; width: 100%; max-width: 1240px; margin: 0 auto; padding: 14px clamp(14px, 2.5vw, 32px) 60px; }
+#pageRoot { min-width: 0; }
+#flashRoot:empty { display: none; }
 .page { display: flex; flex-direction: column; gap: 18px; animation: fade-up .35s var(--ease); }
 .page-narrow { max-width: 860px; width: 100%; margin: 0 auto; }
 .stack { display: flex; flex-direction: column; gap: 16px; }

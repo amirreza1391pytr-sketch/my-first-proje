@@ -136,6 +136,7 @@ window.SN = window.SN || {};
   /* ---------------------------------------------------------------- Word Rotate */
   function wordRotateInit() {
     $$('[data-word-rotate]').forEach((el) => {
+      if (el._wrInit) { return; } el._wrInit = true;   // با راه‌اندازی مجدد (ناوبری بدون رفرش) تایمر تکراری نسازد
       const words = (el.getAttribute('data-word-rotate') || '').split('|').map((w) => w.trim()).filter(Boolean);
       if (!words.length) return;
       const interval = parseInt(el.getAttribute('data-interval') || '2200', 10);
@@ -153,19 +154,14 @@ window.SN = window.SN || {};
     });
   }
 
-  /* ---------------------------------------------------------------- Animated Tabs */
-  /** نشانگر لغزان: --tab-n (تعداد) و --tab-i (اندیس تب فعال)؛ با CSS حرکت می‌کند */
+  /* ---------------------------------------------------------------- Animated Tabs (نشانگر لغزان پایه)
+     کامپوننت کامل (پنل‌ها، تنبل، تاریخچه، صفحه‌کلید) در assets/js/tabs.js است و SN.initTabs را بازنویسی می‌کند؛
+     این نسخهٔ حداقلی فقط متغیرهای نشانگر را می‌نشاند تا در نبود tabs.js هم تب فعال درست مشخص باشد. */
   SN.initTabs = function (root) {
     $$('[data-tabs-animated]', root || document).forEach((nav) => {
       const tabs = Array.from(nav.children).filter((c) => c.classList.contains('tab') || c.classList.contains('seg'));
-      const n = Math.max(1, tabs.length);
-      nav.style.setProperty('--tab-n', String(n));
-      const apply = () => {
-        const idx = Math.max(0, tabs.findIndex((t) => t.classList.contains('is-active')));
-        nav.style.setProperty('--tab-i', String(idx));
-      };
-      apply();
-      nav.addEventListener('click', (e) => { const t = e.target.closest('.tab, .seg'); if (!t || !nav.contains(t)) return; tabs.forEach((x) => x.classList.toggle('is-active', x === t)); apply(); });
+      nav.style.setProperty('--tab-n', String(Math.max(1, tabs.length)));
+      nav.style.setProperty('--tab-i', String(Math.max(0, tabs.findIndex((t) => t.classList.contains('is-active')))));
     });
   };
 
@@ -179,9 +175,14 @@ window.SN = window.SN || {};
 
   /* ---------------------------------------------------------------- شروع */
   document.documentElement.classList.remove('no-js'); document.documentElement.classList.add('js');
-  const start = () => {
-    revealInit(); wordRotateInit(); SN.initTabs(); bootLoaderDone();
+  /** راه‌اندازی انیمیشن‌های ورود برای محتوای تازه (بار اول و بعد از هر ناوبری بدون رفرش) */
+  SN.initMotion = function () {
+    revealInit(); wordRotateInit();
     document.querySelectorAll('[data-reveal-run]').forEach((el) => el.classList.add('lr-run'));
+    SN.initTabs();
+  };
+  const start = () => {
+    SN.initMotion(); bootLoaderDone();
     // ایمنی: اگر داده‌ای نرسید، اسکلت هرگز محتوا را پنهان نگه نمی‌دارد
     setTimeout(() => $$('.sk-wrap:not(.is-loaded)').forEach((w) => SN.skeleton(w, true)), 6000);
   };

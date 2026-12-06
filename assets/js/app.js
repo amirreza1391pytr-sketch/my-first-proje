@@ -81,25 +81,17 @@
     const toggle = e.target.closest('.dropdown > button');
     if (toggle) { const panel = $('.dropdown-panel', toggle.parentElement); const willOpen = panel.hidden; closeDropdowns(); panel.hidden = !willOpen; toggle.setAttribute('aria-expanded', String(willOpen)); if (willOpen && toggle.classList.contains('bell')) loadNotifications(panel); e.stopPropagation(); return; }
     if (!e.target.closest('.dropdown')) closeDropdowns();
+    if (!e.target.closest('#globalSearch')) { const sb = $('#searchSuggest'); if (sb) { sb.hidden = true; } }   // جست‌وجو: با رویداد نماینده (بعد از ناوبری بدون رفرش هم کار می‌کند)
     if (e.target.closest('#menuToggle')) openSidebar();
     if (e.target.closest('#sidebarClose') || e.target.id === 'sidebarBackdrop') closeSidebar();
     if (e.target.closest('.flash-close')) e.target.closest('.flash').remove();
     if (e.target.closest('#sidebarCollapse')) toggleCollapse();
     if (e.target.closest('.copy-code')) { const t = e.target.closest('.copy-code').textContent.trim(); navigator.clipboard && navigator.clipboard.writeText(t).then(() => SN.toast('کپی شد: ' + t, 'success')).catch(() => SN.toast(t)); }
-    if (e.target.closest('.segmented .seg[data-target]')) { e.preventDefault(); showPanel(e.target.closest('.seg')); }
   });
   function toggleCollapse() {
     const sb = $('#sidebar'); sb.classList.toggle('is-collapsed'); document.body.classList.toggle('sidebar-collapsed');
     const fd = new FormData(); fd.append('sidebar_collapsed', sb.classList.contains('is-collapsed') ? '1' : '');
     SN.api.postForm('/settings/appearance', fd, { silent401: true }).catch(() => {});
-  }
-  function showPanel(seg) {
-    const group = seg.closest('.segmented');
-    $$('.seg', group).forEach((s) => s.classList.toggle('is-active', s === seg));
-    const page = seg.closest('.page') || document;
-    const target = seg.getAttribute('data-target');
-    $$('.rooms-panel', page).forEach((p) => { p.hidden = p.id !== 'panel-' + target; });
-    if (target === 'join') { const inp = $('#joinCode'); if (inp) inp.focus(); }
   }
 
   /* ---------------------------------------------------------------- اعلان‌ها */
@@ -117,7 +109,7 @@
 
   /* ---------------------------------------------------------------- نظرسوب + ضربان */
   let since = $('[data-running-since]');
-  function runningSince() { const el = $('[data-running-since]'); return el && el.getAttribute('data-running-since') ? el.getAttribute('data-running-since') : ''; }
+  function runningSince() { const b = document.body.getAttribute('data-running-since'); if (b) { return b; } const el = $('[data-running-since]'); return el && el.getAttribute('data-running-since') ? el.getAttribute('data-running-since') : ''; }
   function roomSlug() { const rp = $('#roomPage'); return rp ? rp.getAttribute('data-slug') : ''; }
   async function poll() {
     try {
@@ -138,9 +130,10 @@
 
   /* ---------------------------------------------------------------- جست‌وجو */
   let searchTimer = null;
-  const searchInput = $('#globalSearch input');
-  if (searchInput) {
-    searchInput.addEventListener('input', () => {
+  // با رویداد نماینده: فیلد جست‌وجو داخل محتوای صفحه است و بعد از ناوبری بدون رفرش عوض می‌شود
+  document.addEventListener('input', (e) => {
+    const searchInput = e.target.closest ? e.target.closest('#globalSearch input') : null;
+    if (searchInput) {
       clearTimeout(searchTimer);
       const q = searchInput.value.trim();
       const box = $('#searchSuggest'); if (!box) return;
@@ -155,9 +148,8 @@
           box.hidden = false;
         } catch (e) { /* ignore */ }
       }, 250);
-    });
-    document.addEventListener('click', (e) => { if (!e.target.closest('#globalSearch')) { const b = $('#searchSuggest'); if (b) b.hidden = true; } });
-  }
+    }
+  });
 
   /* ---------------------------------------------------------------- فرم‌های AJAX */
   async function submitAjax(form) {
@@ -166,17 +158,19 @@
       const r = await SN.submitForm(form);
       const d = r.data || {};
       if (!r.ok) { SN.toast(d.error || 'خطا در انجام عملیات.', 'error'); return; }
-      if (d.redirect) { location.href = d.redirect; return; }
+      const action = form.getAttribute('formaction') || form.getAttribute('action') || '';
       if (form.hasAttribute('data-toggle')) { // تیک کار/رویداد بدون بارگذاری مجدد
         const li = form.closest('li'); if (li && typeof d.done === 'boolean') { li.classList.toggle('is-done', d.done); const b = form.querySelector('.check-box'); if (b) b.setAttribute('aria-pressed', String(d.done)); }
         if (d.message) SN.toast(d.message, 'success');
         return;
       }
-      if (d.message) SN.toast(d.message, 'success');
-      const action = form.getAttribute('formaction') || form.getAttribute('action') || '';
       if (/\/(start|stop)$/.test(action)) { studyChanged(d, /\/start$/.test(action), form); return; }
-      if (d.reload !== false && form.hasAttribute('data-reload')) { setTimeout(() => location.reload(), 400); return; }
-      if (form.hasAttribute('data-reload-page')) { setTimeout(() => location.reload(), 400); }
+      if (d.message) SN.toast(d.message, 'success');
+      if (form.hasAttribute('data-reload') || form.hasAttribute('data-reload-page')) { // تازه‌سازی صفحهٔ جاری بدون رفرش (مثلاً افزودن کار/رویداد)
+        if (d.reload !== false) { setTimeout(() => { if (SN.nav) { SN.nav.refresh(); } else { location.reload(); } }, 400); }
+        return;
+      }
+      if (d.redirect) { if (SN.nav) { SN.nav.go(d.redirect); } else { location.href = d.redirect; } return; }   // صفحهٔ مقصد (مثل ریدایرکت سرور) بدون رفرش کامل
     } catch (e) {
       SN.toast((e && e.data && e.data.error) || 'ارتباط با سرور برقرار نشد.', 'error');
     } finally { form.classList.remove('is-busy'); }
@@ -231,4 +225,7 @@
   setInterval(poll, 30000); poll();
   setInterval(heartbeat, 60000);
   // نشست مطالعهٔ باز: هشدار هنگام بستن صفحه لازم نیست (زمان سمت سرور است)
+  // ناوبری بدون رفرش (nav.js): بستن کشوها/پیشنهادهای جست‌وجو قبل از رفتن؛ انیمیشن‌های ورود برای محتوای تازه
+  document.addEventListener('sn:before-navigate', () => { closeDropdowns(); closeSidebar(); const sb = $('#searchSuggest'); if (sb) { sb.hidden = true; } });
+  document.addEventListener('sn:navigated', () => { if (typeof SN.initMotion === 'function') { SN.initMotion(); } });
 })(window.SN);

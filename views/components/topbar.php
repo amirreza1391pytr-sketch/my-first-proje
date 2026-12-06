@@ -1,11 +1,11 @@
 <?php /** @var \App\Models\User|null $me @var string $heading @var int $online @var int $unread @var array|null $exam @var \App\Models\StudySession|null $running */
 $today = \App\Core\Jalali::today(); ?>
-<header class="topbar">
+<header class="topbar glass">
   <div class="topbar-start">
     <button class="icon-btn menu-toggle" id="menuToggle" type="button" aria-label="باز کردن منو" aria-controls="sidebar"><?= icon('menu') ?></button>
     <div class="topbar-title">
-      <h1 class="page-title"><?= e($heading) ?></h1>
-      <span class="page-sub">
+      <h1 class="page-title" id="pageTitle"><?= e($heading) ?></h1>
+      <span class="page-sub" id="pageSub">
         <?php if ($running !== null): $runRoom = $running->room_id ? \App\Models\Room::find((string)$running->room_id) : null; ?>
           <a class="study-chip is-studying" href="<?= e(url($runRoom !== null ? '/rooms/' . $runRoom->slug : '/desk')) ?>" title="برای دیدن جلسه کلیک کن"><span class="dot"></span> در حال مطالعه · <span class="live-timer" data-since="<?= e($running->started_at) ?>">۰۰:۰۰</span></a>
         <?php else: ?>

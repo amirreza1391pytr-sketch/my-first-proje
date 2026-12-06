@@ -1,10 +1,12 @@
 <?php
 /**
- * چیدمان اصلی برنامه (RTL): نوار کناری ثابت راست + نوار بالا + محتوا
+ * چیدمان اصلی برنامه (RTL): نوار کناری ثابت راست + نوار بالا (شیشه‌ای) + محتوا
+ * ناوبری بدون رفرش (assets/js/nav.js): فقط #pageRoot و #flashRoot جایگزین می‌شوند؛ پوسته ثابت می‌ماند.
  * @var string $content @var string $title @var array $page_js @var string $page_heading @var string $body_class
  */
 use App\Core\Auth;
 use App\Core\Config;
+use App\Core\View;
 use App\Models\Notification;
 
 $me = Auth::user();
@@ -15,18 +17,19 @@ $online = \App\Services\RoomService::onlineUsers();
 $running = $uid !== '' ? \App\Models\StudySession::running($uid) : null;
 $exam = $me !== null ? \App\Services\ExamCountdown::forUser($me, \App\Core\Jalali::today()) : null;
 $page_heading = (string)($page_heading ?? $title ?? '');
+$pageKey = trim(View::activePath(), '/');
 $body_class = trim('app ' . ($sidebarCollapsed ? 'sidebar-collapsed' : '') . ' ' . (string)($body_class ?? ''));
-echo \App\Core\View::partial('components/head', ['title' => (string)($title ?? brand()), 'css' => ['css/variables.css', 'css/layout.css', 'css/sidebar.css', 'css/components.css', 'css/motion.css', 'css/dashboard.css', 'css/rooms.css', 'css/profile.css', 'css/calendar.css', 'css/tools.css', 'css/settings.css', 'css/responsive.css'], 'extra_head' => isset($extra_css) ? (string)$extra_css : '']);
+echo View::partial('components/head', ['title' => (string)($title ?? brand()), 'css' => ['css/variables.css', 'css/layout.css', 'css/sidebar.css', 'css/components.css', 'css/motion.css', 'css/dashboard.css', 'css/rooms.css', 'css/profile.css', 'css/calendar.css', 'css/tools.css', 'css/settings.css', 'css/responsive.css'], 'extra_head' => isset($extra_css) ? (string)$extra_css : '']);
 ?>
-<body class="<?= e($body_class) ?>" data-page="<?= e(trim((string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/')) ?>">
+<body class="<?= e($body_class) ?>" data-page="<?= e($pageKey) ?>" data-running-since="<?= e($running !== null ? (string)$running->started_at : '') ?>">
 <a class="skip-link" href="#main">رفتن به محتوا</a>
 <div class="app-shell" id="appShell">
-  <?= \App\Core\View::partial('components/sidebar', ['me' => $me, 'collapsed' => $sidebarCollapsed, 'running' => $running]) ?>
+  <?= View::partial('components/sidebar', ['me' => $me, 'collapsed' => $sidebarCollapsed, 'running' => $running]) ?>
   <div class="app-main">
-    <?= \App\Core\View::partial('components/topbar', ['me' => $me, 'heading' => $page_heading, 'online' => $online, 'unread' => $unread, 'exam' => $exam, 'running' => $running]) ?>
+    <?= View::partial('components/topbar', ['me' => $me, 'heading' => $page_heading, 'online' => $online, 'unread' => $unread, 'exam' => $exam, 'running' => $running]) ?>
     <main id="main" class="content" tabindex="-1">
-      <?= \App\Core\View::partial('components/flash') ?>
-      <?= $content ?>
+      <div id="flashRoot"><?= View::partial('components/flash') ?></div>
+      <div id="pageRoot"><?= $content ?></div>
     </main>
   </div>
 </div>
@@ -36,6 +39,8 @@ echo \App\Core\View::partial('components/head', ['title' => (string)($title ?? b
 <script type="application/json" id="sn-boot"><?= \App\Helpers\JsBridge::boot() ?></script>
 <script src="<?= e(asset('js/api.js')) ?>" defer></script>
 <script src="<?= e(asset('js/motion.js')) ?>" defer></script>
+<script src="<?= e(asset('js/nav.js')) ?>" defer></script>
+<script src="<?= e(asset('js/tabs.js')) ?>" defer></script>
 <script src="<?= e(asset('js/pwa.js')) ?>" defer></script>
 <script src="<?= e(asset('js/app.js')) ?>" defer></script>
 <?php foreach (array_diff(($page_js ?? []), ['assets/js/app.js']) as $js): ?><script src="<?= e(asset($js)) ?>" defer></script><?php endforeach; ?>

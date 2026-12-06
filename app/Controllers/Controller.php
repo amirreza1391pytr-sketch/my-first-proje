@@ -17,17 +17,17 @@ abstract class Controller
         return $to !== '' ? $to : $default;
     }
 
-    /** فلش + بازگشت (برای فرم‌های معمولی) یا JSON خطا (برای AJAX) */
+    /** فلش + بازگشت (برای فرم‌های معمولی) یا JSON خطا (برای AJAX؛ با «redirect» = آدرس صفحهٔ مقصد) */
     protected function fail(Request $r, string $message, string $back, array $extra = []): Response
     {
-        if ($r->wantsJson()) { return Response::json(['ok' => false, 'error' => $message] + $extra, 422); }
+        if ($r->wantsJson()) { return Response::json(['ok' => false, 'error' => $message, 'redirect' => url($back)] + $extra, 422); }
         Session::flash('error', $message);
         return Response::redirect(url($back));
     }
 
     protected function done(Request $r, string $message, string $back, array $extra = []): Response
     {
-        if ($r->wantsJson()) { return Response::json(['ok' => true, 'message' => $message] + $extra); }
+        if ($r->wantsJson()) { return Response::json(['ok' => true, 'message' => $message, 'redirect' => url($back)] + $extra); }
         Session::flash('success', $message);
         return Response::redirect(url($back));
     }

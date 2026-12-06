@@ -13,11 +13,10 @@ $weekStart = \App\Core\Jalali::weekOf($today)['start'];
     <div class="hero-actions"><a class="btn btn-primary" href="<?= e(url('/desk')) ?>"><?= icon('play') ?> <?= $running !== null ? 'ادامهٔ مطالعه' : 'شروع مطالعهٔ واقعی' ?></a></div>
   </section>
 
-  <nav class="widget-nav card" aria-label="ابزارها">
-    <?php foreach ($meta as $k => [$ic, $lab]): ?><a class="widget-tab <?= $widget === $k ? 'is-active' : '' ?>" href="<?= e(url('/tools/lab?w=' . $k)) ?>" data-widget-tab="<?= e($k) ?>"><?= icon($ic) ?><span><?= e($lab) ?></span></a><?php endforeach; ?>
-  </nav>
+  <?php /* تب‌های ابزار با کامپوننت مشترک (tabs.php + tabs.js)؛ آدرس ?w= همگام می‌شود و لینک مستقیم هر ابزار کار می‌کند */ ?>
+  <?= \App\Core\View::partial('components/tabs', ['tabs' => array_map(static fn($k, $m): array => ['id' => $k, 'label' => $m[1], 'icon' => $m[0], 'href' => url('/tools/lab?w=' . $k), 'active' => $widget === $k], array_keys($meta), $meta), 'prefix' => 'widget-', 'url_key' => 'w', 'label' => 'ابزارها', 'class' => 'widget-nav']) ?>
 
-  <section class="widget-panel" id="widget-timer" <?= $widget === 'timer' ? '' : 'hidden' ?>>
+  <?= tab_panel('widget-', 'timer', $widget === 'timer', null, 'widget-panel') ?>
     <div class="dash-columns">
       <div class="card pomodoro" id="pomodoro" data-work="25" data-break="5">
         <div class="card-head"><h3><?= icon('timer') ?> پومودورو</h3><div class="segmented seg-sm"><button class="seg is-active" data-mode="work" type="button">کار</button><button class="seg" data-mode="break" type="button">استراحت</button></div></div>
@@ -39,7 +38,7 @@ $weekStart = \App\Core\Jalali::weekOf($today)['start'];
     </div>
   </section>
 
-  <section class="widget-panel" id="widget-stopwatch" <?= $widget === 'stopwatch' ? '' : 'hidden' ?>>
+  <?= tab_panel('widget-', 'stopwatch', $widget === 'stopwatch', null, 'widget-panel') ?>
     <div class="card stopwatch" id="stopwatch">
       <div class="card-head"><h3><?= icon('clock') ?> کرنومتر</h3></div>
       <div class="pomo-display"><span id="swTime">۰۰:۰۰.۰</span><small>دورها را ثبت کن</small></div>
@@ -48,7 +47,7 @@ $weekStart = \App\Core\Jalali::weekOf($today)['start'];
     </div>
   </section>
 
-  <section class="widget-panel" id="widget-calculator" <?= $widget === 'calculator' ? '' : 'hidden' ?>>
+  <?= tab_panel('widget-', 'calculator', $widget === 'calculator', null, 'widget-panel') ?>
     <div class="card calculator" id="calculator">
       <div class="card-head"><h3><?= icon('calculator') ?> ماشین‌حساب</h3></div>
       <div class="calc-screen"><input id="calcExpr" dir="ltr" inputmode="decimal" autocomplete="off" aria-label="عبارت" placeholder="0"><output id="calcOut">۰</output></div>
@@ -63,7 +62,7 @@ $weekStart = \App\Core\Jalali::weekOf($today)['start'];
     </div>
   </section>
 
-  <section class="widget-panel" id="widget-planner" <?= $widget === 'planner' ? '' : 'hidden' ?>>
+  <?= tab_panel('widget-', 'planner', $widget === 'planner', null, 'widget-panel') ?>
     <div class="card planner" id="planner" data-week-start="<?= e($weekStart) ?>">
       <div class="card-head"><h3><?= icon('calendar') ?> برنامه‌ریز هفتگی هوشمند</h3><span class="muted small" id="plannerStep">مرحلهٔ ۱ از ۴</span></div>
       <ol class="steps"><li class="is-active" data-step="1">کارها و درس‌ها</li><li data-step="2">آزمون</li><li data-step="3">زمان آزاد</li><li data-step="4">برنامه</li></ol>
@@ -98,7 +97,7 @@ $weekStart = \App\Core\Jalali::weekOf($today)['start'];
     </div>
   </section>
 
-  <section class="widget-panel" id="widget-studycalc" <?= $widget === 'studycalc' ? '' : 'hidden' ?>>
+  <?= tab_panel('widget-', 'studycalc', $widget === 'studycalc', null, 'widget-panel') ?>
     <div class="card studycalc" id="studycalc">
       <div class="card-head"><h3><?= icon('trend') ?> محاسبه‌گر زمان مطالعه</h3></div>
       <div class="grid-3">
@@ -112,7 +111,7 @@ $weekStart = \App\Core\Jalali::weekOf($today)['start'];
     </div>
   </section>
 
-  <section class="widget-panel" id="widget-goal" <?= $widget === 'goal' ? '' : 'hidden' ?>>
+  <?= tab_panel('widget-', 'goal', $widget === 'goal', null, 'widget-panel') ?>
     <div class="card goal-widget">
       <div class="card-head"><h3><?= icon('target') ?> هدف روزانه</h3></div>
       <div class="progress big" role="progressbar" aria-valuenow="<?= $pct ?>"><span style="width: <?= $pct ?>%"></span></div>
@@ -124,7 +123,7 @@ $weekStart = \App\Core\Jalali::weekOf($today)['start'];
     </div>
   </section>
 
-  <section class="widget-panel" id="widget-assistant" <?= $widget === 'assistant' ? '' : 'hidden' ?>>
+  <?= tab_panel('widget-', 'assistant', $widget === 'assistant', null, 'widget-panel') ?>
     <div class="card assistant" id="assistant" data-chips='<?= e(json_encode($chips, JSON_UNESCAPED_UNICODE)) ?>'>
       <div class="card-head"><h3><?= icon('sparkles') ?> دستیار هوشمند</h3><button class="link-btn" id="assistantLearned" type="button">یاد گرفته‌ها</button></div>
       <div class="chat-body assistant-body" id="assistantBody">

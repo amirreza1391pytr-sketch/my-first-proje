@@ -118,9 +118,28 @@ final class Request
         return (string)($this->server['HTTP_HOST'] ?? 'localhost');
     }
 
+    /**
+     * درخواست «بخشی» برای ناوبری بدون رفرش (nav.js هدر X-DarsBox-Partial: 1 می‌فرستد):
+     * سرور فقط محتوای صفحه را به‌صورت JSON برمی‌گرداند (بدون چیدمان/سایدبار/نوار بالا).
+     * میان‌افزارها (auth/admin/installed) دقیقاً مثل درخواست عادی اجرا می‌شوند.
+     */
+    public function wantsPartial(): bool
+    {
+        $v = strtolower($this->header('X-DarsBox-Partial'));
+        return $v === '1' || $v === 'html' || $v === 'true';
+    }
+
+    /** مسیر کامل با رشتهٔ پرس‌وجو (برای کلید تاریخچه/ناوبری) */
+    public function pathWithQuery(): string
+    {
+        $qs = http_build_query($this->query);
+        return $this->full_path() . ($qs !== '' ? '?' . $qs : '');
+    }
+
     /** درخواستِ AJAX/JSON (هدر X-Requested-With یا مسیر /api/ یا Accept: application/json) */
     public function wantsJson(): bool
     {
+        if ($this->wantsPartial()) { return true; }
         if (strpos($this->path, '/api/') === 0) { return true; }
         if (strtolower($this->header('X-Requested-With')) === 'xmlhttprequest') { return true; }
         return strpos(strtolower($this->header('Accept')), 'application/json') !== false && strpos(strtolower($this->header('Accept')), 'text/html') === false;

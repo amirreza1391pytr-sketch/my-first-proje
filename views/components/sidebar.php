@@ -7,13 +7,15 @@ $items = [
     ['href' => '/tools', 'icon' => 'grid', 'label' => 'ابزارک‌ها'],
     ['href' => '/profile', 'icon' => 'user', 'label' => 'پروفایل'],
 ];
-$path = '/' . trim((string)parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/');
-$isActive = static function (string $href) use ($path): bool {
-    if ($href === '/rooms') { return $path === '/rooms' || strpos($path, '/rooms/') === 0 || $path === '/desk' || $path === '/search'; }
-    return $path === $href || strpos($path, $href . '/') === 0;
-};
+$foot = [
+    ['href' => '/settings', 'icon' => 'settings', 'label' => 'تنظیمات'],
+    ['href' => '/support', 'icon' => 'support', 'label' => 'پشتیبانی'],
+];
+// مسیر داخلی (بدون پایهٔ نصب) برای تشخیص آیتم فعال — همان کلیدی که nav.js از پاسخ بخشی می‌گیرد
+$activeKey = nav_active_key(\App\Core\View::activePath());
+$isActive = static fn(string $href): bool => $activeKey === $href;
 ?>
-<aside class="sidebar <?= $collapsed ? 'is-collapsed' : '' ?>" id="sidebar" aria-label="منوی اصلی">
+<aside class="sidebar glass <?= $collapsed ? 'is-collapsed' : '' ?>" id="sidebar" aria-label="منوی اصلی">
   <div class="sidebar-head">
     <a class="brand" href="<?= e(url('/dashboard')) ?>" title="<?= e(brand('fa')) ?>" aria-label="<?= e(brand('fa')) ?>">
       <span class="brand-mark"><?= brand_mark(34) ?></span>
@@ -24,7 +26,7 @@ $isActive = static function (string $href) use ($path): bool {
   <nav class="sidebar-nav">
     <ul>
       <?php foreach ($items as $it): $active = $isActive((string)$it['href']); ?>
-        <li><a class="nav-item <?= $active ? 'is-active' : '' ?>" href="<?= e(url($it['href'])) ?>" <?= $active ? 'aria-current="page"' : '' ?>>
+        <li><a class="nav-item <?= $active ? 'is-active' : '' ?>" href="<?= e(url($it['href'])) ?>" data-nav="<?= e($it['href']) ?>" <?= $active ? 'aria-current="page"' : '' ?>>
           <span class="nav-icon"><?= icon($it['icon']) ?></span>
           <span class="nav-label"><?= e($it['label']) ?></span>
           <?php if ($it['href'] === '/consultation' || $it['href'] === '/tools'): ?><span class="nav-badge">به‌زودی</span><?php endif; ?>
@@ -35,9 +37,10 @@ $isActive = static function (string $href) use ($path): bool {
   </nav>
   <div class="sidebar-foot">
     <ul>
-      <?php if ($me !== null && (string)$me->role === 'admin'): ?><li><a class="nav-item <?= strpos($path, '/admin') === 0 ? 'is-active' : '' ?>" href="<?= e(url('/admin')) ?>"><span class="nav-icon"><?= icon('shield') ?></span><span class="nav-label">مدیریت</span></a></li><?php endif; ?>
-      <li><a class="nav-item <?= strpos($path, '/settings') === 0 ? 'is-active' : '' ?>" href="<?= e(url('/settings')) ?>"><span class="nav-icon"><?= icon('settings') ?></span><span class="nav-label">تنظیمات</span></a></li>
-      <li><a class="nav-item <?= strpos($path, '/support') === 0 ? 'is-active' : '' ?>" href="<?= e(url('/support')) ?>"><span class="nav-icon"><?= icon('support') ?></span><span class="nav-label">پشتیبانی</span></a></li>
+      <?php if ($me !== null && (string)$me->role === 'admin'): ?><li><a class="nav-item <?= $isActive('/admin') ? 'is-active' : '' ?>" href="<?= e(url('/admin')) ?>" data-nav="/admin" <?= $isActive('/admin') ? 'aria-current="page"' : '' ?>><span class="nav-icon"><?= icon('shield') ?></span><span class="nav-label">مدیریت</span></a></li><?php endif; ?>
+      <?php foreach ($foot as $it): $active = $isActive((string)$it['href']); ?>
+        <li><a class="nav-item <?= $active ? 'is-active' : '' ?>" href="<?= e(url($it['href'])) ?>" data-nav="<?= e($it['href']) ?>" <?= $active ? 'aria-current="page"' : '' ?>><span class="nav-icon"><?= icon($it['icon']) ?></span><span class="nav-label"><?= e($it['label']) ?></span></a></li>
+      <?php endforeach; ?>
       <li><button class="nav-item" id="installApp" type="button" data-install-btn title="نصب درس باکس روی این دستگاه"><span class="nav-icon"><?= icon('download') ?></span><span class="nav-label" data-install-label>دانلود اپلیکیشن</span></button></li>
     </ul>
     <?php if ($me !== null): ?>

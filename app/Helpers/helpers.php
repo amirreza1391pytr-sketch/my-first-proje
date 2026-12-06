@@ -127,6 +127,21 @@ function is_active(string ...$prefixes): bool
     return false;
 }
 
+/**
+ * کلید آیتمِ فعالِ منوی کناری برای یک مسیر داخلی (بدون پایهٔ نصب) — مشترک بین sidebar.php و ناوبری بدون رفرش.
+ * مثال: '/rooms/abc' → '/rooms'، '/desk' → '/rooms'، '/tools/lab' → '/tools'، '/profile/sara' → '/profile'.
+ */
+function nav_active_key(string $path): string
+{
+    $path = '/' . trim((string)parse_url($path, PHP_URL_PATH) ?: '/', '/');
+    if ($path === '') { $path = '/'; }
+    if ($path === '/rooms' || strpos($path, '/rooms/') === 0 || $path === '/desk' || $path === '/search') { return '/rooms'; }
+    foreach (['/dashboard', '/calendar', '/consultation', '/tools', '/profile', '/notifications', '/support', '/admin', '/settings'] as $href) {
+        if ($path === $href || strpos($path, $href . '/') === 0) { return $href; }
+    }
+    return '';
+}
+
 function auth_check(): bool { return Auth::check(); }
 
 /** @return \App\Models\User|null */
@@ -177,6 +192,18 @@ function avatar_html(?App\Models\User $user, int $size = 40, string $extraClass 
 
 /** آیکون SVG درون‌خطی */
 function icon(string $name, string $class = ''): string { return \App\Helpers\Icons::get($name, $class); }
+
+/**
+ * تگ گشایشِ پنلِ تب (جفتِ views/components/tabs.php): id="<prefix><id>"، role="tabpanel"، hidden اگر غیرفعال،
+ * و data-tab-lazy="URL" برای پنل تنبل (tabs.js فقط با اولین بازدید همان پنل را از سرور می‌گیرد).
+ * @param string|null $lazy
+ */
+function tab_panel(string $prefix, string $id, bool $active, ?string $lazy = null, string $class = 'tab-panel'): string
+{
+    $html = '<section class="' . e(trim('tab-panel ' . ($class !== 'tab-panel' ? $class : ''))) . '" id="' . e($prefix . $id) . '" role="tabpanel" aria-labelledby="' . e($prefix . 'tab-' . $id) . '"' . ($active ? '' : ' hidden');
+    if ($lazy !== null && $lazy !== '') { $html .= ' data-tab-lazy="' . e($lazy) . '"'; }
+    return $html . '>';
+}
 
 /** خلاصهٔ وضعیت آنلاین */
 function online_count(): int

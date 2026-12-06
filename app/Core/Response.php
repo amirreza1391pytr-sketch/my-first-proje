@@ -35,9 +35,10 @@ final class Response
         return new self('', $status, ['Location' => $to]);
     }
 
-    /** رندر قالب (با چیدمان پیش‌فرض) */
+    /** رندر قالب (با چیدمان پیش‌فرض). در درخواست «بخشی» (ناوبری بدون رفرش) فقط محتوای صفحه به‌صورت JSON برمی‌گردد. */
     public static function view(string $template, array $data = [], ?string $layout = 'layouts/app', int $status = 200): self
     {
+        if ($layout !== null && $layout !== '' && View::partialRequested()) { return self::json(View::partialPayload($template, $data, $layout), $status); }
         return self::html(View::render($template, $data, $layout), $status);
     }
 

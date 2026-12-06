@@ -1,7 +1,9 @@
 /* ==========================================================================
    DarsBox — سالن مطالعه (صفحهٔ اتاق): حضور زندهٔ اعضا با نظرسنجی هوشمند ۱ ثانیه‌ای،
    اعمال فقط تغییرات در DOM (بدون رندر دوبارهٔ کل لیست)، شروع/پایان بدون بارگذاری،
-   تب‌های لغزان، رتبه‌بندی زنده، گفتگو. زمان تایمر از started_at سرور + SN.offset (در app.js).
+   رتبه‌بندی زنده، گفتگو. زمان تایمر از started_at سرور + SN.offset (در app.js).
+   تب‌های اتاق با کامپوننت مشترک tabs.js (رویداد sn:tab → تازه‌سازی فوری). با SN.page: بعد از ناوبری بدون رفرش،
+   نظرسنجی صفحهٔ قبلی با cleanup متوقف می‌شود و صفحهٔ تازه دوباره راه می‌افتد.
    ========================================================================== */
 'use strict';
 (function (SN) {
@@ -9,11 +11,11 @@
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const fa = SN.fa, esc = SN.esc;
   const fmtMin = (min) => SN.fmtMinutes ? SN.fmtMinutes(min) : (fa(+min || 0) + ' دقیقه');
-  const page = $('#roomPage');
-  if (page) { initRoomPage(); }
-  if ($('#roomFilter')) { initFilter(); }
-
-  function initFilter() { /* فیلتر داشبورد/اتاق‌ها در app.js (showPanel) */ }
+  (SN.page || ((fn) => fn()))(function () {
+    const page = $('#roomPage');
+    if (!page || page._roomInit) { return; } page._roomInit = true;   // هر صفحهٔ اتاق فقط یک بار راه می‌افتد (عنصر تازه = راه‌اندازی تازه)
+    return initRoomPage(page);
+  });
 
   /** فقط اگر مقدار عوض شده باشد بنویس (بدون layout shift) */
   function setAll(sel, text) { $$(sel).forEach((el) => { if (el.textContent !== text) { el.textContent = text; } }); }
@@ -37,30 +39,27 @@
   function flags(m) { return { studying: +m.is_studying === 1, online: !!m.online, onBreak: +m.on_break > 0, since: +m.is_studying === 1 ? String(m.studying_since || '') : '' }; }
   function signature(m, f) { return [f.studying ? 1 : 0, f.online ? 1 : 0, f.onBreak ? 1 : 0, f.since, +m.today_minutes || 0, m.display_name || m.name || '', m.username || ''].join('|'); }
 
-  function initRoomPage() {
+  /** راه‌اندازی صفحهٔ اتاق؛ تابع پاک‌سازی برمی‌گرداند (توقف نظرسنجی/گفتگو و شنونده‌ها هنگام ترک صفحه بدون رفرش) */
+  function initRoomPage(page) {
     const slug = page.getAttribute('data-slug');
     const isMember = page.getAttribute('data-member') === '1';
     const chatOn = page.getAttribute('data-chat') === '1';
     let lastSeq = parseInt(page.getAttribute('data-last-seq') || '0', 10);
     let unreadChat = 0;
     let lastPendingBreaks = null, lastPendingJoins = null;
-
-    /* ---------------------------------------------------------------- تب‌های لغزان (بدون بارگذاری) */
-    function selectTab(id, push) {
-      $$('.room-tabs .tab').forEach((t) => { const on = t.getAttribute('data-tab') === id; t.classList.toggle('is-active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
-      $$('.room-tab-panel').forEach((p) => { p.hidden = p.id !== 'tab-' + id; });
-      if (push !== false) { try { history.replaceState(null, '', SN.url('/rooms/' + slug + '?tab=' + id)); } catch (e) { /* ignore */ } }
-      if (typeof SN.initTabs === 'function') { SN.initTabs($('.room-tabs')); }
-      if (id === 'study' || id === 'ranking') { schedule(0); }
-    }
-    $$('.room-tabs .tab').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); selectTab(a.getAttribute('data-tab')); }));
-    if (typeof SN.initTabs === 'function') { SN.initTabs($('.room-tabs')); }
-
-    /* ---------------------------------------------------------------- حضور زنده: نظرسنجی هوشمند */
     const P = { base: 1000, hidden: 15000, max: 10000, failures: 0, inFlight: false, timer: null, first: true, offlineToast: false };
     const C = { base: 5000, hidden: 15000, inFlight: false, timer: null, failures: 0 };
+    const timers = new Set();   // تایمرهای موقت (تیک اسکلت/حذف کارت) برای پاک‌سازی هنگام ترک صفحه
+    const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); return id; };
+    let disposed = false;
+
+    /* ---------------------------------------------------------------- تب‌ها: کامپوننت مشترک tabs.js؛ با ورود به تب مطالعه/رتبه‌بندی داده فوراً تازه می‌شود */
+    function onTab(e) { const id = e.detail && e.detail.id; if (page.isConnected && (id === 'study' || id === 'ranking')) { schedule(0); } }
+    document.addEventListener('sn:tab', onTab);
+
+    /* ---------------------------------------------------------------- حضور زنده: نظرسنجی هوشمند */
     function backoff(p) { return Math.min(p.max || p.base * 10, p.base * Math.pow(2, Math.min(p.failures, 4))); }
-    function schedule(ms) { clearTimeout(P.timer); P.timer = setTimeout(presence, ms); }
+    function schedule(ms) { if (disposed) { return; } clearTimeout(P.timer); P.timer = setTimeout(presence, ms); }
 
     /* ---- اسکلتِ فهرست اعضا: فقط در اولین بارگذاری، تیک‌های ۱ ثانیه‌ای ----
        دادهٔ زنده آمد → در تیک بعدی کاربرها نشان داده می‌شوند؛ نیامده → اسکلت می‌ماند و ۱ ثانیه بعد دوباره بررسی می‌شود.
@@ -68,13 +67,13 @@
     const skel = { el: $('#membersSkeleton'), t0: Date.now(), data: false, done: false };
     function revealMembers() { if (!skel.el || skel.done) { return; } skel.done = true; SN.skeleton(skel.el, true); }
     function tickSkeleton() {
-      if (!skel.el || skel.done) { return; }
+      if (!skel.el || skel.done || disposed) { return; }
       const offline = (SN.isOffline && SN.isOffline()) || P.failures >= 3;
       if (skel.data || offline) { revealMembers(); return; }
-      setTimeout(tickSkeleton, 1000);
+      later(tickSkeleton, 1000);
     }
-    setTimeout(tickSkeleton, Math.max(0, 1000 - (Date.now() - skel.t0)));
-    function scheduleChat(ms) { clearTimeout(C.timer); C.timer = setTimeout(pollChat, ms); }
+    later(tickSkeleton, Math.max(0, 1000 - (Date.now() - skel.t0)));
+    function scheduleChat(ms) { if (disposed) { return; } clearTimeout(C.timer); C.timer = setTimeout(pollChat, ms); }
 
     async function presence() {
       if (!isMember) { return; }
@@ -87,7 +86,7 @@
         const d = r.data;
         if (!d || !d.ok) { P.failures++; return schedule(backoff(P)); }
         P.failures = 0;
-        if (d.capped) { SN.toast('جلسهٔ مطالعه به سقف ۱۸۰ دقیقه رسید و خودکار بسته شد.', 'info'); setTimeout(() => location.reload(), 900); return; }
+        if (d.capped) { SN.toast('جلسهٔ مطالعه به سقف ۱۸۰ دقیقه رسید و خودکار بسته شد.', 'info'); setTimeout(() => { if (SN.nav) { SN.nav.refresh(); } else { location.reload(); } }, 900); return; }
         applyPresence(d);
         P.first = false; skel.data = true;   // نمایش در تیک ۱ ثانیه‌ایِ بعد (tickSkeleton)
         // دورهٔ ثابتِ ۱ ثانیه‌ای (زمان پاسخ را کم می‌کنیم تا فاصلهٔ واقعی درخواست‌ها ثابت بماند)
@@ -151,7 +150,7 @@
           card = document.createElement('article'); card.className = 'member-card is-new' + (isMe ? ' is-me' : '');
           card.setAttribute('data-user', esc(key)); card.setAttribute('data-since', esc(f.since)); card.setAttribute('data-sig', signature(m, f));
           card.innerHTML = memberCardHtml(m, f, isMe);
-          setTimeout(() => card.classList.remove('is-new'), 480);
+          later(() => card.classList.remove('is-new'), 480);
         } else {
           existing.delete(key);
           const sig = signature(m, f);
@@ -159,7 +158,7 @@
         }
         order.push(card);
       });
-      existing.forEach((card) => { card.classList.add('is-leaving'); setTimeout(() => card.remove(), 240); });
+      existing.forEach((card) => { card.classList.add('is-leaving'); later(() => card.remove(), 240); });
       const current = $$('.member-card:not(.is-leaving)', grid);
       let reorder = current.length !== order.length;
       for (let i = 0; !reorder && i < order.length; i++) { if (current[i] !== order[i]) { reorder = true; } }
@@ -184,7 +183,7 @@
         if (!tr) {
           tr = document.createElement('tr'); tr.setAttribute('data-user', esc(key)); tr.className = 'rank-row is-new' + (key === meId ? ' is-me' : '');
           tr.innerHTML = '<td class="rank-n"></td><td class="rank-user">' + avatarHtml(m, 32) + '<span class="rank-name"></span></td><td class="rank-status"></td><td><strong class="rank-min"></strong></td>';
-          setTimeout(() => tr.classList.remove('is-new'), 480);
+          later(() => tr.classList.remove('is-new'), 480);
         } else { existing.delete(key); }
         tr.classList.toggle('is-me', key === meId);
         const n = $('.rank-n', tr); const nt = fa(i + 1); if (n.textContent !== nt) { n.textContent = nt; }
@@ -201,7 +200,8 @@
     }
 
     /* ---------------------------------------------------------------- شروع/پایان مطالعه: بدون بارگذاری */
-    document.addEventListener('sn:study', () => { schedule(0); });
+    const onStudy = () => { schedule(0); };
+    document.addEventListener('sn:study', onStudy);
     // اگر مطالعه در همین اتاق از جای دیگری تمام شد و «حالت تمرکز» فعال است، لیست خودش تازه می‌شود (renderMembers)
 
     /* ---------------------------------------------------------------- گفتگو */
@@ -264,8 +264,21 @@
     const cc = $('#chatClose'); if (cc) { cc.addEventListener('click', closeChat); }
 
     /* ---------------------------------------------------------------- شروع/توقف با وضعیت تب */
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { P.failures = 0; C.failures = 0; schedule(0); if (chatOn) { scheduleChat(0); } } });
-    document.addEventListener('sn:online', () => { P.failures = 0; C.failures = 0; schedule(0); if (chatOn) { scheduleChat(0); } });
+    const onVisible = () => { if (!document.hidden) { P.failures = 0; C.failures = 0; schedule(0); if (chatOn) { scheduleChat(0); } } };
+    const onOnline = () => { P.failures = 0; C.failures = 0; schedule(0); if (chatOn) { scheduleChat(0); } };
+    document.addEventListener('visibilitychange', onVisible);
+    document.addEventListener('sn:online', onOnline);
     if (isMember) { schedule(0); if (chatOn) { scheduleChat(1500); } }
+
+    /* ---------------------------------------------------------------- پاک‌سازی: هنگام ترک صفحه بدون رفرش (nav.js) */
+    return () => {
+      disposed = true;
+      clearTimeout(P.timer); clearTimeout(C.timer);
+      timers.forEach((id) => clearTimeout(id)); timers.clear();
+      document.removeEventListener('sn:tab', onTab);
+      document.removeEventListener('sn:study', onStudy);
+      document.removeEventListener('visibilitychange', onVisible);
+      document.removeEventListener('sn:online', onOnline);
+    };
   }
 })(window.SN);

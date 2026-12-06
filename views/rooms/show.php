@@ -7,11 +7,14 @@
  * @var bool $chat_enabled @var array $messages @var int $last_seq
  */
 $me = current_user(); $isMember = $status === 'active';
+// تب‌های اتاق با کامپوننت مشترک (components/tabs.php + tabs.js): اتاق مطالعه / رتبه‌بندی / جزئیات / تنظیمات (فقط مدیر اتاق؛ پنل تنبل)
 $tabs = [
-    ['id' => 'ranking', 'label' => 'رتبه‌بندی', 'href' => url('/rooms/' . $room->slug . '?tab=ranking'), 'active' => $tab === 'ranking'],
-    ['id' => 'study', 'label' => 'اتاق مطالعه', 'href' => url('/rooms/' . $room->slug . '?tab=study'), 'active' => $tab === 'study'],
-    ['id' => 'details', 'label' => 'جزئیات', 'href' => url('/rooms/' . $room->slug . '?tab=details'), 'active' => $tab === 'details', 'count' => $is_owner ? count($pending) : 0],
+    ['id' => 'ranking', 'label' => 'رتبه‌بندی', 'icon' => 'trophy', 'href' => url('/rooms/' . $room->slug . '?tab=ranking'), 'active' => $tab === 'ranking'],
+    ['id' => 'study', 'label' => 'اتاق مطالعه', 'icon' => 'users', 'href' => url('/rooms/' . $room->slug . '?tab=study'), 'active' => $tab === 'study'],
+    ['id' => 'details', 'label' => 'جزئیات', 'icon' => 'info', 'href' => url('/rooms/' . $room->slug . '?tab=details'), 'active' => $tab === 'details',
+        'extra' => $is_owner ? '<span class="tab-count" data-pending-joins="' . e(fa(count($pending))) . '" title="درخواست‌های پیوستن در انتظار">' . e(fa(count($pending))) . '</span><span class="tab-count" data-pending-breaks="' . e(fa(count($pending_breaks))) . '" title="درخواست‌های استراحت در انتظار">' . icon('coffee') . ' ' . e(fa(count($pending_breaks))) . '</span>' : null],
 ];
+if ($is_owner) { $tabs[] = ['id' => 'settings', 'label' => 'تنظیمات', 'icon' => 'settings', 'href' => url('/rooms/' . $room->slug . '/settings'), 'active' => $tab === 'settings']; }
 ?>
 <div class="page room-page room-<?= e($room->theme) ?>" id="roomPage" data-slug="<?= e($room->slug) ?>" data-member="<?= $isMember ? '1' : '0' ?>" data-chat="<?= $chat_enabled ? '1' : '0' ?>" data-last-seq="<?= (int)$last_seq ?>" data-server-time="<?= (int)$server_time ?>" data-running-since="<?= e($running !== null ? (string)$running->started_at : '') ?>" data-focus="<?= (int)$room->focus_mode ?>">
   <header class="room-header" style="--cover:url('<?= e(url($room->cover())) ?>')">
@@ -28,7 +31,7 @@ $tabs = [
     </div>
   </header>
 
-  <nav class="tabs room-tabs tabs-slide" data-tabs-animated role="tablist" aria-label="بخش‌های اتاق"><?php foreach ($tabs as $t): ?><a class="tab <?= $t['active'] ? 'is-active' : '' ?>" role="tab" aria-selected="<?= $t['active'] ? 'true' : 'false' ?>" href="<?= e($t['href']) ?>" data-tab="<?= e($t['id']) ?>"><?= e($t['label']) ?><?php if ($t['id'] === 'details' && $is_owner): ?><span class="tab-count" data-pending-joins="<?= e(fa(count($pending))) ?>" title="درخواست‌های پیوستن در انتظار"><?= e(fa(count($pending))) ?></span><span class="tab-count" data-pending-breaks="<?= e(fa(count($pending_breaks))) ?>" title="درخواست‌های استراحت در انتظار"><?= icon('coffee') ?> <?= e(fa(count($pending_breaks))) ?></span><?php endif; ?></a><?php endforeach; ?></nav>
+  <?= \App\Core\View::partial('components/tabs', ['tabs' => $tabs, 'prefix' => 'room-', 'url_key' => 'tab', 'label' => 'بخش‌های اتاق', 'class' => 'room-tabs']) ?>
 
   <?php if (!$isMember && $status !== 'pending'): ?>
   <section class="card join-banner">
@@ -73,7 +76,7 @@ $tabs = [
   <?php endif; ?>
 
   <div class="room-content">
-    <section class="room-tab-panel" id="tab-study" <?= $tab === 'study' ? '' : 'hidden' ?>>
+    <?= tab_panel('room-', 'study', $tab === 'study', null, 'room-tab-panel') ?>
       <div class="room-grid-2">
         <div class="members-area">
           <div class="section-head"><h3>حاضرین اتاق <span class="tab-count" data-members-count><?= e(fa(count($members))) ?></span></h3><span class="muted small live-note"><span class="dot online"></span> به‌روزرسانی زنده</span></div>
@@ -99,7 +102,7 @@ $tabs = [
       </div>
     </section>
 
-    <section class="room-tab-panel" id="tab-ranking" <?= $tab === 'ranking' ? '' : 'hidden' ?>>
+    <?= tab_panel('room-', 'ranking', $tab === 'ranking', null, 'room-tab-panel') ?>
       <div class="section-head"><h3>رتبه‌بندی امروز <span class="muted small">(<?= e(fa(\App\Core\Jalali::format($today))) ?>)</span></h3></div>
       <div class="card ranking-card"><table class="table ranking-table"><thead><tr><th>#</th><th>عضو</th><th>وضعیت</th><th>مطالعهٔ امروز</th></tr></thead>
         <tbody id="rankingBody"><?php foreach ($ranking as $i => $m): ?>
@@ -109,7 +112,7 @@ $tabs = [
         <?php endforeach; ?></tbody></table></div>
     </section>
 
-    <section class="room-tab-panel" id="tab-details" <?= $tab === 'details' ? '' : 'hidden' ?>>
+    <?= tab_panel('room-', 'details', $tab === 'details', null, 'room-tab-panel') ?>
       <div class="room-grid-2">
         <div class="stack">
           <section class="card"><div class="card-head"><h3>اطلاعات اتاق</h3></div>
@@ -152,6 +155,9 @@ $tabs = [
         </div>
       </div>
     </section>
+    <?php if ($is_owner): ?>
+    <?= tab_panel('room-', 'settings', $tab === 'settings', $tab === 'settings' ? null : url('/rooms/' . $room->slug . '/settings?panel=1'), 'room-tab-panel') ?><?php if ($tab === 'settings'): ?><?= \App\Core\View::partial('rooms/_settings_form', ['room' => $room, 'themes' => \App\Models\Room::THEMES, 'errors' => []]) ?><?php endif; ?></section>
+    <?php endif; ?>
   </div>
 
   <?php if ($chat_enabled && $isMember): ?>
