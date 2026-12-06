@@ -82,7 +82,7 @@
   .bn-icon { position: relative; display: inline-flex; color: inherit; transition: transform .22s var(--ease), color .2s var(--ease); }
   .bn-icon .icon { width: 22px; height: 22px; }
   .bn-item.is-active .bn-icon { color: var(--accent); transform: translateY(-1px); }
-  .bn-live { position: absolute; top: -2px; inset-inline-end: -4px; width: 7px; height: 7px; border: 1.5px solid #fff; box-sizing: content-box; }
+  .bn-live { position: absolute; top: -3px; inset-inline-end: -3px; width: 7px; height: 7px; border: 1.5px solid #fff; box-sizing: content-box; box-shadow: 0 0 0 2px rgba(16, 185, 129, .25); }
   .bn-label { position: relative; white-space: nowrap; }
   .content { padding-bottom: calc(var(--bottom-nav-space) + 20px); }
   body.app #toasts.toasts { bottom: calc(var(--bottom-nav-space) + 8px); }   /* بالای نوار پایین (اولویت بالاتر از motion.css) */

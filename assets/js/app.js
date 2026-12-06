@@ -200,8 +200,11 @@
     const fl = $('[data-focus-label]'); if (fl) fl.textContent = since ? 'از ' + jalaliHm(since) : 'برای شروع، «شروع مطالعه» را بزن';
     const ft = $('[data-focus-timer]'); if (ft) ft.textContent = since ? '۰۰:۰۰:۰۰' : '—';
     const sub = $('.page-sub'); if (sub) sub.innerHTML = since ? studyChipHtml(since) : onlineHtml();
-    $$('.nav-live').forEach((d) => d.remove());
-    const roomsLink = $('.sidebar-nav a[href$="/rooms"], .sidebar-nav a[href$="/desk"]'); if (since && roomsLink && !$('.nav-live', roomsLink)) roomsLink.insertAdjacentHTML('beforeend', '<span class="nav-live" title="در حال مطالعه"></span>');
+    $$('.nav-live').forEach((d) => d.remove());   // نشان «در حال مطالعه» روی «مطالعه» در هر دو ناوبری (سایدبار + نوار پایین)
+    if (since) {
+      $$('.sidebar .nav-item[data-nav="/rooms"]').forEach((a) => a.insertAdjacentHTML('beforeend', '<span class="nav-live" title="در حال مطالعه"></span>'));
+      $$('.bottom-nav .bn-item[data-nav="/rooms"] .bn-icon').forEach((ic) => ic.insertAdjacentHTML('beforeend', '<i class="nav-live bn-live" title="در حال مطالعه"></i>'));
+    }
     document.dispatchEvent(new CustomEvent('sn:study', { detail: { since: since || null, slug: slug || null } }));
     tick();
   };

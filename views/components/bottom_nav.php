@@ -16,7 +16,7 @@ $activeKey = nav_active_key(\App\Core\View::activePath());
   <?php foreach ($items as $it): $active = $activeKey === $it['href']; ?>
     <a class="bn-item <?= $active ? 'is-active' : '' ?>" href="<?= e(url($it['href'])) ?>" data-nav="<?= e($it['href']) ?>" <?= $active ? 'aria-current="page"' : '' ?>>
       <span class="bn-pill" aria-hidden="true"></span>
-      <span class="bn-icon"><?= icon($it['icon']) ?><?php if ($it['href'] === '/rooms' && $running !== null): ?><i class="nav-live bn-live" title="در حال مطالعه"></i><?php endif; ?></span>
+      <span class="bn-icon"><?= icon($it['icon']) ?><?php if ($it['href'] === '/rooms' && $running !== null): ?><i class="nav-live bn-live" title="در حال مطالعه" aria-label="در حال مطالعه"></i><?php endif; ?></span>
       <span class="bn-label"><?= e($it['label']) ?></span>
     </a>
   <?php endforeach; ?>
