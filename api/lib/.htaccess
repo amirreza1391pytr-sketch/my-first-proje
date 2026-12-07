@@ -1,8 +1,0 @@
-# کتابخانه‌های داخلی فقط از طریق index.php / test.php قابل استفاده‌اند
-<IfModule mod_authz_core.c>
-  Require all denied
-</IfModule>
-<IfModule !mod_authz_core.c>
-  Order allow,deny
-  Deny from all
-</IfModule>
