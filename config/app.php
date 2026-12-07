@@ -19,4 +19,6 @@ return [
     'background_color' => '#ffffff',   // رنگ صفحهٔ اسپلش هنگام باز شدن اپ
     'per_page' => 30,
     'max_rooms_per_user' => 12,
+    // فایل‌های نصب اپلیکیشن روی همین هاست (نسبی از ریشهٔ سایت؛ فایل‌ها در مخزن نیستند و فقط لینک می‌شوند)
+    'downloads' => ['android' => '/download/DarsBox-android.apk', 'windows' => '/download/Darsbox-window.exe'],
 ];

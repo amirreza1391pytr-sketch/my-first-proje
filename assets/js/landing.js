@@ -1,6 +1,7 @@
 /* ==========================================================================
-   DarsBox — لندینگ: سربرگ هنگام اسکرول، حرکت ملایم پیش‌نمایش با نشانگر (فقط دسکتاپ)،
-   شمارش نرم آمار وقتی وارد دید می‌شود. انیمیشن‌های تیتر/خطوط/کلمه در motion.js هستند.
+   DarsBox — لندینگ: سربرگ هنگام اسکرول، حرکت ملایم قاب گوشی با نشانگر (فقط دسکتاپ)،
+   شمارش نرم آمار وقتی وارد دید می‌شود، پیشنهاد نسخهٔ دانلود متناسب با سیستم‌عامل (فقط راهنما).
+   انیمیشن‌های تیتر/خطوط/کلمه در motion.js هستند.
    ========================================================================== */
 'use strict';
 (function (SN) {
@@ -26,12 +27,24 @@
     counters.forEach((c) => io.observe(c));
   }
   // اریبِ ملایم پیش‌نمایش با حرکت نشانگر (فقط پوینتر دقیق؛ در لمسی خاموش)
-  const visual = document.querySelector('.ln-hero-visual'), mock = document.querySelector('.ln-mock');
-  if (visual && mock && !SN.reducedMotion() && window.matchMedia('(pointer:fine)').matches) {
+  const visual = document.querySelector('.ln-hero-visual'), phone = document.querySelector('.ln-phone');
+  if (visual && phone && !SN.reducedMotion() && window.matchMedia('(pointer:fine)').matches) {
+    // چرخش ملایم قاب گوشی با حرکت نشانگر (از طریق متغیرهای CSS؛ مقیاس --ph-s دست‌نخورده می‌ماند)
+    const tilt = (x, y) => { phone.style.setProperty('--rx', (-7 + x * -6).toFixed(2) + 'deg'); phone.style.setProperty('--ry', (3 - y * 5).toFixed(2) + 'deg'); };
     visual.addEventListener('pointermove', (e) => {
-      const r = visual.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
-      mock.style.transform = 'rotateY(' + (-6 + x * -6) + 'deg) rotateX(' + (3 - y * 5) + 'deg)';
+      const r = visual.getBoundingClientRect(); tilt((e.clientX - r.left) / r.width - .5, (e.clientY - r.top) / r.height - .5);
     });
-    visual.addEventListener('pointerleave', () => { mock.style.transform = ''; });
+    visual.addEventListener('pointerleave', () => { phone.style.removeProperty('--rx'); phone.style.removeProperty('--ry'); });
+  }
+  // نسخهٔ مناسب دستگاه: فقط برچسب/راهنما (بدون درخواست شبکه، بدون تغییر لینک‌ها)
+  const dl = document.querySelector('.ln-dl');
+  if (dl) {
+    const ua = navigator.userAgent || '';
+    const os = /Android/i.test(ua) ? 'android' : (/Windows/i.test(ua) ? 'windows' : (/iPhone|iPad|iPod/i.test(ua) ? 'ios' : (/Mac/i.test(ua) ? 'mac' : '')));
+    const card = os ? dl.querySelector('[data-os="' + os + '"]') : null;
+    if (card) { card.classList.add('is-suggested'); const b = document.createElement('span'); b.className = 'ln-dl-badge'; b.textContent = 'مناسب دستگاه شما'; card.appendChild(b); }
+    const hint = dl.querySelector('[data-dl-hint]');
+    const text = { android: 'دستگاهت اندروید است؛ فایل APK را بگیر و نصب کن.', windows: 'دستگاهت ویندوز است؛ فایل EXE را بگیر و اجرا کن.', ios: 'آیفون: نسخهٔ وب را با «اشتراک‌گذاری ← افزودن به صفحهٔ اصلی» نصب کن.', mac: 'مک: نسخهٔ وب (PWA) را از منوی مرورگر نصب کن.' }[os];
+    if (hint && text) { hint.textContent = text; hint.hidden = false; }
   }
 })(window.SN);

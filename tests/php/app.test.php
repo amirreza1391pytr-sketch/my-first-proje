@@ -597,9 +597,21 @@ check('دانلود اپلیکیشن: کلیک → beforeinstallprompt یا را
 resetSession();
 $land = dispatch('GET', '/');
 check('GET / (مهمان) → 200 لندینگ', $land->status === 200 && strpos($land->body, 'class="landing"') !== false);
-check('لندینگ: نام برند + CTAهای «شروع یادگیری» و «مشاهده امکانات»', strpos($land->body, 'درس باکس') !== false && strpos($land->body, 'شروع یادگیری') !== false && strpos($land->body, 'مشاهده امکانات') !== false);
-check('لندینگ: تیتر و زیرعنوان پیشنهادی', strpos($land->body, 'درس خوندن، وقتی هوشمندانه باشه،') !== false && strpos($land->body, 'نتیجه') !== false && strpos($land->body, 'برنامه‌ریزی کن، پیشرفتت رو دنبال کن، با دیگران رقابت کن') !== false);
-check('لندینگ: Line Rise / Text Reveal / Word Rotate / Matrix Loader / پیش‌نمایش داشبورد', substr_count($land->body, 'class="lr') >= 3 && substr_count($land->body, 'class="tr-in"') >= 2 && strpos($land->body, 'data-word-rotate=') !== false && strpos($land->body, 'class="mx"') !== false && strpos($land->body, 'class="ln-mock') !== false);
+check('لندینگ: نام برند + CTAهای «شروع استفاده از درس‌باکس» (هیرو)، «شروع یادگیری» (نوار/باند CTA) و «مشاهده امکانات»', strpos($land->body, 'درس باکس') !== false && strpos($land->body, 'شروع استفاده از درس‌باکس') !== false && strpos($land->body, 'شروع یادگیری') !== false && strpos($land->body, 'مشاهده امکانات') !== false);
+check('لندینگ هیرو: دکمهٔ دوم «دانلود اپلیکیشن» → لنگر #download و بخش دانلود با id="download"', preg_match('/<a class="btn btn-ghost btn-lg pressable" href="#download"[^>]*><svg[^>]*>.*?<\/svg> دانلود اپلیکیشن<\/a>/u', $land->body) === 1 && substr_count($land->body, 'id="download"') === 1);
+check('لندینگ: تیتر و توضیح جدید هیرو (هوشمندانه‌تر درس بخوان، هدفمندتر پیشرفت کن + متن پیشنهادی)', preg_match('/<h1 class="ln-title" aria-label="هوشمندانه‌تر درس بخوان، هدفمندتر پیشرفت کن">/u', $land->body) === 1 && strpos($land->body, 'هوشمندانه‌تر درس بخوان،') !== false && strpos($land->body, '<em>هدفمندتر</em> پیشرفت کن') !== false && strpos($land->body, 'با درس‌باکس برنامه‌ریزی مطالعاتی، مدیریت زمان و رقابت درسی را در یک محیط یکپارچه تجربه کن و مسیر پیشرفتت را دقیق‌تر دنبال کن.') !== false);
+check('لندینگ: Line Rise / Text Reveal / Word Rotate / Matrix Loader / پیش‌نمایش داشبورد', substr_count($land->body, 'class="lr') >= 3 && substr_count($land->body, 'class="tr-in"') >= 2 && strpos($land->body, 'data-word-rotate=') !== false && strpos($land->body, 'class="mx"') !== false && strpos($land->body, 'class="ln-phone"') !== false);
+$dlCfg = (array)Config::get('app.downloads', []);
+check('دانلود اپلیکیشن: کارت‌های اندروید (APK) و ویندوز (EXE) با ویژگی download، مسیر از config/app.php و بدون لینک خارجی', ($dlCfg['android'] ?? '') === '/download/DarsBox-android.apk' && ($dlCfg['windows'] ?? '') === '/download/Darsbox-window.exe'
+    && preg_match('/<a class="ln-dl-card" href="\/download\/DarsBox-android\.apk" download data-os="android"/u', $land->body) === 1
+    && preg_match('/<a class="ln-dl-card" href="\/download\/Darsbox-window\.exe" download data-os="windows"/u', $land->body) === 1
+    && strpos($land->body, 'نسخهٔ اندروید') !== false && strpos($land->body, 'نسخهٔ ویندوز') !== false && strpos($land->body, 'فایل نصب APK') !== false && strpos($land->body, 'فایل نصب EXE') !== false
+    && preg_match('/href="https?:\/\/[^"]*\.(apk|exe)"/u', $land->body) === 0 && \App\Helpers\Icons::exists('android') && \App\Helpers\Icons::exists('monitor'));
+check('دانلود اپلیکیشن: نسخهٔ وب (PWA) به‌عنوان گزینهٔ سوم در بخش دانلود (data-install-btn + برچسب)', preg_match('/<button class="ln-dl-pwa" type="button" data-install-btn[^>]*>/u', $land->body) === 1 && strpos($land->body, 'نسخهٔ وب (PWA)') !== false);
+$landingCss = (string)file_get_contents(App\Core\Config::root() . '/assets/css/landing.css');
+check('لندینگ هیرو: پیش‌نمایش قاب گوشی با برچسب «پیش‌نمایش» + ابعاد ثابت + تم تاریک خودکار + prefers-reduced-motion', strpos($land->body, 'role="img" aria-label="پیش‌نمایش صفحهٔ خانهٔ درس باکس') !== false && strpos($land->body, 'class="ln-phone-tag">پیش‌نمایش') !== false && strpos($land->body, 'ln-mock') === false
+    && preg_match('/\.ln-phone \{[^}]*width: 304px; height: 620px;/u', $landingCss) === 1 && strpos($landingCss, '@media (prefers-color-scheme: dark)') !== false && strpos($landingCss, 'html { color-scheme: dark; }') !== false
+    && preg_match('/@media \(prefers-reduced-motion: reduce\)/u', $landingCss) === 1 && strpos((string)file_get_contents(App\Core\Config::root() . '/assets/js/landing.js'), 'is-suggested') !== false);
 check('لندینگ: آمار واقعی از دیتابیس (کاربران واقعی) بدون عدد ساختگی', strpos($land->body, 'data-stat="users"') !== false && strpos($land->body, 'data-stat="sessions"') !== false);
 $realUsers = (int)Database::val('SELECT COUNT(*) FROM {t:users} WHERE is_sample = 0');
 check('لندینگ: عدد آمار کاربران با دیتابیس برابر است', strpos($land->body, '>' . fa($realUsers) . '</strong><span>دانش‌آموز') !== false, (string)$realUsers);
@@ -612,7 +624,7 @@ check('دانلود اپلیکیشن: دکمهٔ همیشه‌نمایان در 
 check('دانلود اپلیکیشن: دکمهٔ همیشه‌نمایان در پنل (سایدبار)', $installBtnVisible($dashBrand->body));
 check('لندینگ: بدون متن فنی (بدون رفرش/رمز هش‌شده)؛ قابلیت‌های سالن مطالعه فهرست شده', strpos($land->body, 'بدون رفرش') === false && strpos($land->body, 'رمز هش‌شده') === false && strpos($land->body, 'ساخت اتاق خصوصی یا عمومی') !== false && strpos($land->body, 'مدیریت اعضا') !== false);
 $landLinks = internalLinks($land->body);
-$landMissing = array_values(array_filter($landLinks, static fn(string $l): bool => strpos($l, '/assets/') !== 0 && !in_array($l, ['/', '/login', '/register', '/support', '/manifest.webmanifest', '/offline'], true)));
+$landMissing = array_values(array_filter($landLinks, static fn(string $l): bool => strpos($l, '/assets/') !== 0 && !in_array($l, ['/', '/login', '/register', '/support', '/manifest.webmanifest', '/offline'], true) && strpos($l, '/download/') !== 0));   // فایل‌های نصب: فایل ایستای روی هاست (خارج از مخزن)
 check('لندینگ: همهٔ پیوندهای داخلی مسیرهای شناخته‌شده‌اند', $landMissing === [], implode(' ', $landMissing));
 $man = dispatch('GET', '/manifest.webmanifest');
 $manJson = json_decode($man->body, true);

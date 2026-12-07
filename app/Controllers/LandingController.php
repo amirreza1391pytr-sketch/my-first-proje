@@ -11,6 +11,7 @@ use App\Data\Quotes;
 /**
  * DarsBox — لندینگ (صفحهٔ اصلی مهمان‌ها): هیرو با انیمیشن‌های Line Rise / Text Reveal / Word Rotate،
  * آمار واقعی از پایگاه داده (بدون عدد ساختگی؛ اگر داده‌ای نباشد نمایش داده نمی‌شود)، امکانات، CTA.
+ * هیرو بر پایهٔ الگوی hero-app: تیتر، توضیح، CTAها، کارت‌های دانلود اندروید/ویندوز (مسیرها از config/app.php) و پیش‌نمایش قاب گوشی.
  */
 final class LandingController extends Controller
 {
@@ -23,6 +24,7 @@ final class LandingController extends Controller
             'stats' => $stats,
             'quote' => Quotes::ofDay(),
             'version' => (string)Config::get('app.version', ''),
+            'downloads' => (array)Config::get('app.downloads', []),
         ], 'layouts/landing');
     }
 
