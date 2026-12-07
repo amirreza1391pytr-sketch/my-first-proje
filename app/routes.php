@@ -84,8 +84,9 @@ return static function (\App\Core\Router $r): void {
     $r->post('/calendar/tasks/{id}/toggle', [CalendarController::class, 'toggleTask'], ['installed', 'auth']);
     $r->post('/calendar/tasks/{id}/delete', [CalendarController::class, 'deleteTask'], ['installed', 'auth']);
 
-    // ---------------------------------------------------------------- مقالات (بخش پنجم ناوبری؛ تا پیاده‌سازی سیستم مقالات صفحهٔ «به‌زودی»)
-    $r->get('/articles', [ArticleController::class, 'index'], ['installed', 'auth']);
+    // ---------------------------------------------------------------- مقالات (بخش پنجم ناوبری) — خواندن عمومی؛ نوشتن در پنل مدیریت (مرحلهٔ بعد)
+    $r->get('/articles', [ArticleController::class, 'index'], ['installed']);
+    $r->get('/articles/{slug}', [ArticleController::class, 'show'], ['installed']);
 
     // ---------------------------------------------------------------- تنظیمات / اعلان / ابزار / مشاوره / پشتیبانی / جست‌وجو
     $r->get('/settings', [SettingsController::class, 'index'], ['installed', 'auth']);

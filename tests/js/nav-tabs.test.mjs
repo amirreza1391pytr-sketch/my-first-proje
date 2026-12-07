@@ -1,7 +1,7 @@
 import { JSDOM, VirtualConsole } from 'jsdom';
 import fs from 'node:fs';
 
-/* تست رفتاری ناوبری و تب‌ها (jsdom) — راهنما: tests/js/README.md
+/* تست رفتاری ناوبری، تب‌ها و صفحهٔ مقالات (jsdom) — راهنما: tests/js/README.md
    فیکسچرها (HTML/JSON واقعیِ رندرشدهٔ PHP) با tests/js/fixtures.php ساخته می‌شوند. */
 const ROOT = new URL('../../assets/js/', import.meta.url).pathname;
 const FX = process.env.SN_FIXTURES || (new URL('./fixtures/', import.meta.url).pathname);
@@ -139,6 +139,34 @@ const json = (f) => JSON.parse(read(f));
   check('قطعی شبکه → کارت خطای مشترک (role=alert) با «تلاش دوباره»؛ ناوبری فعال هنوز خانه', !!d.querySelector('#pageRoot .nav-error[role="alert"] [data-nav-retry]') && !!d.querySelector('.bottom-nav .bn-item.is-active[data-nav="/dashboard"]'));
   off = false; d.querySelector('[data-nav-retry]').click(); await sleep(60);
   check('تلاش دوباره → صفحهٔ مطالعه بارگذاری شد و فعال = مطالعه', !!d.querySelector('#pageRoot .rooms-page') && !d.querySelector('#pageRoot .nav-error') && !!d.querySelector('.bottom-nav .bn-item.is-active[data-nav="/rooms"]'));
+}
+/* ================================================== ۴) مقالات: نوار پایین → فهرست → کارت → جزئیات (پاکت)؛ پاک‌سازی سمت سرور؛ فهرست مطالب؛ کپی لینک/اشتراک */
+{
+  console.log('\n== مقالات: ناوبری بدون رفرش به فهرست و جزئیات؛ بدون script/رویداد در متن؛ فهرست مطالب؛ کپی لینک و اشتراک (fallback کپی) ==');
+  const log = [];
+  const routes = { '/articles': { body: read('env_articles.json') }, '/articles/jsdom-article': { body: read('env_article_detail.json') } };
+  const { w, errors, boot } = makeDom(read('dash.html').replace('</body>', '<script src="/assets/js/articles.js?v=1" defer></script></body>'), 'https://darsbox.test/dashboard', log, routes);
+  let copied = null;
+  Object.defineProperty(w, 'isSecureContext', { value: true, configurable: true });
+  Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: async (t) => { copied = t; } }, configurable: true });
+  boot(['api.js', 'motion.js', 'nav.js', 'tabs.js', 'app.js', 'dashboard.js', 'articles.js']);
+  await sleep(30);
+  const d = w.document; const $ = (s) => d.querySelector(s); const $$ = (s) => Array.from(d.querySelectorAll(s));
+  $('.bottom-nav .bn-item[data-nav="/articles"]').click(); await sleep(80);
+  check('فهرست مقالات با پاکت: کارت مقاله (عنوان لینک‌دار، دسته، خلاصه، تاریخ، زمان مطالعه)؛ فعال = مقالات در هر دو؛ articles.js تکراری بارگذاری نشد', !!$('#pageRoot .articles-page[data-articles="list"]') && $$('#pageRoot .article-card').length === 1 && !!$('#pageRoot .article-card-title a[href="/articles/jsdom-article"]') && !!$('#pageRoot .article-card .article-cat') && !!$('#pageRoot .article-card .article-card-summary') && $$('#pageRoot .article-card time.article-meta-item').length === 1 && $$('.sidebar .nav-item.is-active[data-nav="/articles"]').length === 1 && $$('.bottom-nav .bn-item.is-active[data-nav="/articles"]').length === 1 && $('#pageTitle').textContent.indexOf('مقالات') !== -1 && d.querySelectorAll('script[src*="js/articles.js"]').length === 1, errors.join(' | ').slice(0, 200));
+  const n1 = log.filter((c) => c.key.indexOf('/api/') === -1).length;
+  $('#pageRoot .article-card-title a').click(); await sleep(80);
+  check('کلیک روی کارت → جزئیات با پاکت (X-DarsBox-Partial)؛ آدرس /articles/jsdom-article؛ h1 = عنوان؛ فعال = مقالات', w.location.pathname === '/articles/jsdom-article' && (log.slice(n1).find((c) => c.key === '/articles/jsdom-article') || {}).headers?.['X-DarsBox-Partial'] === '1' && !!$('#pageRoot .article-page[data-article="jsdom-article"]') && $('#pageRoot .article-h1').textContent === 'مقالهٔ آزمایشی jsdom — پومودورو' && $$('.sidebar .nav-item.is-active[data-nav="/articles"]').length === 1 && $$('.bottom-nav .bn-item.is-active[data-nav="/articles"]').length === 1 && $('#pageTitle').textContent.indexOf('پومودورو') !== -1 && d.title.indexOf('پومودورو') !== -1, w.location.pathname + ' | ' + errors.join(' | ').slice(0, 200));
+  const body = $('#pageRoot .article-body');
+  check('متن مقاله سمت سرور پاک‌سازی شده: بدون <script>/onclick؛ تیترها شناسهٔ sec-N دارند؛ لینک بیرونی target=_blank + rel=noopener nofollow؛ <strong> می‌ماند', !!body && body.innerHTML.indexOf('<script') === -1 && body.innerHTML.indexOf('onclick') === -1 && body.querySelectorAll('h2[id="sec-1"], h2[id="sec-2"], h3[id="sec-3"]').length === 3 && body.innerHTML.indexOf('rel="noopener nofollow"') !== -1 && body.innerHTML.indexOf('target="_blank"') !== -1 && body.innerHTML.indexOf('<strong>تأکید</strong>') !== -1 && body.textContent.indexOf('پایان.') !== -1, body ? body.innerHTML.slice(0, 300) : 'no body');
+  check('فهرست مطالب (≥۳ تیتر): ۳ لینک لنگر با متن تیترها + لینک بازگشت به فهرست + دکمه‌های اشتراک/کپی با آدرس مقاله', $$('#pageRoot [data-toc-link]').length === 3 && $('#pageRoot [data-toc-link="sec-1"]').textContent === 'تیتر اول' && $('#pageRoot [data-toc-link="sec-3"]').textContent === 'زیرتیتر' && !!$('#pageRoot .back-link[href="/articles"]') && $('#pageRoot [data-share-url]').getAttribute('data-share-url') === '/articles/jsdom-article' && $('#pageRoot [data-copy-url]').getAttribute('data-copy-url') === '/articles/jsdom-article');
+  $('#pageRoot [data-copy-url]').click(); await sleep(40);
+  check('کپی لینک → آدرس مطلق مقاله در کلیپ‌بورد + توست «لینک مقاله کپی شد.» + برچسب موقت «کپی شد»', copied === 'https://darsbox.test/articles/jsdom-article' && !!$('#toasts .toast') && $('#toasts .toast').textContent.indexOf('لینک مقاله کپی شد') !== -1 && $('#pageRoot [data-copy-url] span').textContent === 'کپی شد ✓', String(copied) + ' | ' + ($('#toasts .toast') ? $('#toasts .toast').textContent : 'no toast'));
+  copied = null; $('#pageRoot [data-share-url]').click(); await sleep(40);
+  check('اشتراک‌گذاری بدون Web Share (jsdom) → همان fallback کپی با آدرس مطلق', copied === 'https://darsbox.test/articles/jsdom-article' && $$('#toasts .toast').length >= 1);
+  w.history.back(); await sleep(80);
+  check('Back → فهرست مقالات (پاکت)؛ راه‌انداز صفحه دوباره بدون خطا اجرا شد', w.location.pathname === '/articles' && !!$('#pageRoot .articles-page[data-articles="list"]') && $$('#pageRoot .article-card').length === 1);
+  check('بدون خطای JS در کل سناریو', errors.length === 0, errors.join(' | ').slice(0, 300));
 }
 console.log('\n----------------------------------------\nPASS: ' + pass + '   FAIL: ' + fail + (fails.length ? '\n - ' + fails.join('\n - ') : ''));
 process.exit(fail === 0 ? 0 : 1);

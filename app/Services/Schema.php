@@ -215,6 +215,25 @@ final class Schema
                 ],
                 'pk' => ['name'], 'unique' => [], 'index' => [],
             ],
+            // ---- v3: مقالات آموزشی (بخش عمومی؛ پنل مدیریت در مرحلهٔ بعد) ----
+            'articles' => [
+                'columns' => [
+                    'id' => ['type' => 'VARCHAR(32)', 'null' => false],
+                    'slug' => ['type' => 'VARCHAR(140)', 'null' => false],
+                    'title' => ['type' => 'VARCHAR(200)', 'null' => false],
+                    'summary' => ['type' => 'VARCHAR(500)', 'null' => false, 'default' => "''"],
+                    'body_html' => ['type' => 'MEDIUMTEXT', 'null' => false],
+                    'cover_path' => ['type' => 'VARCHAR(255)', 'null' => false, 'default' => "''"],
+                    'category' => ['type' => 'VARCHAR(60)', 'null' => false, 'default' => "''"],
+                    'author_id' => ['type' => 'VARCHAR(32)', 'null' => true, 'default' => null],
+                    'status' => ['type' => "ENUM('draft','published')", 'null' => false, 'default' => "'draft'"],
+                    'reading_minutes' => ['type' => 'SMALLINT UNSIGNED', 'null' => false, 'default' => '1'],
+                    'published_at' => $dt(true),
+                    'created_at' => $dt(),
+                    'updated_at' => $dt(true),
+                ],
+                'pk' => ['id'], 'unique' => [['slug']], 'index' => [['status', 'published_at'], ['category']],
+            ],
             // ---- جداول v1 که بدون تغییر ستونی استفاده می‌شوند (ساختار v1) ----
             'messages' => [
                 'columns' => [

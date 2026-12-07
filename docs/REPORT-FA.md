@@ -320,3 +320,52 @@
 `views/components/sidebar.php`، `views/components/bottom_nav.php`، `views/articles/soon.php` (جدید)، `app/Controllers/ArticleController.php` (جدید)، `app/routes.php`، `app/Helpers/helpers.php`، `assets/css/sidebar.css`، `assets/js/app.js`، `views/landing/index.php` + `assets/css/landing.css` (پیش‌نمایش منوی گوشی در هیرو هم ۵ آیتم)، `sw.js` (→ `darsbox-3.0.0-8`)، `README.md`، `tests/php/app.test.php`، `tests/js/nav-tabs.test.mjs`، `tests/js/fixtures.php`، `docs/REPORT-FA.md`.
 
 **منتظر تأیید شما برای شروع مرحلهٔ چهارم.**
+
+---
+
+## ۱۵) مرحلهٔ چهارم — سیستم مقالات (بخش عمومی) (۱۴۰۵/۰۹/۱۶)
+
+### ۱۵‌الف) بازرسی قبل از پیاده‌سازی
+- **دیتابیس:** منبع واحد `app/Services/Schema.php` (۱۹ جدول، پیشوند `sn_`، بدون FK) → هیچ جدول مشابهی (article/post/blog/news) وجود نداشت؛ `Installer::ensureSchema()` غیرمخرب است (فقط `CREATE TABLE IF NOT EXISTS` + افزودن ستون غایب) و در `/install` (نصب/به‌روزرسانی) اجرا می‌شود. `database/schema.sql` مرجع تولیدشده از همان منبع است (تست هارنس یکسان‌بودن را می‌سنجد).
+- **معماری:** `Model` پایه با `Database::{one,all,val,insert,update}` (Prepared، `{t:…}`)؛ کنترلرها `(Request, array $params)`؛ `Response::view(template, data, layout)` با پشتیبانی پاکت `X-DarsBox-Partial` برای ناوبری بدون رفرش؛ چیدمان‌ها `layouts/app` (کاربر) و `layouts/bare` (مهمان) با هوک `extra_head` (کلید `$extra_css`) برای متاهای SEO؛ الگوی «چیدمان بر اساس ورود» در `ErrorController` وجود داشت. هیچ sanitizer/pagination helperای نبود. `DOMDocument` در هر دو محیط (هاست/تست) موجود است.
+
+### ۱۵‌ب) تغییرات دیتابیس (فقط افزودن؛ بدون تغییر جداول موجود)
+جدول جدید **`sn_articles`** (در `Schema.php`؛ DDL در `database/schema.sql` بازتولید شد):
+
+| ستون | نوع | توضیح |
+|---|---|---|
+| `id` | VARCHAR(32) PK | `new_id('a')` |
+| `slug` | VARCHAR(140) UNIQUE | ASCII `a-z0-9-`؛ یکتا (تکراری → `-2`) |
+| `title` | VARCHAR(200) | |
+| `summary` | VARCHAR(500) | خلاصهٔ کارت/متا؛ خالی → از متن |
+| `body_html` | MEDIUMTEXT | محتوای اصلی (HTML؛ هنگام نمایش پاک‌سازی می‌شود) |
+| `cover_path` | VARCHAR(255) | `uploads/…` یا `assets/…` یا URL کامل؛ خالی → جای‌نگهدار |
+| `category` | VARCHAR(60) | دستهٔ متنی |
+| `author_id` | VARCHAR(32) NULL | → `users` (LEFT JOIN؛ NULL = بدون نویسنده) |
+| `status` | ENUM('draft','published') | پیش‌فرض **draft** |
+| `reading_minutes` | SMALLINT UNSIGNED | هنگام ذخیره از متن (۱۸۰ واژه/دقیقه) |
+| `published_at` / `created_at` / `updated_at` | DATETIME | UTC؛ `published_at <= now` برای نمایش |
+
+ایندکس: UNIQUE(slug)، (status, published_at)، (category). **اعمال روی هاست:** اجرای دوبارهٔ `/install` (با حساب مدیر یا کلید) → «نصب/به‌روزرسانی» فقط جدول غایب را می‌سازد؛ هیچ داده‌ای حذف نمی‌شود. چون فقط یک جدول جدید اضافه می‌شود، ریسکی برای دادهٔ موجود نیست؛ با این حال طبق قاعدهٔ پروژه قبل از آن از دیتابیس بک‌آپ بگیرید (از اینجا بدون shell ممکن نیست).
+
+### ۱۵‌ج) فایل‌ها
+- **جدید:** `app/Models/Article.php` (کوئری‌های Prepared؛ `published()` با q/cat/page، `findBySlug()`، `categories()`، `related()`، `create()`، `uniqueSlug()`، نمایش‌دهنده‌ها)، `app/Services/ArticleContent.php` (پردازش یک‌گذرهٔ DOM: allowlist تگ/ویژگی، حذف script/style/iframe/form/… با فرزندان، حذف `on*`/`style`، فقط href/src امن، لینک بیرونی `target=_blank rel=noopener nofollow`، `img` → `loading=lazy decoding=async`، شناسهٔ `sec-N` برای h2/h3 + فهرست مطالب، شمارش واژه با احترام به مرز بلوک‌ها، زمان مطالعه، خلاصه؛ fallback بدون ext-dom)، `app/Controllers/ArticleController.php` (بازنویسی: `index`، `show`، متاهای SEO، JSON-LD، چیدمان مهمان/کاربر)، `views/articles/{index,show,_card,_guest_bar}.php`، `assets/css/articles.css`، `assets/js/articles.js`، `tools/preview/sample-articles.php` (دادهٔ نمونهٔ **فقط پیش‌نمایش محلی**).
+- **تغییر:** `app/Services/Schema.php` (+جدول)، `database/schema.sql` (بازتولید)، `app/routes.php` (`/articles` عمومی + `/articles/{slug}`)، `app/Helpers/Icons.php` (+`tag/share/link/list`)، `views/layouts/{app,bare}.php` (+`css/articles.css`)، `tools/preview/bootstrap.php` (seed نمونه، idempotent)، `sw.js` → `darsbox-3.0.0-9`، `README.md`، تست‌ها.
+- **حذف:** `views/articles/soon.php` (جایگزین شد؛ فایل بی‌استفاده نماند).
+
+### ۱۵‌د) امکانات پیاده‌شده (مطابق مشخصات)
+- **فهرست `/articles`:** کارت اختصاصی (تصویر شاخص lazy یا جای‌نگهدار گرادیانی، دسته، عنوان، خلاصه، نویسنده در صورت وجود، تاریخ جلالی، زمان مطالعه)، جست‌وجو (`q` در عنوان/خلاصه/متن با escape)، فیلتر دسته با تعداد (`cat`)، صفحه‌بندی (`page`، ۶ در صفحه، clamp، لینک‌های prev/next با حفظ فیلترها)، سه وضعیت خالی (بدون مقاله / بدون نتیجهٔ جست‌وجو / دستهٔ خالی).
+- **جزئیات `/articles/{slug}`:** عنوان/محتوای کامل، تصویر شاخص (eager)، نویسنده با آواتار، تاریخ، دسته، زمان مطالعه، «آخرین ویرایش» در صورت وجود، فهرست مطالب چسبان (≥۳ تیتر؛ پررشدن تیتر جاری با IntersectionObserver)، تصاویر داخل متن (lazy)، لینک/نقل‌قول/فهرست/جدول/کد با استایل اختصاصی، مقالات مرتبط (۳؛ اول همان دسته)، اشتراک‌گذاری (Web Share یا کپی لینک + توست)، مسیر بازگشت، CTA ثبت‌نام برای مهمان.
+- **SEO:** URL خوانا `/articles/<slug>`؛ `<title>` و `meta description` اختصاصی هر مقاله؛ canonical؛ Open Graph (`og:type=article`، `og:image` تصویر شاخص، `article:published_time`)؛ Twitter Card؛ JSON-LD `schema.org/Article` (بدون `<` در خروجی → با CSP امن)؛ HTML معنایی (`article/header/section/time/nav/h1`)؛ محتوا کاملاً سمت سرور؛ لینک مستقیم باز می‌شود؛ نتیجهٔ جست‌وجو `noindex, follow`؛ **پیش‌نویس/ناموجود/زمان‌دارِ آینده → ۴۰۴ + `X-Robots-Tag: noindex`** (هیچ نشانی از وجود مقاله).
+- **عملکرد:** فقط ۶ ردیف در هر درخواست (LIMIT/OFFSET از int سخت‌گیرانه)، `COUNT(*)` جدا، Prepared برای همه‌ٔ مقادیر، نام نویسنده با JOIN (بدون کوئری برای هر کارت)، پردازش HTML هر ردیف یک بار در هر درخواست، lazy loading تصاویر داخل متن، مدیریت خطا/خالی.
+- **محدودیت‌ها:** پنل مدیریت ساخته نشد (مرحلهٔ پنجم؛ `Article::create()` آمادهٔ آن است). ناوبری مرحلهٔ سوم دست‌نخورده: `/articles` همان کلید `nav_active_key` را دارد و در پاکت `nav=/articles` می‌آید.
+- **تصمیم — دسترسی مهمان:** «بخش عمومی» + الزامات SEO (ایندکس، OG، لینک مستقیم) فقط با خواندن آزادِ مهمان معنا دارد؛ `/articles*` با middleware `installed` (بدون `auth`) و الگوی موجود `ErrorController`: کاربر واردشده → پوستهٔ کامل برنامه، مهمان → چیدمان ساده با نوار برند + ورود/ثبت‌نام. **هیچ تغییر دیگری در احراز هویت نشد** (سایر مسیرها همچنان محافظت‌شده؛ تست شد). اگر می‌خواهید مقالات هم فقط برای کاربران باشد: افزودن `'auth'` به دو مسیر + به‌روزرسانی ۳ تست.
+
+### ۱۵‌ه) تست‌ها
+- هارنس PHP: **۴۰۹/۰** (قبلاً ۳۵۷؛ +۵۲ بررسی): ساختار/DDL، مدل (create/اسلاگ یکتا/پیش‌نویس پیش‌فرض/زمان مطالعه/صفحه‌بندی/clamp/per≤۲۴/ترتیب/فیلتر/جست‌وجو با escape/ترکیب/مرتبط/categories/نمایش‌دهنده‌ها)، پاک‌سازی HTML (۸ سناریو)، فهرست/دسته/صفحه‌بندی/جست‌وجو/خالی/SEO، جزئیات/فهرست مطالب/مرتبط/اشتراک/SEO/JSON-LD، پاکت ناوبری، ۴۰۴+noindex، مهمان (bare، بدون دادهٔ حساب، پاکت bare)، لینک‌های داخلی/دارایی‌ها، CSS/JS/آیکون‌ها. مقالهٔ آزمایشی: ۱۷ منتشرشده + پیش‌نویس + زمان‌دار در دیتابیس در حافظه.
+- jsdom `nav-tabs.test.mjs`: **۳۸/۰** (قبلاً ۳۰): سناریوی جدید مقالات (نوار پایین → فهرست → کارت → جزئیات با پاکت؛ پاک‌سازی سمت سرور؛ فهرست مطالب؛ کپی لینک/اشتراک؛ Back). فیکسچر `env_article_detail.json` اضافه و همه بازتولید شد.
+- Lint همهٔ فایل‌های PHP، سینتکس JS، بررسی PHP 7.4 در هارنس: OK. csstree `articles.css`: ۷ گزارش = false-positiveهای شناخته‌شده (`clamp/min/minmax/logical`).
+- پیش‌نمایش زنده: `/articles` (۶ کارت + صفحه‌بندی + ۴ دسته)، `?page=2`، `?cat=`، `?q=` + noindex، خالی، `/articles/pomodoro-for-students` (TOC، تصویر شاخص eager، تصویر داخل متن lazy، مرتبط، OG/JSON-LD)، پیش‌نویس/ناموجود/اسلاگ نامعتبر → ۴۰۴ + noindex.
+- **بررسی بصری (موبایل/تبلت/دسکتاپ، مهمان/کاربر) در محیط بدون مرورگر ممکن نیست → لطفاً در پیش‌نمایش نگاه کنید.**
+
+**منتظر تأیید شما برای شروع مرحلهٔ پنجم (پنل مدیریت مقالات).**

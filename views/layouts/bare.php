@@ -1,5 +1,5 @@
 <?php /** @var string $content @var string $title @var array $page_js @var string|null $body_class — چیدمان ساده (ورود/ثبت‌نام/نصب/خطا) بدون نوار کناری */
-echo \App\Core\View::partial('components/head', ['title' => (string)($title ?? brand()), 'css' => ['css/variables.css', 'css/layout.css', 'css/components.css', 'css/motion.css', 'css/auth.css', 'css/responsive.css'], 'extra_head' => isset($extra_css) ? (string)$extra_css : '']); ?>
+echo \App\Core\View::partial('components/head', ['title' => (string)($title ?? brand()), 'css' => ['css/variables.css', 'css/layout.css', 'css/components.css', 'css/motion.css', 'css/auth.css', 'css/articles.css', 'css/responsive.css'], 'extra_head' => isset($extra_css) ? (string)$extra_css : '']); ?>
 <body class="bare <?= e($body_class ?? '') ?>" data-page="<?= e(trim(\App\Core\View::activePath(), '/')) ?>">
 <main id="main" class="bare-main"><div id="pageRoot"><?= $content ?></div></main>
 <div id="toasts" class="toasts" aria-live="polite"></div>

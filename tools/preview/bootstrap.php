@@ -66,6 +66,14 @@ if ($demo === null) {
     \App\Models\Message::post((string)$room->id, 'u_sara', 'سلام! امشب فصل ۴ را می‌خونیم؟');
     \App\Models\Message::post((string)$room->id, 'u_reza', 'بله، من ۸ می‌آیم.');
 }
+// ---- مقالات نمونه (فقط پیش‌نمایش؛ idempotent): فهرست/جست‌وجو/فیلتر/صفحه‌بندی/جزئیات/مرتبط + یک پیش‌نویس (۴۰۴) ----
+if (\App\Models\Article::count() === 0) {
+    foreach (require __DIR__ . '/sample-articles.php' as $i => $s) {
+        \App\Models\Article::create(['title' => $s['title'], 'slug' => $s['slug'], 'summary' => $s['summary'], 'body_html' => $s['body'], 'category' => $s['category'],
+            'cover_path' => $s['cover_path'], 'author_id' => $i % 3 === 1 ? 'u_sara' : 'u_demo', 'status' => $s['status'],
+            'published_at' => gmdate('Y-m-d H:i:s', time() - (int)$s['days_ago'] * 86400 - $i * 600)]);
+    }
+}
 // توجه: اینجا Auth::check() را صدا نمی‌زنیم تا کش Auth قبل از خواندن نشست پر نشود
 if (!Session::has('uid') && !in_array($path, ['/', '/login', '/register', '/offline', '/pwa-diag'], true)) {
     $demo = \App\Models\User::findByUsername('demo');

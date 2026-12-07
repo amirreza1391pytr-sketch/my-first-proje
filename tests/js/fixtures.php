@@ -68,6 +68,9 @@ function internalLinks(string $html): array
  *  اجرا: cd /tmp/phpwasm && node cli.mjs /site/tests/js/fixtures.php   → خروجی در tests/js/fixtures/ (gitignore) */
 $rep = \App\Services\Installer::ensureSchema();
 registerUser('demo', 'دمو'); loginAs('demo', 'Test1234pass');
+// مقالهٔ آزمایشی (برای فیکسچر فهرست/جزئیات در تست jsdom — فقط دیتابیس در حافظه)
+\App\Models\Article::create(['title' => 'مقالهٔ آزمایشی jsdom — پومودورو', 'slug' => 'jsdom-article', 'category' => 'تکنیک مطالعه', 'status' => 'published', 'author_id' => (string)\App\Core\Auth::id(), 'summary' => 'خلاصهٔ مقالهٔ آزمایشی برای تست jsdom',
+    'body_html' => '<p>متن اول مقاله با <strong>تأکید</strong> و <a href="https://example.com/x">لینک بیرونی</a>.</p><h2>تیتر اول</h2><p>متن زیر تیتر اول.</p><h2>تیتر دوم</h2><p>متن زیر تیتر دوم.</p><h3>زیرتیتر</h3><p>متن زیر زیرتیتر.</p><script>alert(1)</script><p onclick="x()">پایان.</p>']);
 $mk = dispatch('POST', '/rooms', ['name' => 'اتاق آزمایش', 'description' => 'تست', 'theme' => 'blue', 'is_public' => '1', 'require_approval' => '0', 'min_daily_min' => '30', 'max_break_min' => '15', 'chat_enabled' => '1', 'focus_mode' => '0']);
 $slug = '/rooms/' . basename((string)($mk->headers['Location'] ?? ''));
 $out = rtrim($ROOT, '/') . '/tests/js/fixtures/';
@@ -77,4 +80,5 @@ file_put_contents($out . 'room.html', (string)dispatch('GET', $slug)->body);
 $P = ['HTTP_X_DARSBOX_PARTIAL' => '1'];
 file_put_contents($out . 'room_settings_panel.json', (string)dispatch('GET', $slug . '/settings?panel=1', [], [], $P)->body);
 foreach (['rooms' => '/rooms', 'settings' => '/settings?s=account', 'dash' => '/dashboard', 'profile' => '/profile', 'calendar' => '/calendar', 'articles' => '/articles'] as $k => $u) { file_put_contents($out . "env_$k.json", (string)dispatch('GET', $u, [], [], $P)->body); }
+file_put_contents($out . 'env_article_detail.json', (string)dispatch('GET', '/articles/jsdom-article', [], [], $P)->body);
 echo "fixtures → $out (slug=$slug)\n";
