@@ -129,14 +129,14 @@ function is_active(string ...$prefixes): bool
 
 /**
  * کلید آیتمِ فعالِ منوی کناری برای یک مسیر داخلی (بدون پایهٔ نصب) — مشترک بین sidebar.php و ناوبری بدون رفرش.
- * مثال: '/rooms/abc' → '/rooms'، '/desk' → '/rooms'، '/tools/lab' → '/tools'، '/profile/sara' → '/profile'.
+ * مثال: '/rooms/abc' → '/rooms'، '/desk' → '/rooms'، '/tools/lab' → '/tools'، '/profile/sara' → '/profile'، '/articles/x' → '/articles'.
  */
 function nav_active_key(string $path): string
 {
     $path = '/' . trim((string)parse_url($path, PHP_URL_PATH) ?: '/', '/');
     if ($path === '') { $path = '/'; }
     if ($path === '/rooms' || strpos($path, '/rooms/') === 0 || $path === '/desk' || $path === '/search') { return '/rooms'; }
-    foreach (['/dashboard', '/calendar', '/consultation', '/tools', '/profile', '/notifications', '/support', '/admin', '/settings'] as $href) {
+    foreach (['/dashboard', '/calendar', '/articles', '/consultation', '/tools', '/profile', '/notifications', '/support', '/admin', '/settings'] as $href) {
         if ($path === $href || strpos($path, $href . '/') === 0) { return $href; }
     }
     return '';

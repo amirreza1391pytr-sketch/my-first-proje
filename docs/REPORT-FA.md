@@ -272,3 +272,51 @@
 - **واکنش‌گرایی**: دسکتاپ دوستونه (متن+دانلود | قاب گوشی)؛ ≤۹۸۰ تک‌ستونه، قاب ۰٫۹ مقیاس، کارت‌های شناور پنهان؛ ≤۶۴۰ تیتر ۱٫۹rem، CTAها تمام‌عرض، کارت‌های دانلود زیر هم، قاب ۰٫۸۴ مقیاس. `overflow-x: hidden` صفحه؛ نوار پایین برنامه در لندینگ وجود ندارد (بدون تداخل). همهٔ انیمیشن‌ها زیر `prefers-reduced-motion` خاموش می‌شوند.
 - **عملکرد**: بدون تصویر؛ CSS هیرو ~۶۰ خط جدید و حذف قوانین ماکاپ قدیمی (`ln-mock*`، `mc*`، `mr-*`)؛ JS اضافه ~۱۵ خط؛ بدون درخواست شبکهٔ جدید.
 - **تست**: هارنس PHP **۳۵۳/۰** (بررسی‌های جدید: تیتر/توضیح، CTA دوم→`#download`، کارت‌های APK/EXE با `download` و مسیر config، بدون لینک خارجی، PWA سوم، قاب گوشی با برچسب و ابعاد ثابت، تم تاریک، `prefers-reduced-motion`، آیکون‌ها؛ فهرست سفید پیوندهای داخلی `/download/` را مجاز می‌داند)؛ jsdom (اسکریپت موقت) ۹/۹ برای پیشنهاد نسخه؛ nav-tabs ۲۷/۰؛ csstree فقط هشدارهای شناخته‌شدهٔ `min()/clamp()/text-wrap`.
+
+---
+
+## ۱۴) مرحلهٔ سوم — بازطراحی کامل منوی ناوبری (۱۴۰۵/۰۹/۱۶)
+
+**مرجع:** VibeFarsi `components/navigation-menu` (React/Tailwind؛ اینجا با CSS دستی و توکن‌های DarsBox پیاده شد). **اصل حاکم:** بازطراحی بدون حذف هیچ قابلیت — معماری ناوبری بدون رفرش (`nav.js`، `[data-nav]`، پاکت `X-DarsBox-Partial`)، احراز هویت و مسیرهای موجود دست‌نخورده.
+
+### ۱۴‌الف) ساختار قبلی (بازرسی‌شده قبل از تغییر)
+- سایدبار دسکتاپ (≥۱۰۲۵): سه جعبه (برند/ناوبری/حساب) با **۴** آیتم؛ آیتم فعال فقط پس‌زمینهٔ ثابت.
+- نوار پایین شناور موبایل/تبلت (≤۱۰۲۴): **۴** آیتم `bn-item > bn-pill + bn-icon + bn-label`، Safe Area، `--bottom-nav-space` برای نبودن هم‌پوشانی با محتوا.
+- ناوبری بدون رفرش: `nav.js` رویداد `sn:navigated`؛ `app.js` `is-active` را از URL می‌گیرد.
+
+### ۱۴‌ب) پنج مسیر اصلی (همهٔ مسیرها واقعی)
+| آیتم | مسیر | آیکون |
+|---|---|---|
+| خانه | `/dashboard` | home |
+| مطالعه | `/rooms` (و `/desk`) | book |
+| تقویم | `/calendar` | calendar |
+| مقالات | `/articles` (**جدید**) | file |
+| تنظیمات | `/settings` | settings |
+
+- **`/articles`**: تنها مسیر جدید. چون سیستم مقالات هنوز پیاده نشده (و نباید در این مرحله)، یک کنترلر سبک `ArticleController::index` + قالب `views/articles/soon.php` صفحهٔ «به‌زودی» را نشان می‌دهد (همان الگوی `ToolsController::soon`؛ عنوان «به‌زودی»، نوارهای مایل با **فقط نام موضوع‌های در دست ساخت** — هیچ مقاله/دادهٔ ساختگی رندر نمی‌شود). مسیر با `['installed', 'auth']` محافظت می‌شود (مهمان → ریدایرکت ورود / پاکت → ۴۰۱ JSON) و در حالت پاکت، همان پاکت JSON استاندارد را برمی‌گرداند (`nav=/articles`، `heading=مقالات`) → با Back/Forward و ناوبری بدون رفرش سازگار است.
+- `nav_active_key()` برای `/articles` و زیرمسیرهایش `/articles` برمی‌گرداند (در `helpers.php`).
+
+### ۱۴‌ج) دسکتاپ — منوی مینیمال با نشانگر لغزان
+- `views/components/sidebar.php`: `<ul class="sb-list">` با ۵ `<a class="nav-item" data-nav>` + `<span class="sb-indicator" aria-hidden="true">` در انتهای `.sb-nav`.
+- `assets/css/sidebar.css`: نشانگر با `position:absolute` + `transform: translateY(var(--ind-y))`؛ `app.js` (`SN.syncNavIndicator`) جای آن را روی آیتم فعال می‌گذارد (روی load / `sn:navigated` / تغییر اندازه / جمع‌کردن سایدبار) و کلاس `has-indicator` را می‌گذارد — فقط در آن حالت پس‌زمینهٔ ثابتِ `.is-active` حذف می‌شود؛ **بدون JS دقیقاً همان ظاهر قبلی** (fallback تدریجی). کلاس `is-ready` فقط بعد از اولین جای‌گذاری اضافه می‌شود → بار اول بدون لغزش، بعد از آن انتقال نرم ۳۰۰ms بین آیتم‌ها.
+- هاور: لایهٔ `::before` با `opacity` و تأخیر ورود ۷۰ms (ضد پرش هنگام عبور سریع از آیتم‌ها) و محوشدن نرم — همان ایدهٔ `openDelay/closeDelay` مرجع.
+- جمع‌شده: `.sidebar.is-collapsed .sb-indicator { inset-inline: 0 }`؛ در `prefers-reduced-motion` همهٔ انتقال‌ها خاموش.
+
+### ۱۴‌د) موبایل/تبلت — نوار پایین شناور با ۵ آیتم
+- `views/components/bottom_nav.php`: ۵ آیتم با همان ساختار (`bn-pill + bn-icon + bn-label`) و `aria-label="ناوبری اصلی"`.
+- `grid-template-columns: repeat(5, minmax(0, 1fr))`، `max-width: 480px` ثابت ماند؛ فونت نام ۰٫۷۲→۰٫۷rem، در ≤۷۲۰ ۰٫۶۸rem و ≤۳۸۰ ۰٫۶۲rem (با `.bn-pill` باریک‌تر) تا در ۳۲۰px هم هیچ نامی نبرود زیر دیگری (بدون اسکرول افقی). Safe Area، `--bottom-nav-space`، پدینگ `.content`، آفست توست‌ها، fallback بدون backdrop-filter و چاپ بدون تغییر.
+
+### ۱۴‌ه) تم تاریک — تصمیم
+پنل برنامه در این پروژه فقط روشن است (`color-scheme: light`، بدون سوییچ). به‌جای افزودن تم تاریک جدید (خارج از دامنه و نیازمند تصمیم کاربر)، همهٔ رنگ‌های ناوبری **فقط از توکن‌های `variables.css`** می‌آیند (`--surface/--text/--text-2/--line/--track/--nav-active-bg/--accent-dark`)؛ یعنی به‌محض تعریف override تاریک برای همان توکن‌ها، منو خودکار تاریک می‌شود و هیچ رنگ هاردکدشده‌ای ندارد (سایهٔ داخلی نشانگر تنها با rgba نارنجی توکن است). **تصمیم نهایی دربارهٔ افزودن تم تاریک به پنل با کاربر است.**
+
+### ۱۴‌و) تست‌ها
+- هارنس PHP: **۳۵۷/۰** (قبلاً ۳۵۳). جدید: ۵ آیتم سایدبار/نوار پایین با ترتیب و برچسب، `sb-list`/`sb-indicator`، فعال = مقالات در `/articles`، مسیر `/articles` ۲۰۰ + عنوان/تیتر + `data-soon` + `nav_active_key`، پاکت `/articles` با `nav=/articles`، مهمان → ریدایرکت/۴۰۱، رشته‌های CSS نشانگر و `repeat(5`، `SN.syncNavIndicator` در `app.js`. **رفع باگ تست:** ۱۴ مورد `HTTP_X_DARSBX_PARTIAL` در هارنس (بدون «O») → `HTTP_X_DARSBOX_PARTIAL` (کلید واقعی `Request::header`)؛ پیش از این آن تست‌ها فقط از fallback `?panel=1` عبور می‌کردند. همچنین هشدار `"$dq»"` با `{$dq}` برطرف شد.
+- jsdom `nav-tabs.test.mjs`: **۳۰/۰** (قبلاً ۲۷). جدید: ۵ آیتم در هر دو ناوبری، برچسب‌های سایدبار، `.sb-indicator` با `has-indicator`/`--ind-y`، کلیک «مقالات» → `/articles` با پاکت + فعال در هر دو + عنوان/تیتر + بدون خطا، سپس Back → مطالعه. فیکسچر `env_articles.json` اضافه و همهٔ فیکسچرها بازتولید شد.
+- Lint همهٔ فایل‌های PHP تغییرکرده OK؛ سینتکس JS OK؛ csstree: `sidebar.css` ۰ مشکل (۸ مورد `landing.css` همان false-positiveهای شناخته‌شده `clamp/env/text-wrap`).
+- پیش‌نمایش زنده (`:8080`): `/dashboard` → ۵ آیتم سایدبار (خانه فعال) + ۵ آیتم نوار پایین + `sb-indicator`؛ `/articles` → فعال در هر دو ناوبری؛ `/articles/xyz` → 404؛ پاکت `/articles` JSON صحیح؛ CSS/JS با نسخهٔ جدید سرو می‌شوند.
+- **بررسی بصری (روشن/تاریک، موبایل/تبلت/دسکتاپ، نبودن هم‌پوشانی) در محیط بدون مرورگر ممکن نیست → لطفاً شما نگاه کنید.**
+
+### ۱۴‌ز) فایل‌های تغییرکرده
+`views/components/sidebar.php`، `views/components/bottom_nav.php`، `views/articles/soon.php` (جدید)، `app/Controllers/ArticleController.php` (جدید)، `app/routes.php`، `app/Helpers/helpers.php`، `assets/css/sidebar.css`، `assets/js/app.js`، `views/landing/index.php` + `assets/css/landing.css` (پیش‌نمایش منوی گوشی در هیرو هم ۵ آیتم)، `sw.js` (→ `darsbox-3.0.0-8`)، `README.md`، `tests/php/app.test.php`، `tests/js/nav-tabs.test.mjs`، `tests/js/fixtures.php`، `docs/REPORT-FA.md`.
+
+**منتظر تأیید شما برای شروع مرحلهٔ چهارم.**

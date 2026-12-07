@@ -1,8 +1,9 @@
 /* =====================================================================================
    DarsBox — ناوبری دسکتاپ: سایدبار ثابت (راست؛ RTL) با سه جعبهٔ مجزا («باکس به باکس»):
-     ۱) برند   ۲) ناوبری (چهار مسیر اصلی)   ۳) حساب (آواتار/نام/وضعیت/پروفایل/خروج)
+     ۱) برند   ۲) ناوبری (پنج مسیر اصلی؛ نشانگر لغزانِ آیتم فعال — الگوی navigation-menu)   ۳) حساب (آواتار/نام/وضعیت/پروفایل/خروج)
    حالت جمع‌شده: فقط آیکون‌ها (عرض استاندارد)؛ انیمیشن‌ها فقط width/max-width/opacity/transform (بدون CLS).
-   نوار پایین موبایل/تبلت (≤ 1024px) در ادامهٔ همین فایل است؛ همان ۴ آیتم، همان آیکون‌ها و نام‌ها.
+   نوار پایین موبایل/تبلت (≤ 1024px) در ادامهٔ همین فایل است؛ همان ۵ آیتم، همان آیکون‌ها و نام‌ها.
+   رنگ‌ها فقط از توکن‌های variables.css (سطح/متن/خطی/نارنجی) → با هر تم توکن‌محور (روشن/تاریک) هماهنگ می‌ماند.
    ===================================================================================== */
 .sidebar {
   position: fixed; top: 0; bottom: 0; inset-inline-start: 0; width: var(--sidebar-w); z-index: 50;
@@ -26,14 +27,22 @@
 .collapse-btn:hover { background: var(--track); color: var(--text); }
 .collapse-btn .icon { width: 18px; height: 18px; transition: transform .28s var(--ease); }
 
-/* ۲) ناوبری */
-.sb-nav { padding: 8px; }
-.sb-nav ul { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.nav-item { position: relative; display: flex; align-items: center; justify-content: flex-start; width: 100%; height: 44px; padding: 0 10px; border-radius: 11px; text-align: start; font-family: inherit; font-size: .92rem; font-weight: 500; color: var(--text-2); transition: background .18s var(--ease), color .18s var(--ease), transform .18s var(--ease); }
-.nav-item:hover { background: var(--track); color: var(--text); }
+/* ۲) ناوبری — پنج مسیر اصلی؛ نشانگر لغزانِ آیتم فعال (با JS) / پس‌زمینهٔ ثابت (بدون JS)؛ هاور با تأخیر کوتاه */
+.sb-nav { position: relative; padding: 8px; }
+.sb-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.nav-item { position: relative; z-index: 1; display: flex; align-items: center; justify-content: flex-start; width: 100%; height: 44px; padding: 0 12px; border-radius: 12px; text-align: start; font-family: inherit; font-size: .92rem; font-weight: 500; color: var(--text-2); transition: background .18s var(--ease), color .18s var(--ease), transform .12s var(--ease); }
+/* هاور: پس‌زمینهٔ نرم؛ ورود با ۷۰ms تأخیر (ضد پرش هنگام عبور از آیتم‌ها) و خروج با محوشدن نرم — همان ایدهٔ openDelay/closeDelay منوی مرجع */
+.nav-item::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--track); opacity: 0; transition: opacity .18s var(--ease); pointer-events: none; }
+.nav-item:hover::before { opacity: 1; transition: opacity .2s var(--ease) .07s; }
+.nav-item:hover { color: var(--text); }
 .nav-item:active { transform: scale(.985); }
 .nav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .nav-item.is-active { background: var(--nav-active-bg); color: var(--accent-dark); font-weight: 700; }
+/* نشانگر لغزان (app.js: SN.syncNavIndicator) — فقط وقتی JS فعال است پس‌زمینهٔ ثابتِ آیتم فعال برداشته می‌شود */
+.sb-indicator { display: none; }
+.sb-nav.has-indicator .nav-item.is-active { background: transparent; }
+.sb-nav.has-indicator .sb-indicator { display: block; position: absolute; top: 0; inset-inline: 8px; height: var(--ind-h, 44px); border-radius: 12px; background: var(--nav-active-bg); box-shadow: inset 0 0 0 1px rgba(249, 115, 22, .16); transform: translateY(var(--ind-y, 0px)); pointer-events: none; z-index: 0; }
+.sb-nav.has-indicator.is-ready .sb-indicator { transition: transform .3s var(--ease), height .3s var(--ease); }   /* لغزش بین آیتم‌ها؛ بار اول بدون انیمیشن (بدون پرش هنگام بارگذاری) */
 .nav-icon { width: 22px; height: 22px; flex: 0 0 22px; display: inline-flex; align-items: center; justify-content: center; color: #6b7280; transition: color .18s var(--ease); }
 .nav-icon .icon { width: 21px; height: 21px; }
 .nav-item.is-active .nav-icon { color: var(--accent); }
@@ -71,6 +80,7 @@
 .sidebar.is-collapsed .collapse-btn:hover { background: var(--primary-soft); color: var(--primary); }
 .sidebar.is-collapsed .collapse-btn .icon { width: 15px; height: 15px; transform: rotate(180deg); }
 .sidebar.is-collapsed .sb-nav { padding: 8px 0; }
+.sidebar.is-collapsed .sb-indicator { inset-inline: 0; }
 .sidebar.is-collapsed .nav-item { justify-content: center; padding: 0; }
 .sidebar.is-collapsed .nav-label { max-width: 0; margin-inline-start: 0; opacity: 0; transform: translateX(-6px); }
 .sidebar.is-collapsed .nav-live { position: absolute; top: 8px; inset-inline-end: 16px; margin: 0; }
@@ -83,12 +93,13 @@
 
 @media (max-width: 1280px) { .sidebar { padding: 12px 10px; gap: 10px; } }
 @media (prefers-reduced-motion: reduce) {
-  .sidebar, .sb-box, .brand-text, .collapse-btn, .collapse-btn .icon, .nav-item, .nav-icon, .nav-label, .account-avatar, .account-info, .ap-label { transition: none !important; }
+  .sidebar, .sb-box, .brand-text, .collapse-btn, .collapse-btn .icon, .nav-item, .nav-item::before, .nav-icon, .nav-label, .account-avatar, .account-info, .ap-label, .sb-indicator { transition: none !important; }
 }
 
 /* =====================================================================================
    نوار پایین (موبایل/تبلت ≤ 1024px) — در این عرض‌ها سایدبار کاملاً پنهان است (responsive.css) و ناوبری فقط همین‌جاست.
-   چهار آیتم: آیکون خطی + نام زیر آن؛ فعال = رنگ + قرص نرم (scale/opacity)؛ بدون پوشاندن محتوا (--bottom-nav-space).
+   پنج آیتم: آیکون خطی + نام زیر آن؛ فعال = رنگ + قرص نرم (scale/opacity)؛ بدون پوشاندن محتوا (--bottom-nav-space)؛
+   در عرض‌های کم نام‌ها کوچک‌تر می‌شوند تا هیچ‌وقت روی هم نیفتند (بدون اسکرول افقی).
    ===================================================================================== */
 .bottom-nav { display: none; }
 @media (max-width: 1024px) {
@@ -96,7 +107,7 @@
   .bottom-nav {
     position: fixed; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); inset-inline: 12px; margin-inline: auto;
     z-index: 45;   /* زیر کشوی گفتگو (۵۵) و مودال‌ها؛ بالای محتوا */
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 6px;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 6px;
     width: auto; max-width: 480px; height: 64px; box-sizing: border-box;
     /* هماهنگ با تم شیشه‌ای نوار بالا/سایدبار (.glass در components.css)؛ کمی مات‌تر برای خوانایی روی محتوا */
     background: rgba(255, 255, 255, 0.74);
@@ -108,13 +119,13 @@
   @media (prefers-reduced-transparency: reduce) { .bottom-nav { background: rgba(255, 255, 255, 0.97); backdrop-filter: none; -webkit-backdrop-filter: none; } }
   .bn-item {
     position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-    border-radius: 14px; color: var(--muted); font-size: 0.72rem; font-weight: 600; line-height: 1;
+    border-radius: 14px; color: var(--muted); font-size: 0.7rem; font-weight: 600; line-height: 1; min-width: 0;
     -webkit-tap-highlight-color: transparent; transition: color 0.2s var(--ease);
   }
   .bn-item:hover { color: var(--text-2); }
   .bn-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   /* قرصِ پشت آیتم فعال: فقط opacity/scale (بدون تغییر چیدمان → بدون CLS) */
-  .bn-pill { position: absolute; inset: 3px 12px; border-radius: 11px; background: var(--accent-soft); opacity: 0; transform: scale(0.82); transition: opacity 0.22s var(--ease), transform 0.26s var(--ease); pointer-events: none; }
+  .bn-pill { position: absolute; inset: 3px 10px; border-radius: 11px; background: var(--accent-soft); opacity: 0; transform: scale(0.82); transition: opacity 0.22s var(--ease), transform 0.26s var(--ease); pointer-events: none; }
   .bn-item.is-active { color: var(--accent-dark); }
   .bn-item.is-active .bn-pill { opacity: 1; transform: none; }
   .bn-icon { position: relative; display: inline-flex; color: inherit; transition: transform 0.22s var(--ease), color 0.2s var(--ease); }
@@ -128,12 +139,13 @@
 }
 @media (max-width: 720px) {
   .bottom-nav { inset-inline: 10px; height: 62px; padding: 5px; border-radius: 18px; }
-  .bn-item { font-size: 0.7rem; gap: 3px; }
+  .bn-item { font-size: 0.68rem; gap: 3px; }
   .bn-icon .icon { width: 21px; height: 21px; }
 }
 @media (max-width: 380px) {
   .bottom-nav { inset-inline: 8px; gap: 2px; }
-  .bn-item { font-size: 0.66rem; }
+  .bn-item { font-size: 0.62rem; }
+  .bn-pill { inset: 3px 7px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bottom-nav, .bn-pill, .bn-icon { transition: none !important; }

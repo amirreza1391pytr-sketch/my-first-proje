@@ -126,7 +126,7 @@ a { color: inherit; }
 .ptask .icon { width: 13px; height: 13px; color: var(--accent); flex: 0 0 auto; }
 .ptask small { margin-inline-start: auto; color: var(--muted); font-size: 9px; white-space: nowrap; }
 .ptask.is-done { color: var(--muted); text-decoration: line-through; } .ptask.is-done .icon { color: var(--success); }
-.pnav { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: auto; margin-inline: -12px; padding: 7px 6px 10px; border-top: 1px solid var(--border); background: var(--surface); }
+.pnav { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: auto; margin-inline: -12px; padding: 7px 6px 10px; border-top: 1px solid var(--border); background: var(--surface); }
 .pnav span { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 9px; color: var(--muted); }
 .pnav .icon { width: 16px; height: 16px; }
 .pnav .on { color: var(--accent-dark); font-weight: 700; }

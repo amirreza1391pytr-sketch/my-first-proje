@@ -1,11 +1,13 @@
-<?php /** سایدبار دسکتاپ (>= 1025px) — «باکس به باکس»: سه جعبهٔ مجزا داخل سایدبار:
- *  ۱) برند: کاشی لوگو + «درس باکس / DarsBox» + دکمهٔ جمع‌کردن   ۲) ناوبری: چهار مسیر اصلی   ۳) حساب: آواتار، نام، وضعیت، پروفایل، خروج
- *  در موبایل/تبلت این سایدبار کاملاً پنهان است و ناوبری با «نوار پایین» انجام می‌شود (components/bottom_nav.php؛ همان ۴ آیتم/آیکون/نام).
+<?php /** سایدبار دسکتاپ (>= 1025px) — «باکس به باکس» با ناوبری پنج‌گانه (الگوی navigation-menu: نشانگر لغزانِ آیتم فعال،
+ *  هاور با تأخیر کوتاه و محوشدن نرم، ARIA، صفحه‌کلید). سه جعبهٔ مجزا داخل سایدبار:
+ *  ۱) برند: کاشی لوگو + «درس باکس / DarsBox» + دکمهٔ جمع‌کردن   ۲) ناوبری: پنج مسیر اصلی   ۳) حساب: آواتار، نام، وضعیت، پروفایل، خروج
+ *  در موبایل/تبلت این سایدبار کاملاً پنهان است و ناوبری با «نوار پایین» انجام می‌شود (components/bottom_nav.php؛ همان ۵ آیتم/آیکون/نام).
  *  @var \App\Models\User|null $me @var bool $collapsed @var \App\Models\StudySession|null $running @var array $level */
 $items = [
     ['href' => '/dashboard', 'icon' => 'home', 'label' => 'خانه'],
     ['href' => '/rooms', 'icon' => 'book', 'label' => 'مطالعه'],
     ['href' => '/calendar', 'icon' => 'calendar', 'label' => 'تقویم'],
+    ['href' => '/articles', 'icon' => 'file', 'label' => 'مقالات'],
     ['href' => '/settings', 'icon' => 'settings', 'label' => 'تنظیمات'],
 ];
 // مسیر داخلی (بدون پایهٔ نصب) برای تشخیص آیتم فعال — همان کلیدی که nav.js از پاسخ بخشی می‌گیرد
@@ -26,7 +28,7 @@ $collapseLabel = $collapsed ? 'باز کردن منو' : 'جمع‌کردن من
   </div>
 
   <nav class="sb-box sb-nav" aria-label="ناوبری اصلی">
-    <ul>
+    <ul class="sb-list">
       <?php foreach ($items as $it): $active = $isActive((string)$it['href']); ?>
         <li><a class="nav-item<?= $active ? ' is-active' : '' ?>" href="<?= e(url($it['href'])) ?>" data-nav="<?= e($it['href']) ?>"<?= $active ? ' aria-current="page"' : '' ?> title="<?= e($it['label']) ?>">
           <span class="nav-icon"><?= icon($it['icon']) ?></span>
@@ -35,6 +37,8 @@ $collapseLabel = $collapsed ? 'باز کردن منو' : 'جمع‌کردن من
         </a></li>
       <?php endforeach; ?>
     </ul>
+    <?php /* نشانگر لغزانِ آیتم فعال (app.js آن را زیر آیتم فعال می‌برد و بین آیتم‌ها می‌لغزد)؛ بدون JS: پس‌زمینهٔ ثابتِ .is-active */ ?>
+    <span class="sb-indicator" aria-hidden="true"></span>
   </nav>
 
   <?php if ($me !== null): ?>

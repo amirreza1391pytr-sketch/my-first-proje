@@ -89,7 +89,22 @@
     if (btn) { const label = collapsed ? 'باز کردن منو' : 'جمع‌کردن منو'; btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true'); btn.setAttribute('aria-label', label); btn.title = label; }
     const fd = new FormData(); fd.append('sidebar_collapsed', sb.classList.contains('is-collapsed') ? '1' : '');
     SN.api.postForm('/settings/appearance', fd, { silent401: true }).catch(() => {});
+    setTimeout(syncNavIndicator, 320);
   }
+
+  /* ---------------------------------------------------------------- نشانگر لغزان منوی دسکتاپ (الگوی navigation-menu: انتقال نرم بین آیتم‌ها) */
+  /** جای نشانگر (`.sb-indicator`) را زیر آیتم فعال می‌برد؛ بدون JS همان پس‌زمینهٔ ثابتِ .is-active دیده می‌شود */
+  function syncNavIndicator() {
+    const nav = $('.sb-nav'); if (!nav) { return; }
+    const a = nav.querySelector('.nav-item.is-active'), ind = nav.querySelector('.sb-indicator'); if (!a || !ind) { return; }
+    nav.classList.add('has-indicator');
+    nav.style.setProperty('--ind-y', a.offsetTop + 'px'); nav.style.setProperty('--ind-h', a.offsetHeight + 'px');
+    if (!nav.classList.contains('is-ready')) { requestAnimationFrame(() => nav.classList.add('is-ready')); }   // بار اول بدون لغزش؛ بعد از آن انتقال نرم
+  }
+  SN.syncNavIndicator = syncNavIndicator;
+  let navIndTimer = null;
+  window.addEventListener('resize', () => { clearTimeout(navIndTimer); navIndTimer = setTimeout(syncNavIndicator, 120); });
+  window.addEventListener('load', syncNavIndicator);
 
   /* ---------------------------------------------------------------- اعلان‌ها */
   async function loadNotifications(panel) {
@@ -225,5 +240,6 @@
   // نشست مطالعهٔ باز: هشدار هنگام بستن صفحه لازم نیست (زمان سمت سرور است)
   // ناوبری بدون رفرش (nav.js): بستن کشوها/پیشنهادهای جست‌وجو قبل از رفتن؛ انیمیشن‌های ورود برای محتوای تازه
   document.addEventListener('sn:before-navigate', () => { closeDropdowns(); const sb = $('#searchSuggest'); if (sb) { sb.hidden = true; } });
-  document.addEventListener('sn:navigated', () => { if (typeof SN.initMotion === 'function') { SN.initMotion(); } });
+  document.addEventListener('sn:navigated', () => { if (typeof SN.initMotion === 'function') { SN.initMotion(); } syncNavIndicator(); });   // nav.js پیش از این رویداد is-active را به‌روز کرده → نشانگر به آیتم جدید می‌لغزد
+  syncNavIndicator();
 })(window.SN);

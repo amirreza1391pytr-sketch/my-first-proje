@@ -1,4 +1,4 @@
-<?php /** نوار پایین (موبایل/تبلت ≤ 1024px؛ در sidebar.css): چهار مسیر اصلی — خانه / مطالعه / تقویم / تنظیمات
+<?php /** نوار پایین (موبایل/تبلت ≤ 1024px؛ در sidebar.css): پنج مسیر اصلی — خانه / مطالعه / تقویم / مقالات / تنظیمات
  *  فقط در این عرض‌ها دیده می‌شود؛ در دسکتاپ سایدبار ناوبری است. وضعیت فعال سمت سرور (nav_active_key) و بعد از هر
  *  ناوبری بدون رفرش با nav.js روی هر دو ([data-nav]) به‌روز می‌شود.
  *  @var \App\Models\StudySession|null $running */
@@ -6,6 +6,7 @@ $items = [
     ['href' => '/dashboard', 'icon' => 'home', 'label' => 'خانه'],
     ['href' => '/rooms', 'icon' => 'book', 'label' => 'مطالعه'],
     ['href' => '/calendar', 'icon' => 'calendar', 'label' => 'تقویم'],
+    ['href' => '/articles', 'icon' => 'file', 'label' => 'مقالات'],
     ['href' => '/settings', 'icon' => 'settings', 'label' => 'تنظیمات'],
 ];
 $activeKey = nav_active_key(\App\Core\View::activePath());

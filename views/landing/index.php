@@ -111,7 +111,7 @@ $steps = [
                 <span class="ptask is-done"><?= icon('check-circle') ?> ریاضی — مشتق و کاربرد <small>۴۵ دقیقه</small></span>
                 <span class="ptask"><?= icon('target') ?> فیزیک — مدار جریان <small>۳۰ دقیقه</small></span>
               </div>
-              <nav class="pnav"><span class="on"><?= icon('home') ?>خانه</span><span><?= icon('book') ?>مطالعه</span><span><?= icon('calendar') ?>تقویم</span><span><?= icon('settings') ?>تنظیمات</span></nav>
+              <nav class="pnav"><span class="on"><?= icon('home') ?>خانه</span><span><?= icon('book') ?>مطالعه</span><span><?= icon('calendar') ?>تقویم</span><span><?= icon('file') ?>مقالات</span><span><?= icon('settings') ?>تنظیمات</span></nav>
             </div>
           </div>
           <span class="ln-phone-tag">پیش‌نمایش</span>

@@ -36,12 +36,12 @@ function makeDom(html, url, fetchLog, routes) {
 const env = (f) => ({ body: read(f) });
 const json = (f) => JSON.parse(read(f));
 
-/* ================================================== ۱) خانه: چهار مسیر اصلی، ناوبری بدون رفرش، Back، جمع‌کردن سایدبار */
+/* ================================================== ۱) خانه: پنج مسیر اصلی، ناوبری بدون رفرش، Back/Forward، جمع‌کردن سایدبار، نشانگر لغزان */
 {
-  console.log('\n== خانه: ناوبری چهارگانه (سایدبار + نوار پایین)، بدون رفرش، Back/Forward، جمع‌کردن سایدبار ==');
+  console.log('\n== خانه: ناوبری پنج‌گانه (سایدبار + نوار پایین)، بدون رفرش، Back/Forward، نشانگر لغزان، جمع‌کردن سایدبار ==');
   const log = []; const routes = {
     '/calendar': env('env_calendar.json'), '/rooms': env('env_rooms.json'), '/dashboard': env('env_dash.json'),
-    '/settings?s=account': env('env_settings.json'), '/settings/appearance': { body: JSON.stringify({ ok: true, message: 'ذخیره شد', redirect: '/settings?s=appearance' }) },
+    '/settings?s=account': env('env_settings.json'), '/articles': env('env_articles.json'), '/settings/appearance': { body: JSON.stringify({ ok: true, message: 'ذخیره شد', redirect: '/settings?s=appearance' }) },
   };
   const { w, errors, boot } = makeDom(read('dash.html'), 'https://darsbox.test/dashboard', log, routes);
   boot(['api.js', 'motion.js', 'nav.js', 'tabs.js', 'app.js', 'dashboard.js']);
@@ -51,8 +51,9 @@ const json = (f) => JSON.parse(read(f));
   check('خانه: یک صفحهٔ یکپارچه بدون تب محتوایی (بدون dash-tab-*/پنل تنبل)', !!$('.dash-home') && !$('.dash-tab-stats') && ! $('[data-tab-lazy^="/dashboard"]'));
   const sideItems = $$('.sidebar .nav-item[data-nav]').map((a) => a.getAttribute('data-nav'));
   const bnItems = $$('.bottom-nav .bn-item[data-nav]').map((a) => a.getAttribute('data-nav'));
-  check('سایدبار دسکتاپ و نوار پایین: دقیقاً ۴ مسیر اصلی به همین ترتیب (خانه/مطالعه/تقویم/تنظیمات)', JSON.stringify(sideItems) === JSON.stringify(['/dashboard', '/rooms', '/calendar', '/settings']) && JSON.stringify(bnItems) === JSON.stringify(['/dashboard', '/rooms', '/calendar', '/settings']), JSON.stringify(sideItems) + ' / ' + JSON.stringify(bnItems));
-  check('برچسب‌ها: خانه/مطالعه/تقویم/تنظیمات (بدون «سالن مطالعه»)؛ نوار پایین آیکون + نام', $$('.bottom-nav .bn-label').map((e) => e.textContent).join('|') === 'خانه|مطالعه|تقویم|تنظیمات' && d.body.textContent.indexOf('سالن مطالعه') === -1 && $$('.bottom-nav .bn-icon .icon').length === 4);
+  check('سایدبار دسکتاپ و نوار پایین: دقیقاً ۵ مسیر اصلی به همین ترتیب (خانه/مطالعه/تقویم/مقالات/تنظیمات)', JSON.stringify(sideItems) === JSON.stringify(['/dashboard', '/rooms', '/calendar', '/articles', '/settings']) && JSON.stringify(bnItems) === JSON.stringify(['/dashboard', '/rooms', '/calendar', '/articles', '/settings']), JSON.stringify(sideItems) + ' / ' + JSON.stringify(bnItems));
+  check('نشانگر لغزان منوی دسکتاپ: عنصر .sb-indicator زیر آیتم فعال نشسته (کلاس has-indicator + متغیر --ind-y)', !!$('.sb-nav .sb-indicator') && $('.sb-nav').classList.contains('has-indicator') && /^\d+px$/.test($('.sb-nav').style.getPropertyValue('--ind-y') || ''));
+  check('برچسب‌ها: خانه/مطالعه/تقویم/مقالات/تنظیمات (بدون «سالن مطالعه»)؛ نوار پایین آیکون + نام', $$('.bottom-nav .bn-label').map((e) => e.textContent).join('|') === 'خانه|مطالعه|تقویم|مقالات|تنظیمات' && d.body.textContent.indexOf('سالن مطالعه') === -1 && $$('.bottom-nav .bn-icon .icon').length === 5 && $$('.sidebar .nav-item .nav-label').map((e) => e.textContent).join('|') === 'خانه|مطالعه|تقویم|مقالات|تنظیمات');
   check('وضعیت فعال اولیه در هر دو = خانه (کلاس + aria-current)', $$('.sidebar .nav-item.is-active[data-nav="/dashboard"]').length === 1 && $$('.bottom-nav .bn-item.is-active[data-nav="/dashboard"]').length === 1 && $$('.bottom-nav [aria-current="page"]').length === 1);
   check('بدون سایدبار کشویی/دکمهٔ منو؛ سایدبار «باکس به باکس»: سه جعبه (برند/ناوبری/حساب)؛ کارت حساب با آواتار/نام/وضعیت/پروفایل/خروج', !$('#menuToggle') && !$('#sidebarBackdrop') && $$('#sidebar .sb-box').length === 3 && !!$('.sb-account .account-avatar') && !!$('.account-name') && !!$('.account-status') && !!$('a.account-profile[href="/profile"]') && !!$('form.account-logout[action$="/auth/logout"]'));
   check('«دانلود اپلیکیشن» همیشه نمایان در نوار بالا', !!$('.topbar [data-install-btn]') && $('.topbar [data-install-btn]').hidden === false && $('[data-install-label]').textContent === 'دانلود اپلیکیشن');
@@ -73,6 +74,11 @@ const json = (f) => JSON.parse(read(f));
   check('Back → تقویم (پاکت، بدون رفرش کامل)', w.location.pathname === '/calendar' && !!$('#pageRoot .calendar-page') && $$('.bottom-nav .bn-item.is-active[data-nav="/calendar"]').length === 1);
   w.history.forward(); await sleep(80);
   check('Forward → مطالعه', w.location.pathname === '/rooms' && !!$('#pageRoot .rooms-page'));
+  // «مقالات» از نوار پایین (مسیر پنجم) → پاکت /articles؛ فعال در هر دو؛ سپس Back → مطالعه
+  $('.bottom-nav .bn-item[data-nav="/articles"]').click(); await sleep(60);
+  check('کلیک «مقالات» → /articles با پاکت (X-DarsBox-Partial)؛ فعال = مقالات در هر دو ناوبری؛ عنوان/تیتر «مقالات»؛ بدون خطا', w.location.pathname === '/articles' && (log.find((c) => c.key === '/articles') || {}).headers?.['X-DarsBox-Partial'] === '1' && $$('.sidebar .nav-item.is-active[data-nav="/articles"]').length === 1 && $$('.bottom-nav .bn-item.is-active[data-nav="/articles"]').length === 1 && d.body.getAttribute('data-page') === 'articles' && $('#pageTitle').textContent === 'مقالات' && /مقالات · DarsBox/.test(d.title) && errors.length === 0, errors.join(' | ').slice(0, 200));
+  w.history.back(); await sleep(80);
+  check('Back → مطالعه (فعال = مطالعه در هر دو)', w.location.pathname === '/rooms' && $$('.bottom-nav .bn-item.is-active[data-nav="/rooms"]').length === 1 && $$('.sidebar .nav-item.is-active[data-nav="/rooms"]').length === 1);
   // جمع‌کردن سایدبار
   const n1 = log.length;
   $('#sidebarCollapse').click(); await sleep(30);

@@ -76,5 +76,5 @@ file_put_contents($out . 'dash.html', (string)dispatch('GET', '/dashboard')->bod
 file_put_contents($out . 'room.html', (string)dispatch('GET', $slug)->body);
 $P = ['HTTP_X_DARSBOX_PARTIAL' => '1'];
 file_put_contents($out . 'room_settings_panel.json', (string)dispatch('GET', $slug . '/settings?panel=1', [], [], $P)->body);
-foreach (['rooms' => '/rooms', 'settings' => '/settings?s=account', 'dash' => '/dashboard', 'profile' => '/profile', 'calendar' => '/calendar'] as $k => $u) { file_put_contents($out . "env_$k.json", (string)dispatch('GET', $u, [], [], $P)->body); }
+foreach (['rooms' => '/rooms', 'settings' => '/settings?s=account', 'dash' => '/dashboard', 'profile' => '/profile', 'calendar' => '/calendar', 'articles' => '/articles'] as $k => $u) { file_put_contents($out . "env_$k.json", (string)dispatch('GET', $u, [], [], $P)->body); }
 echo "fixtures → $out (slug=$slug)\n";

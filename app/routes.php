@@ -5,6 +5,7 @@ declare(strict_types=1);
  * @param \App\Core\Router $r
  */
 use App\Controllers\AdminController;
+use App\Controllers\ArticleController;
 use App\Controllers\ApiController;
 use App\Controllers\AuthController;
 use App\Controllers\CalendarController;
@@ -82,6 +83,9 @@ return static function (\App\Core\Router $r): void {
     $r->post('/calendar/events/{id}/delete', [CalendarController::class, 'deleteEvent'], ['installed', 'auth']);
     $r->post('/calendar/tasks/{id}/toggle', [CalendarController::class, 'toggleTask'], ['installed', 'auth']);
     $r->post('/calendar/tasks/{id}/delete', [CalendarController::class, 'deleteTask'], ['installed', 'auth']);
+
+    // ---------------------------------------------------------------- مقالات (بخش پنجم ناوبری؛ تا پیاده‌سازی سیستم مقالات صفحهٔ «به‌زودی»)
+    $r->get('/articles', [ArticleController::class, 'index'], ['installed', 'auth']);
 
     // ---------------------------------------------------------------- تنظیمات / اعلان / ابزار / مشاوره / پشتیبانی / جست‌وجو
     $r->get('/settings', [SettingsController::class, 'index'], ['installed', 'auth']);
