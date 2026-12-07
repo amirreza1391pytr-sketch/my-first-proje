@@ -20,7 +20,7 @@ $level = $uid !== '' ? level_for(\App\Services\Stats::totalMinutes($uid)) : leve
 $page_heading = (string)($page_heading ?? $title ?? '');
 $pageKey = trim(View::activePath(), '/');
 $body_class = trim('app ' . ($sidebarCollapsed ? 'sidebar-collapsed' : '') . ' ' . (string)($body_class ?? ''));
-echo View::partial('components/head', ['title' => (string)($title ?? brand()), 'css' => ['css/variables.css', 'css/layout.css', 'css/sidebar.css', 'css/components.css', 'css/motion.css', 'css/dashboard.css', 'css/rooms.css', 'css/profile.css', 'css/calendar.css', 'css/tools.css', 'css/settings.css', 'css/articles.css', 'css/responsive.css'], 'extra_head' => isset($extra_css) ? (string)$extra_css : '']);
+echo View::partial('components/head', ['title' => (string)($title ?? brand()), 'css' => ['css/variables.css', 'css/layout.css', 'css/sidebar.css', 'css/components.css', 'css/motion.css', 'css/dashboard.css', 'css/rooms.css', 'css/profile.css', 'css/calendar.css', 'css/tools.css', 'css/settings.css', 'css/articles.css', 'css/admin-articles.css', 'css/responsive.css'], 'extra_head' => isset($extra_css) ? (string)$extra_css : '']);
 ?>
 <body class="<?= e($body_class) ?>" data-page="<?= e($pageKey) ?>" data-running-since="<?= e($running !== null ? (string)$running->started_at : '') ?>">
 <a class="skip-link" href="#main">رفتن به محتوا</a>

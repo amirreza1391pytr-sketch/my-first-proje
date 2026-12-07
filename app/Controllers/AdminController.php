@@ -11,17 +11,20 @@ use App\Core\Validator;
 use App\Services\Installer;
 use App\Services\Throttle;
 
-/** DarsBox — مدیریت (فقط role=admin): نمای کلی، کاربران، تیکت‌ها، لاگ */
+/** DarsBox — مدیریت (فقط role=admin): نمای کلی، کاربران، تیکت‌ها، لاگ (مقالات: AdminArticleController) */
 final class AdminController extends Controller
 {
     public function index(Request $r): Response
     {
-        $s = in_array($r->string('s'), ['users', 'tickets', 'logs'], true) ? $r->string('s') : 'overview';
+        $s = $r->string('s');
+        if ($s === 'articles') { return (new AdminArticleController())->index($r); }   // /admin?s=articles همان فهرست مقالات (تب پنل)
+        $s = in_array($s, ['users', 'tickets', 'logs'], true) ? $s : 'overview';
         $data = ['title' => 'مدیریت', 'page_js' => ['assets/js/app.js'], 'section' => $s,
             'counts' => [
                 'users' => (int)Database::val('SELECT COUNT(*) FROM {t:users}'), 'rooms' => (int)Database::val('SELECT COUNT(*) FROM {t:rooms} WHERE deleted_at IS NULL'),
                 'sessions' => (int)Database::val('SELECT COUNT(*) FROM {t:study_sessions} WHERE ended_at IS NULL'), 'study_logs' => (int)Database::val('SELECT COUNT(*) FROM {t:study_logs}'),
                 'open_tickets' => (int)Database::val("SELECT COUNT(*) FROM {t:support_tickets} WHERE status = 'open'"),
+                'articles' => (int)Database::val('SELECT COUNT(*) FROM {t:articles}'),
             ],
             'env' => Installer::environment(), 'db' => Installer::dbInfo(), 'installed' => Installer::isInstalled(), 'debug' => (bool)Config::get('app.debug', false),
         ];

@@ -12,6 +12,9 @@ sn-config/
 uploads/avatars/*
 !uploads/avatars/.htaccess
 !uploads/avatars/index.html
+uploads/articles/*
+!uploads/articles/.htaccess
+!uploads/articles/index.html
 storage/logs/*.log
 
 # jsdom behavioral test fixtures + deps

@@ -7,8 +7,8 @@ use App\Core\Jalali;
 use App\Services\ArticleContent;
 
 /**
- * DarsBox — مقالهٔ آموزشی (sn_articles). فقط بخش عمومی/خواندن در این مرحله؛ نوشتن از طریق پنل مدیریت (مرحلهٔ بعد)
- * با همان Article::create() انجام می‌شود (اسلاگ یکتا، زمان مطالعه، زمان‌ها و وضعیت را خودش کامل می‌کند).
+ * DarsBox — مقالهٔ آموزشی (sn_articles). خواندن عمومی (فهرست/جزئیات) + نوشتن از پنل مدیریت (مرحلهٔ ۵):
+ * Article::create() / updateArticle() / adminList() با همان قواعد (اسلاگ یکتا، زمان مطالعه، زمان‌ها و وضعیت).
  * همهٔ کوئری‌ها Prepared؛ فهرست‌ها همیشه صفحه‌بندی‌شده (هرگز همهٔ مقالات در یک درخواست).
  */
 final class Article extends Model
@@ -109,9 +109,117 @@ final class Article extends Model
             'created_at' => $now,
             'updated_at' => null,
         ];
+        if (self::hasColumn('seo_description')) { $row['seo_description'] = self::seoValue($data['seo_description'] ?? null); }
         Database::insert('articles', $row);
         return new self($row);
     }
+
+    /**
+     * ویرایش از پنل مدیریت: فقط کلیدهای داده‌شده عوض می‌شوند؛ متن همیشه پاک‌سازی‌شده ذخیره می‌شود،
+     * زمان مطالعه دوباره حساب می‌شود و updated_at ثبت می‌شود. انتشار: اگر published_at خالی است «اکنون».
+     * @param array<string, mixed> $data  title, body_html, summary?, seo_description?, category?, cover_path?, author_id?, slug?, status?
+     */
+    public function updateArticle(array $data): self
+    {
+        $now = Database::now();
+        $changes = ['updated_at' => $now];
+        if (array_key_exists('title', $data)) { $changes['title'] = mb_substr(trim((string)$data['title']), 0, 200); }
+        if (array_key_exists('body_html', $data)) {
+            $body = trim((string)$data['body_html']);
+            $changes['body_html'] = $body;
+            $changes['reading_minutes'] = ArticleContent::readingMinutes(ArticleContent::words($body));
+        }
+        foreach (['summary' => 500, 'category' => 60, 'cover_path' => 255] as $k => $max) {
+            if (array_key_exists($k, $data)) { $changes[$k] = mb_substr(trim((string)$data[$k]), 0, $max); }
+        }
+        if (array_key_exists('author_id', $data)) { $changes['author_id'] = (string)$data['author_id'] !== '' ? mb_substr((string)$data['author_id'], 0, 32) : null; }
+        if (array_key_exists('slug', $data)) {
+            $cur = (string)($this->attrs['slug'] ?? '');
+            $want = trim((string)preg_replace('/[^a-z0-9]+/', '-', strtolower(trim((string)$data['slug']))) ?? '', '-');
+            if ($want !== '' && $want !== $cur) { $changes['slug'] = self::uniqueSlug($want); }   // در برخورد با مقالهٔ دیگر → -2
+        }
+        if (array_key_exists('status', $data)) {
+            $status = $data['status'] === self::STATUS_PUBLISHED ? self::STATUS_PUBLISHED : self::STATUS_DRAFT;
+            $changes['status'] = $status;
+            if ($status === self::STATUS_PUBLISHED && trim((string)($this->attrs['published_at'] ?? '')) === '') { $changes['published_at'] = $now; }
+        }
+        if (array_key_exists('seo_description', $data) && self::hasColumn('seo_description')) { $changes['seo_description'] = self::seoValue($data['seo_description']); }
+        Database::update('articles', $changes, 'id = ?', [$this->id()]);
+        $this->attrs = array_merge($this->attrs, $changes);
+        $this->processed = null;
+        return $this;
+    }
+
+    /** مقدار ستون seo_description: خالی → NULL (یعنی از خلاصه ساخته شود) */
+    public static function seoValue($v): ?string
+    {
+        $s = trim(preg_replace('/\s+/u', ' ', (string)$v) ?? '');
+        return $s === '' ? null : mb_substr($s, 0, 300);
+    }
+
+    /** ستون در جدول واقعی موجود است؟ (نصب‌های قدیمی‌تر قبل از اجرای مهاجرت هنوز seo_description را ندارند) — یک بار در هر درخواست */
+    public static function hasColumn(string $col): bool
+    {
+        $cols = Database::columns('articles');
+        return in_array($col, array_keys($cols), true);
+    }
+
+    /**
+     * فهرست مدیریت: همهٔ وضعیت‌ها (پیش‌نویس هم)، جست‌وجو/فیلتر وضعیت/دسته/صفحه‌بندی؛ مرتب بر آخرین ویرایش.
+     * @param array{q?: string, status?: string, cat?: string, page?: int, per?: int} $f
+     * @return array{items: array<int, self>, total: int, page: int, pages: int, per: int}
+     */
+    public static function adminList(array $f = []): array
+    {
+        $q = mb_substr(trim((string)($f['q'] ?? '')), 0, 80);
+        $status = in_array(($f['status'] ?? ''), [self::STATUS_PUBLISHED, self::STATUS_DRAFT], true) ? (string)$f['status'] : '';
+        $cat = mb_substr(trim((string)($f['cat'] ?? '')), 0, 60);
+        $per = max(1, min(50, (int)($f['per'] ?? 15)));
+        $where = ['1=1']; $args = [];
+        if ($q !== '') {
+            $like = '%' . self::escapeLike($q) . '%';
+            $where[] = "(a.title LIKE ? ESCAPE '!' OR a.slug LIKE ? ESCAPE '!' OR a.summary LIKE ? ESCAPE '!' OR a.body_html LIKE ? ESCAPE '!')";
+            array_push($args, $like, $like, $like, $like);
+        }
+        if ($status !== '') { $where[] = 'a.status = ?'; $args[] = $status; }
+        if ($cat !== '') { $where[] = 'a.category = ?'; $args[] = $cat; }
+        $w = implode(' AND ', $where);
+        $total = (int)Database::val('SELECT COUNT(*) FROM {t:articles} a WHERE ' . $w, $args);
+        $pages = max(1, (int)ceil($total / $per));
+        $page = min($pages, max(1, (int)($f['page'] ?? 1)));
+        $offset = ($page - 1) * $per;
+        $rows = Database::all('SELECT a.*, u.name AS author_name FROM {t:articles} a LEFT JOIN {t:users} u ON u.id = a.author_id WHERE ' . $w
+            . " ORDER BY COALESCE(a.updated_at, a.created_at) DESC, a.created_at DESC LIMIT $per OFFSET $offset", $args);
+        return ['items' => array_map(static function (array $row): self { return new self($row); }, $rows), 'total' => $total, 'page' => $page, 'pages' => $pages, 'per' => $per];
+    }
+
+    /** همهٔ دسته‌ها (منتشرشده و پیش‌نویس) برای فیلتر پنل و datalist فرم @return array<int, array{name: string, count: int}> */
+    public static function allCategories(): array
+    {
+        $rows = Database::all("SELECT category AS name, COUNT(*) AS cnt FROM {t:articles} WHERE category <> '' GROUP BY category ORDER BY cnt DESC, category ASC LIMIT 60");
+        return array_map(static fn(array $r): array => ['name' => (string)$r['name'], 'count' => (int)$r['cnt']], $rows);
+    }
+
+    /** تعداد بر اساس وضعیت (نمای کلی پنل) */
+    public static function countByStatus(string $status): int { return self::count('status = ?', [$status]); }
+
+    /**
+     * مسیرهای تصاویر مدیریت‌شدهٔ آپلودشده (uploads/articles/…) که در یک HTML 참 شده‌اند — برای حذف بی‌استفاده‌ها.
+     * @return array<int, string>  مسیرهای نسبی یکتا ('articles/img_xxx.jpg')
+     */
+    public static function imagePaths(string $html): array
+    {
+        preg_match_all('#<img\b[^>]*\bsrc\s*=\s*["\']([^"\']+)["\']#i', $html, $m);
+        $out = [];
+        foreach ($m[1] as $src) {
+            $p = \App\Services\ArticleImage::managedPath((string)$src);
+            if ($p !== null) { $out[$p] = $p; }
+        }
+        return array_values($out);
+    }
+
+    /** مسیرهای تصاویر این مقاله (متن) */
+    public function bodyImagePaths(): array { return self::imagePaths((string)($this->attrs['body_html'] ?? '')); }
 
     /** اسلاگ یکتا: اسلاگ داده‌شده (نرمال‌شده) وگرنه «article-<تاریخ>-<بخشی از id>»؛ در تکرار -2، -3، … */
     public static function uniqueSlug(string $slug, string $title = ''): string
@@ -174,11 +282,25 @@ final class Article extends Model
         return $s !== '' ? $s : ArticleContent::excerpt((string)$this->attrs['body_html'], $max);
     }
 
-    /** توضیحات متا (≈۱۵۵ نویسه) */
+    /** توضیحات متا (≈۱۵۵ نویسه): اول seo_description اختصاصی؛ وگرنه از خلاصه/متن */
     public function metaDescription(): string
     {
+        $seo = $this->seoDescription();
+        if ($seo !== '') { return mb_substr($seo, 0, 160); }
         $d = $this->excerpt(155);
         return mb_substr($d, 0, 155);
+    }
+
+    /** توضیحات سئوی اختصاصی ('' = تنظیم نشده) */
+    public function seoDescription(): string { return trim((string)($this->attrs['seo_description'] ?? '')); }
+
+    public function statusLabel(): string { return ($this->attrs['status'] ?? '') === self::STATUS_PUBLISHED ? 'منتشرشده' : 'پیش‌نویس'; }
+    public function isPublished(): bool { return ($this->attrs['status'] ?? '') === self::STATUS_PUBLISHED; }
+
+    public function createdJalali(): string
+    {
+        $c = $this->attrs['created_at'] ?? null;
+        return $c === null || $c === '' ? '' : fa(Jalali::formatLong(Jalali::explainUtc((string)$c)['date']));
     }
 
     /** محتوای پاک‌سازی‌شدهٔ آمادهٔ چاپ (یک بار به ازای هر ردیف) */

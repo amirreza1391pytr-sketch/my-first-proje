@@ -5,6 +5,7 @@ declare(strict_types=1);
  * @param \App\Core\Router $r
  */
 use App\Controllers\AdminController;
+use App\Controllers\AdminArticleController;
 use App\Controllers\ArticleController;
 use App\Controllers\ApiController;
 use App\Controllers\AuthController;
@@ -131,4 +132,17 @@ return static function (\App\Core\Router $r): void {
     $r->post('/admin/users/{id}/role', [AdminController::class, 'setRole'], ['installed', 'auth', 'admin']);
     $r->post('/admin/tickets/{id}/reply', [AdminController::class, 'replyTicket'], ['installed', 'auth', 'admin']);
     $r->post('/admin/tickets/{id}/close', [AdminController::class, 'closeTicket'], ['installed', 'auth', 'admin']);
+
+    // ---------------------------------------------------------------- مدیریت مقالات (مرحلهٔ ۵) — مسیرهای ثابت قبل از {id}
+    $r->get('/admin/articles', [AdminArticleController::class, 'index'], ['installed', 'auth', 'admin']);
+    $r->get('/admin/articles/new', [AdminArticleController::class, 'create'], ['installed', 'auth', 'admin']);
+    $r->get('/admin/articles/{id}/edit', [AdminArticleController::class, 'edit'], ['installed', 'auth', 'admin']);
+    $r->post('/admin/articles', [AdminArticleController::class, 'store'], ['installed', 'auth', 'admin']);
+    $r->post('/admin/articles/preview', [AdminArticleController::class, 'preview'], ['installed', 'auth', 'admin']);
+    $r->post('/admin/articles/upload-image', [AdminArticleController::class, 'uploadImage'], ['installed', 'auth', 'admin']);
+    $r->post('/admin/articles/cleanup-images', [AdminArticleController::class, 'cleanupImages'], ['installed', 'auth', 'admin']);
+    $r->post('/admin/articles/{id}', [AdminArticleController::class, 'update'], ['installed', 'auth', 'admin']);
+    $r->post('/admin/articles/{id}/delete', [AdminArticleController::class, 'delete'], ['installed', 'auth', 'admin']);
+    $r->post('/admin/articles/{id}/publish', [AdminArticleController::class, 'publish'], ['installed', 'auth', 'admin']);
+    $r->post('/admin/articles/{id}/unpublish', [AdminArticleController::class, 'unpublish'], ['installed', 'auth', 'admin']);
 };

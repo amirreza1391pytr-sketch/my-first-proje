@@ -50,6 +50,16 @@ function dispatch(string $method, string $path, array $post = [], array $query =
     $req = Request::fake($method, $path, $post, $query, $server);
     try { return $router->dispatch($req); } catch (\Throwable $e) { echo '    EXC: ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine() . "\n"; return new Response('exc', 500); }
 }
+/** ارسال درخواست جعلی با فایل (multipart): فیکسچر را با Request::fake(..., \$files) دستی می‌سازد */
+function dispatchFiles(string $method, string $path, array $post, array $files, array $server = []): Response
+{
+    $post['_csrf'] = $post['_csrf'] ?? csrf();
+    $router = new Router();
+    Middleware::register($router);
+    (require dirname(__DIR__, 2) . '/app/routes.php')($router);
+    $req = Request::fake($method, $path, $post, [], $server, $files);
+    try { return $router->dispatch($req); } catch (\Throwable $e) { echo '    EXC: ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine() . "\n"; return new Response('exc', 500); }
+}
 function resetSession(): void { $_SESSION = []; \App\Core\Auth::setUser(null); }
 function loginAs(string $username, string $password): Response { resetSession(); return dispatch('POST', '/auth/login', ['username' => $username, 'password' => $password]); }
 function registerUser(string $username, string $name, string $password = 'Test1234pass'): Response
@@ -497,6 +507,69 @@ check('پاسخ تیکت → اعلان به کاربر', $rep->status === 302 &
 $admL = dispatch('GET', '/admin?s=logs');
 check('لاگ‌ها → 200', $admL->status === 200);
 
+/* ================================================================ ۱۱.۵) پنل مدیریت مقالات (مرحلهٔ ۵) */
+section('مدیریت مقالات (پنل مدیر)');
+$aliRoleBefore = (string)Database::val('SELECT role FROM {t:users} WHERE id = ?', [$aliId]);
+Database::update('users', ['role' => 'user'], 'id = ?', [$aliId]);
+\App\Core\Auth::setUser(\App\Models\User::find($aliId));
+check('GET /admin/articles برای کاربر عادی → 403', dispatch('GET', '/admin/articles')->status === 403);
+check('GET /admin/articles/new برای کاربر عادی → 403', dispatch('GET', '/admin/articles/new')->status === 403);
+check('POST /admin/articles برای کاربر عادی → 403', dispatch('POST', '/admin/articles', ['title' => 'مقاله', 'status' => 'draft'])->status === 403);
+check('POST /admin/articles/upload-image برای کاربر عادی → 403', dispatch('POST', '/admin/articles/upload-image', [])->status === 403);
+Database::update('users', ['role' => $aliRoleBefore], 'id = ?', [$aliId]);
+\App\Core\Auth::setUser(\App\Models\User::find($aliId));
+
+$admArticles = dispatch('GET', '/admin/articles');
+check('GET /admin/articles برای مدیر → ۲۰۰ با فهرست (جست‌وجو/فیلتر وضعیت/دسته)، آمار و تب «مقالات»', $admArticles->status === 200 && strpos($admArticles->body, 'data-admin-articles="list"') !== false && strpos($admArticles->body, 'name="q"') !== false && strpos($admArticles->body, 'name="status"') !== false && strpos($admArticles->body, 'name="cat"') !== false && strpos($admArticles->body, '/admin/articles/new') !== false && strpos($admArticles->body, 'articles/index.php') === false);
+$admDraftList = dispatch('GET', '/admin/articles', [], ['status' => 'draft', 'q' => 'هیچکس']);
+check('فیلتر فهرست (?status=draft&q=...) → 200 و نمایش بدون خطا', $admDraftList->status === 200 && strpos($admDraftList->body, 'data-admin-articles="list"') !== false);
+$admNew = dispatch('GET', '/admin/articles/new');
+check('GET /admin/articles/new برای مدیر → ۲۰۰ با ویرایشگر (contenteditable) و accept="image/jpeg,image/png,image/webp"', $admNew->status === 200 && strpos($admNew->body, 'data-article-form') !== false && strpos($admNew->body, 'data-editor') !== false && strpos($admNew->body, 'accept="image/jpeg,image/png,image/webp"') !== false && strpos($admNew->body, 'data-preview-btn') !== false && strpos($admNew->body, 'name="seo_description"') !== false);
+
+$png1x1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+$pngTmp = tempnam(sys_get_temp_dir(), 'artpng_');
+file_put_contents($pngTmp, base64_decode($png1x1));
+
+$badNew = dispatch('POST', '/admin/articles', ['title' => 'x', 'body' => 'متن', 'status' => 'draft'], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+$badNewJ = json_decode($badNew->body, true);
+check('ساخت نامعتبر (عنوان کوتاه) → JSON ۴۲۲ با خطای میدان title', $badNew->status === 422 && is_array($badNewJ) && isset($badNewJ['errors']['title']));
+$badPub = dispatch('POST', '/admin/articles', ['title' => 'مقالهٔ بدون متن', 'action' => 'publish'], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+$badPubJ = json_decode($badPub->body, true);
+check('انتشار بدون متن → JSON ۴۲۲ با خطای میدان body', $badPub->status === 422 && is_array($badPubJ) && isset($badPubJ['errors']['body']));
+
+// ساخت معتبر با تصویر شاخص (multipart) — فقط پیش‌نویس (صفحهٔ عمومی نباید آن را نشان دهد)
+$mk = dispatchFiles('POST', '/admin/articles', ['title' => 'مقاله پنل مدیریت تست', 'slug' => 'admin-panel-test', 'summary' => 'خلاصه تست پنل', 'category' => 'تکنیک مطالعه', 'body' => '<p>متن آزمایشی کامل</p><h2>تیتر بخش</h2><p>ادامهٔ متن</p>', 'seo_description' => 'توضیحات سئوی آزمایشی برای مقالهٔ پنل مدیریت تست', 'status' => 'draft'],
+    ['cover' => ['name' => 'cover.png', 'type' => 'image/png', 'size' => (int)filesize($pngTmp), 'tmp_name' => $pngTmp, 'error' => UPLOAD_ERR_OK]]);
+$mkId = (string)Database::val('SELECT id FROM {t:articles} WHERE slug = ?', ['admin-panel-test']);
+$coverRel = $mkId !== '' ? (string)Database::val('SELECT cover_path FROM {t:articles} WHERE id = ?', [$mkId]) : '';
+$coverAbs = $coverRel !== '' ? dirname(__DIR__, 2) . '/uploads/' . $coverRel : '';
+check('ساخت مقاله با کاور (multipart) → 302 و ردیف در دیتابیس با مسیر art_* مدیریت‌شده + فایل روی دیسک', $mk->status === 302 && $mkId !== '' && preg_match('#^articles/art_[a-f0-9]{16}\.(png|jpg|webp)$#', $coverRel) === 1 && is_file($coverAbs), 'cover=' . $coverRel);
+$editPage = dispatch('GET', '/admin/articles/' . $mkId . '/edit');
+check('ویرایش مقالهٔ ساخت‌شده → ۲۰۰ با عنوان/اسلاگ پیش‌پرشده و تصویر شاخص فعلی', $editPage->status === 200 && strpos($editPage->body, 'مقاله پنل مدیریت تست') !== false && strpos($editPage->body, 'value="admin-panel-test"') !== false && strpos($editPage->body, 'data-cover-img') !== false);
+check('پیش‌نویس در صفحهٔ عمومی → 404', dispatch('GET', '/articles/admin-panel-test')->status === 404);
+$pub = dispatch('POST', '/admin/articles/' . $mkId . '/publish', ['back' => '/admin/articles']);
+check('انتشار از پنل → 302 و status=published + published_at', $pub->status === 302 && (string)Database::val('SELECT status FROM {t:articles} WHERE id = ?', [$mkId]) === 'published' && Database::val('SELECT published_at FROM {t:articles} WHERE id = ?', [$mkId]) !== null);
+check('مقالهٔ منتشرشده در صفحهٔ عمومی → 200', dispatch('GET', '/articles/admin-panel-test')->status === 200);
+$unpub = dispatch('POST', '/admin/articles/' . $mkId . '/unpublish');
+check('لغو انتشار از پنل → 302 و پیش‌نویس + 404 در عمومی', $unpub->status === 302 && (string)Database::val('SELECT status FROM {t:articles} WHERE id = ?', [$mkId]) === 'draft' && dispatch('GET', '/articles/admin-panel-test')->status === 404);
+$prev = dispatch('POST', '/admin/articles/preview', ['title' => 'پیش‌نمایش', 'summary' => 'خلاصه', 'category' => 'تست', 'body' => '<p>متن <script>alert(1)</script>تمیز</p>'], [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+$prevJ = json_decode($prev->body, true);
+check('پیش‌نمایش JSON → ok با HTML پاک‌سازی‌شده (بدون script) و شمارش واژه', $prev->status === 200 && is_array($prevJ) && ($prevJ['ok'] ?? false) === true && strpos((string)($prevJ['html'] ?? ''), '<script>') === false && strpos((string)($prevJ['html'] ?? ''), 'متن') !== false && (int)($prevJ['words'] ?? 0) > 0, substr($prev->body, 0, 120));
+$rng = tempnam(sys_get_temp_dir(), 'artimg_');
+file_put_contents($rng, base64_decode($png1x1));
+$up = dispatchFiles('POST', '/admin/articles/upload-image', [], ['image' => ['name' => 'i.png', 'type' => 'image/png', 'size' => (int)filesize($rng), 'tmp_name' => $rng, 'error' => UPLOAD_ERR_OK]], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+$upJ = json_decode($up->body, true);
+check('آپلود تصویر متن → JSON ok با مسیر img_* مدیریت‌شده و فایل روی دیسک', $up->status === 200 && is_array($upJ) && ($upJ['ok'] ?? false) === true && preg_match('#^articles/img_[a-f0-9]{16}\.(png|jpg|webp)$#', (string)($upJ['path'] ?? '')) === 1 && is_file(dirname(__DIR__, 2) . '/uploads/' . $upJ['path']), substr($up->body, 0, 120));
+$badUp = dispatchFiles('POST', '/admin/articles/upload-image', [], ['image' => ['name' => 'evil.png', 'type' => 'image/png', 'size' => 100, 'tmp_name' => '/nonexistent', 'error' => UPLOAD_ERR_OK]]);
+check('آپلود فایل خراب/ناموجود → JSON خطا (نه فایل روی دیسک)', $badUp->status === 422 || $badUp->status === 302);
+$cleanup = dispatch('POST', '/admin/articles/cleanup-images');
+check('پاک‌سازی تصاویر بی‌استفاده → 302 (فایل‌های تازه به‌مهلت نمی‌رسند)', $cleanup->status === 302);
+$del = dispatch('POST', '/admin/articles/' . $mkId . '/delete', ['back' => '/admin/articles']);
+check('حذف مقاله → 302 و ردیف حذف و فایل کاور هم حذف می‌شود', $del->status === 302 && Database::val('SELECT id FROM {t:articles} WHERE id = ?', [$mkId]) === null && !is_file($coverAbs));
+// فایل آپلودشدهٔ بی‌استفاده را دستی پاک کن تا مخزن تمیز بماند
+if (is_array($upJ) && isset($upJ['path'])) { \App\Services\ArticleImage::delete((string)$upJ['path']); }
+@unlink($pngTmp); @unlink($rng);
+
 /* ================================================================ ۱۲) خطاها و آدرس‌های تمیز */
 section('خطاها، Clean URL، دارایی‌ها');
 check('GET /nope → 404', dispatch('GET', '/nope')->status === 404);
@@ -604,7 +677,7 @@ section('مقالات: ساختار دیتابیس، مدل و پردازش مح
 use App\Models\Article;
 use App\Services\ArticleContent;
 $artTables = SchemaDef::tables();
-check('مقالات: جدول articles در منبع واحد Schema با ستون‌های خواسته‌شده (id/slug یکتا/title/summary/body_html/cover_path/category/author_id/status/reading_minutes/published_at/created_at/updated_at) و ایندکس status+published_at و category', isset($artTables['articles']) && array_keys($artTables['articles']['columns']) === ['id', 'slug', 'title', 'summary', 'body_html', 'cover_path', 'category', 'author_id', 'status', 'reading_minutes', 'published_at', 'created_at', 'updated_at'] && $artTables['articles']['unique'] === [['slug']] && in_array(['status', 'published_at'], $artTables['articles']['index'], true) && in_array(['category'], $artTables['articles']['index'], true));
+check('مقالات: جدول articles در منبع واحد Schema با ستون‌های خواسته‌شده (id/slug یکتا/title/summary/seo_description/body_html/cover_path/category/author_id/status/reading_minutes/published_at/created_at/updated_at) و ایندکس status+published_at و category', isset($artTables['articles']) && array_keys($artTables['articles']['columns']) === ['id', 'slug', 'title', 'summary', 'seo_description', 'body_html', 'cover_path', 'category', 'author_id', 'status', 'reading_minutes', 'published_at', 'created_at', 'updated_at'] && $artTables['articles']['unique'] === [['slug']] && in_array(['status', 'published_at'], $artTables['articles']['index'], true) && in_array(['category'], $artTables['articles']['index'], true));
 $artMysql = SchemaDef::mysqlSchema('sn_');
 check('مقالات: DDL MySQL جدول sn_articles (MEDIUMTEXT برای متن، UNIQUE slug، ENUM وضعیت) و جدول در دیتابیس تست ساخته شده (ensureSchema غیرمخرب)', strpos($artMysql, 'CREATE TABLE IF NOT EXISTS `sn_articles`') !== false && strpos($artMysql, '`body_html` MEDIUMTEXT NOT NULL') !== false && preg_match('/UNIQUE KEY `uq_articles_slug` \(`slug`\)/', $artMysql) === 1 && strpos($artMysql, "ENUM('draft','published')") !== false && Database::tableExists('articles') && Installer::missingTables() === []);
 check('مقالات: هیچ جدول مشابه/تکراری قبلی وجود نداشت (articles تنها جدول محتوایی جدید)', count(array_filter(array_keys($artTables), static fn(string $t): bool => (bool)preg_match('/article|post|blog|news/i', $t))) === 1);
@@ -790,7 +863,7 @@ $pwaDiag = dispatch('GET', '/pwa-diag');
 $pwaDiagJson = json_decode((string)$pwaDiag->body, true);
 check('نصب: /pwa-diag عمومی و مستقل از دیتابیس (خروجی JSON با وضعیت sw.js/.htaccess/آیکون/DB)', $pwaDiag->status === 200 && is_array($pwaDiagJson) && ($pwaDiagJson['ok'] ?? false) === true && isset($pwaDiagJson['sw_js'], $pwaDiagJson['htaccess'], $pwaDiagJson['icons'], $pwaDiagJson['db']) && ($pwaDiagJson['sw_js']['exists'] ?? false) === true && (string)($pwaDiagJson['htaccess']['manifest_mime'] ?? '') === '1' && strpos((string)$pwaDiag->finalHeaders()['Content-Type'], 'json') !== false);
 $swSrc = (string)file_get_contents(App\Core\Config::root() . '/sw.js');
-check('نصب: SW — manifest شبکه-اول و فقط JSON سالم کش می‌شود، ۵۰۳ِ SW با statusText متمایز، پیش‌کش محدود', strpos($swSrc, 'manifestFirst') !== false && strpos($swSrc, 'isManifestResponse') !== false && strpos($swSrc, 'Offline (SW)') !== false && strpos($swSrc, "VERSION = 'darsbox-3.0.0-9'") !== false && strpos($swSrc, 'slice(0, 12)') !== false);
+check('نصب: SW — manifest شبکه-اول و فقط JSON سالم کش می‌شود، ۵۰۳ِ SW با statusText متمایز، پیش‌کش محدود', strpos($swSrc, 'manifestFirst') !== false && strpos($swSrc, 'isManifestResponse') !== false && strpos($swSrc, 'Offline (SW)') !== false && strpos($swSrc, "VERSION = 'darsbox-3.0.0-10'") !== false && strpos($swSrc, 'slice(0, 12)') !== false);
 check('سالن: اسکلت اعضا فقط در اولین بارگذاری با تیک ۱ ثانیه‌ای (rooms.js)', strpos((string)file_get_contents(App\Core\Config::root() . '/assets/js/rooms.js'), 'tickSkeleton') !== false && strpos($roomPage->body, 'id="membersSkeleton"') !== false);
 check('تنظیمات ← اپلیکیشن: دکمهٔ نصب + بررسی نسخه', $setApp->status === 200 && strpos($setApp->body, 'data-install-btn') !== false && strpos($setApp->body, 'data-install-btn hidden') === false && strpos($setApp->body, 'دانلود روی این دستگاه') !== false && strpos($setApp->body, 'data-sw-check') !== false);
 $authed = dispatch('GET', '/');

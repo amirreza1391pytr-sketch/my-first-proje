@@ -222,6 +222,8 @@ final class Schema
                     'slug' => ['type' => 'VARCHAR(140)', 'null' => false],
                     'title' => ['type' => 'VARCHAR(200)', 'null' => false],
                     'summary' => ['type' => 'VARCHAR(500)', 'null' => false, 'default' => "''"],
+                    // مرحلهٔ ۵: توضیحات متای اختصاصی (NULL = از خلاصه ساخته می‌شود)؛ افزودنی، با ensureSchema به جدول موجود اضافه می‌شود
+                    'seo_description' => ['type' => 'VARCHAR(300)', 'null' => true, 'default' => null],
                     'body_html' => ['type' => 'MEDIUMTEXT', 'null' => false],
                     'cover_path' => ['type' => 'VARCHAR(255)', 'null' => false, 'default' => "''"],
                     'category' => ['type' => 'VARCHAR(60)', 'null' => false, 'default' => "''"],

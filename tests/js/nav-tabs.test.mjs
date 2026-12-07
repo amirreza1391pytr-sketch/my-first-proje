@@ -168,5 +168,47 @@ const json = (f) => JSON.parse(read(f));
   check('Back → فهرست مقالات (پاکت)؛ راه‌انداز صفحه دوباره بدون خطا اجرا شد', w.location.pathname === '/articles' && !!$('#pageRoot .articles-page[data-articles="list"]') && $$('#pageRoot .article-card').length === 1);
   check('بدون خطای JS در کل سناریو', errors.length === 0, errors.join(' | ').slice(0, 300));
 }
+/* ================================================== ۵) پنل مدیریت مقالات: ویرایشگر سبک (همگام‌سازی، دکمه‌ها)، اسلاگ خودکار، شمارندهٔ نویسه، پیش‌نمایش سمت سرور */
+{
+  console.log('\n== پنل مدیریت مقالات: ویرایشگر متن، اسلاگ خودکار، شمارنده، پیش‌نمایش ==');
+  const log = [];
+  const routes = {
+    '/admin/articles/preview': { body: JSON.stringify({ ok: true, html: '<p>متن پیش‌نمایش پاک‌سازی‌شده</p>', words: 42, reading_minutes: 1, toc: [{ id: 'sec-1', level: 2, text: 'تیتر' }], message: 'پیش‌نمایش به‌روز شد.' }) },
+  };
+  const { w, errors, boot } = makeDom(read('admin_article_form.html'), 'https://darsbox.test/admin/articles/new', log, routes);
+  boot(['api.js', 'motion.js', 'nav.js', 'tabs.js', 'app.js', 'admin-articles.js']);
+  await sleep(50);
+  const d = w.document; const $ = (s) => d.querySelector(s); const $$ = (s) => Array.from(d.querySelectorAll(s));
+  check('بدون خطای JS در بارگذاری فرم', errors.length === 0, errors.join(' | '));
+  // ویرایشگر فعال شد؛ textarea مخفی شد؛ contenteditable نمایان
+  const editor = $('[data-editor]'); const area = $('[data-editor-area]'); const src = $('[data-editor-source]');
+  check('ویرایشگر فعال شد (کلاس is-enhanced روی کانتینر؛ textarea مخفی)', !!editor && editor.classList.contains('is-enhanced'));
+  // همگام‌سازی محتوای contenteditable → textarea
+  area.innerHTML = '<p>سلام <strong>دنیا</strong></p>'; area.dispatchEvent(new w.Event('input', { bubbles: true }));
+  check('همگام‌سازی contenteditable → textarea (محتوا با تگ‌ها)', src.value.indexOf('<strong>دنیا</strong>') !== -1, src.value);
+  // دکمهٔ پررنگ: بدون execCommand (jsdom) نباید بترکد؛ با DOM دستی اعمال می‌شود؟ نه — فقط نباید خطا دهد
+  let threw = false; try { $('[data-cmd="bold"]').click(); } catch (e) { threw = true; }
+  check('کلیک دکمهٔ ابزار بدون execCommand خطا نمی‌اندازد', !threw);
+  // شمارندهٔ واژه به‌روز می‌شود
+  area.innerHTML = '<p>یک دو سه چهار پنج شش</p>'; area.dispatchEvent(new w.Event('input', { bubbles: true }));
+  check('شمارش واژه‌ها با ارقام فارسی به‌روز شد (۶ واژه)', $('[data-words]').textContent.indexOf(w.SN.fa('6')) !== -1, $('[data-words]').textContent);
+  // اسلاگ خودکار از عنوان (فقط وقتی اسلاگ دست‌نخورده)
+  const title = $('[data-slug-source]'); const slug = $('[data-slug-target]');
+  title.value = 'Deep Work Session'; title.dispatchEvent(new w.Event('input', { bubbles: true }));
+  check('اسلاگ خودکار از عنوان (deep-work-session)', slug.value === 'deep-work-session', slug.value);
+  slug.value = 'my-custom-slug'; slug.dispatchEvent(new w.Event('input', { bubbles: true }));
+  title.value = 'Deep Work Session Again'; title.dispatchEvent(new w.Event('input', { bubbles: true }));
+  check('اسلاگ دستی بعد از ویرایش دستی عنوان بازنویسی نمی‌شود', slug.value === 'my-custom-slug', slug.value);
+  // شمارندهٔ نویسهٔ خلاصه با ارقام فارسی
+  const sum = $('#f_summary'); sum.value = 'سلام'; sum.dispatchEvent(new w.Event('input', { bubbles: true }));
+  check('شمارندهٔ نویسهٔ خلاصه با ارقام فارسی به‌روز شد (۴)', $('#sum_count').textContent.trim() === w.SN.fa('4'), $('#sum_count').textContent);
+  // پیش‌نمایش سمت سرور → fetch به /admin/articles/preview و نمایش کارت
+  $('[data-preview-btn]').click(); await sleep(40);
+  const card = $('[data-preview-card]'); const meta = $('[data-preview-meta]');
+  check('پیش‌نمایش → POST fetch به /admin/articles/preview و یک بار صدا زد', log.filter((c) => c.key === '/admin/articles/preview').length === 1);
+  check('پیش‌نمایش → کارت نمایان و HTML پاک‌سازی‌شدهٔ سرور در آن', card.hidden === false && $('[data-preview-body]').innerHTML.indexOf('پیش‌نمایش') !== -1);
+  check('پیش‌نمایش → متای واژه/زمان با ارقام فارسی (۴۲ واژه)', meta.textContent.indexOf(w.SN.fa('42')) !== -1, meta.textContent);
+  check('بدون خطای JS در کل سناریو', errors.length === 0, errors.join(' | ').slice(0, 300));
+}
 console.log('\n----------------------------------------\nPASS: ' + pass + '   FAIL: ' + fail + (fails.length ? '\n - ' + fails.join('\n - ') : ''));
 process.exit(fail === 0 ? 0 : 1);

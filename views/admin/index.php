@@ -1,11 +1,11 @@
-<?php /** @var string $section @var array $counts @var array $env @var array $db @var bool $installed @var bool $debug @var array $users @var array $tickets @var array $log_lines @var string $log_file @var string $q */
-$nav = ['overview' => 'نمای کلی', 'users' => 'کاربران', 'tickets' => 'تیکت‌ها', 'logs' => 'لاگ‌ها']; ?>
+<?php /** @var string $section @var array $counts @var array $env @var array $db @var bool $installed @var bool $debug @var array $users @var array $tickets @var array $log_lines @var string $log_file @var string $q */ ?>
+
 <div class="page admin-page">
   <section class="hero-row"><div class="hero-text"><span class="eyebrow">مدیریت</span><h2>پنل مدیر</h2></div>
-    <?= \App\Core\View::partial('components/tabs', ['tabs' => array_map(static fn($k, $l): array => ['id' => $k, 'label' => $l, 'href' => url('/admin?s=' . $k), 'active' => $section === $k, 'count' => $k === 'tickets' && $counts['open_tickets'] > 0 ? (int)$counts['open_tickets'] : null], array_keys($nav), $nav), 'prefix' => 'adm-', 'url_key' => 's', 'links' => true, 'label' => 'بخش‌های مدیریت', 'class' => 'admin-tabs']) ?>
+    <?= \App\Core\View::partial('admin/_tabs', ['section' => $section, 'counts' => $counts]) ?>
   </section>
   <?php if ($section === 'overview'): ?>
-    <section class="stats-grid admin-stats"><?php foreach (['users' => 'کاربران', 'rooms' => 'اتاق‌ها', 'sessions' => 'جلسه‌های باز', 'study_logs' => 'ردیف‌های مطالعه', 'open_tickets' => 'تیکت‌های باز'] as $k => $l): ?><div class="stat-card"><div class="stat-body"><span class="stat-label"><?= e($l) ?></span><strong class="stat-value"><?= e(fa($counts[$k])) ?></strong></div></div><?php endforeach; ?></section>
+    <section class="stats-grid admin-stats"><?php foreach (['users' => 'کاربران', 'rooms' => 'اتاق‌ها', 'sessions' => 'جلسه‌های باز', 'study_logs' => 'ردیف‌های مطالعه', 'open_tickets' => 'تیکت‌های باز', 'articles' => 'مقالات'] as $k => $l): ?><div class="stat-card"><div class="stat-body"><span class="stat-label"><?= e($l) ?></span><strong class="stat-value"><?= e(fa($counts[$k])) ?></strong></div></div><?php endforeach; ?></section>
     <div class="dash-columns">
       <section class="card"><div class="card-head"><h3>محیط</h3><span class="chip <?= $installed ? 'chip-live' : 'chip-soft' ?>"><?= $installed ? 'نصب‌شده' : 'نصب نشده' ?></span></div>
         <table class="table"><?php foreach ($env as [$n, $info, $ok]): ?><tr><td><?= e($n) ?></td><td><?= $ok ? '<span class="ok">✔</span>' : '<span class="bad">✘</span>' ?></td><td><?= e((string)$info) ?></td></tr><?php endforeach; ?></table>

@@ -15,6 +15,7 @@ return [
     'assistant_max_per_min' => 20,
     'avatar_max_bytes' => 2097152,      // ۲ مگابایت
     'avatar_max_pixels' => 40000000,
+    'article_image_max_bytes' => 3145728,   // ۳ مگابایت — تصویر شاخص/داخل متن مقالات (مرحلهٔ ۵)
     'password_min_len' => 8,
     'csrf_header' => 'X-CSRF-Token',
 ];

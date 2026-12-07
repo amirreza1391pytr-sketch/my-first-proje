@@ -81,4 +81,9 @@ $P = ['HTTP_X_DARSBOX_PARTIAL' => '1'];
 file_put_contents($out . 'room_settings_panel.json', (string)dispatch('GET', $slug . '/settings?panel=1', [], [], $P)->body);
 foreach (['rooms' => '/rooms', 'settings' => '/settings?s=account', 'dash' => '/dashboard', 'profile' => '/profile', 'calendar' => '/calendar', 'articles' => '/articles'] as $k => $u) { file_put_contents($out . "env_$k.json", (string)dispatch('GET', $u, [], [], $P)->body); }
 file_put_contents($out . 'env_article_detail.json', (string)dispatch('GET', '/articles/jsdom-article', [], [], $P)->body);
+// فیکسچر پنل مدیریت مقالات: مدیر لازم است
+Database::update('users', ['role' => 'admin'], 'username = ?', ['demo']);
+\App\Core\Auth::setUser(\App\Models\User::findByUsername('demo'));
+file_put_contents($out . 'admin_articles.html', (string)dispatch('GET', '/admin/articles')->body);
+file_put_contents($out . 'admin_article_form.html', (string)dispatch('GET', '/admin/articles/new')->body);
 echo "fixtures → $out (slug=$slug)\n";
