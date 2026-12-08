@@ -1,0 +1,93 @@
+/* =====================================================================================
+   DarsBox — چیدمان: پوستهٔ برنامه، نوار بالا، محتوا، چیدمان «ساده» (ورود/نصب)
+   ===================================================================================== */
+.app-shell { min-height: 100vh; }
+/* پس‌زمینهٔ برنامه: گرادیان ملایم بنفش/هلایی تا سطح‌های شیشه‌ای (نوار بالا/کناری/کارت‌ها) مات‌شدنشان دیده شود؛ بدون CLS (ثابت) */
+body.app { background: radial-gradient(900px 520px at 100% -8%, rgba(124, 58, 237, .13), transparent 60%), radial-gradient(820px 480px at 0% 108%, rgba(249, 115, 22, .11), transparent 60%), linear-gradient(180deg, #faf8ff 0%, #ffffff 45%, #fff8f1 100%) fixed; }
+.app-main { min-height: 100vh; display: flex; flex-direction: column; margin-inline-start: var(--sidebar-w); transition: margin .25s var(--ease); }
+.sidebar-collapsed .app-main { margin-inline-start: var(--sidebar-w-collapsed); }
+.content { flex: 1; width: 100%; max-width: 1240px; margin: 0 auto; padding: 14px clamp(14px, 2.5vw, 32px) 60px; }
+#pageRoot { min-width: 0; }
+#flashRoot:empty { display: none; }
+.page { display: flex; flex-direction: column; gap: 18px; animation: fade-up .35s var(--ease); }
+.page-narrow { max-width: 860px; width: 100%; margin: 0 auto; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.inline-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.inline-stack { display: flex; flex-direction: column; gap: 10px; }
+.inline-form { display: inline; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse-dot { 0%, 100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, .45); } 70% { box-shadow: 0 0 0 7px rgba(22, 163, 74, 0); } }
+
+/* ---------- نوار بالا: عنوان صفحه + زیرعنوان (راست) · چیپ‌های ساعت/آزمون/اعلان/آواتار (چپ) ---------- */
+.topbar { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 14px; min-height: var(--topbar-h); padding: 12px clamp(14px, 2.5vw, 32px) 8px; background: rgba(255, 255, 255, .92); backdrop-filter: blur(10px); }
+.topbar-start, .topbar-end { display: flex; align-items: center; gap: 8px; }
+.topbar-start { flex: 0 1 auto; min-width: 0; }
+.topbar-end { margin-inline-start: auto; flex: 0 0 auto; }
+.topbar-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.page-title { font-size: 1.15rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.page-sub { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); white-space: nowrap; }
+.page-sub .dot { width: 7px; height: 7px; }
+/* «دانلود اپلیکیشن» در نوار بالا (همیشه نمایان؛ در دسکتاپ آیکون + نام، در موبایل فقط آیکون — sidebar.css) */
+.install-btn { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 12px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+.install-btn .icon { width: 18px; height: 18px; }
+/* چیپ‌های نوار بالا (قابل‌خواندن، قاب بنفش) */
+.pill-chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--chip-border); background: #fff; color: var(--text); font-size: .76rem; white-space: nowrap; }
+.pill-chip .icon { width: 15px; height: 15px; color: #9ca3af; }
+.pill-chip strong { font-weight: 700; font-variant-numeric: tabular-nums; }
+.clock-chip .clock-time { direction: ltr; display: inline-block; min-width: 58px; text-align: center; }
+.clock-chip .clock-analog { width: 20px; height: 20px; flex: 0 0 auto; }
+.study-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; font-size: .76rem; font-weight: 600; color: var(--text); border: 1px solid var(--border); background: var(--surface-2); }
+.study-chip:hover { color: var(--text); }
+.study-chip.is-studying { background: var(--success-soft); color: #166534; border-color: #bbf7d0; }
+.study-chip .live-timer { direction: ltr; font-variant-numeric: tabular-nums; }
+.sq-btn { position: relative; width: 36px; height: 36px; border-radius: 11px; display: inline-grid; place-items: center; background: var(--primary-soft); color: var(--primary); transition: background .15s var(--ease); }
+.sq-btn:hover { background: #ddd6fe; }
+.sq-btn .icon { width: 18px; height: 18px; }
+.bell { position: relative; }
+.badge { position: absolute; top: -5px; inset-inline-end: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; font-size: .68rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; line-height: 1; border: 2px solid #fff; }
+.avatar-btn { padding: 0; border-radius: 50%; display: inline-flex; }
+.avatar-btn .avatar { width: 38px; height: 38px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; flex: 0 0 auto; }
+.dot.online { background: #22c55e; animation: pulse-dot 1.8s infinite; }
+.live-timer { font-variant-numeric: tabular-nums; }
+.dropdown { position: relative; }
+.dropdown-panel { position: absolute; top: calc(100% + 10px); inset-inline-end: 0; min-width: 230px; background: #fff; border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); padding: 8px; z-index: 70; animation: fade-up .18s var(--ease); }
+.dropdown-panel > a, .dropdown-panel > form button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border-radius: 10px; color: var(--text); text-align: start; }
+.dropdown-panel > a:hover, .dropdown-panel > form button:hover { background: var(--surface-2); color: var(--text); }
+.dropdown-panel .icon { width: 18px; height: 18px; color: var(--muted); }
+.dropdown-user { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+.dropdown-user strong { display: block; }
+.dropdown-user small { color: var(--muted); }
+.dropdown-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px 10px; border-bottom: 1px solid var(--border); }
+.notif-panel { min-width: 320px; max-width: 360px; }
+.notif-list { max-height: 340px; overflow: auto; }
+.notif-list li { padding: 8px 10px; border-radius: 10px; }
+.notif-list li a { display: block; color: var(--text); }
+.notif-list li small { color: var(--muted); }
+.notif-list li.is-unread { background: var(--primary-soft); }
+.notif-list .muted { color: var(--muted); }
+
+/* ---------- جست‌وجو (در نوار ابزار صفحات) ---------- */
+.search { position: relative; flex: 1 1 320px; display: flex; align-items: center; }
+.search .icon { position: absolute; inset-inline-start: 16px; width: 18px; height: 18px; color: #9ca3af; pointer-events: none; }
+.search input { width: 100%; height: 46px; padding: 0 46px; border-radius: 999px; border: 1px solid var(--line); background: #fff; transition: all .2s var(--ease); }
+.search input::placeholder { color: #9ca3af; font-size: .9rem; }
+.search input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-ring); }
+.search-suggest { position: absolute; top: calc(100% + 8px); inset-inline: 0; background: #fff; border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); padding: 8px; max-height: 360px; overflow: auto; z-index: 60; }
+.search-suggest a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; color: var(--text); }
+.search-suggest a:hover, .search-suggest a.is-active { background: var(--surface-2); color: var(--text); }
+.search-suggest .ss-title { font-weight: 600; }
+.search-suggest .ss-sub { font-size: .8rem; color: var(--muted); }
+.search-suggest .ss-group { font-size: .75rem; color: var(--muted); padding: 6px 10px 2px; }
+
+/* ---------- چیدمان ساده (ورود/نصب/خطا) ---------- */
+.bare { min-height: 100vh; }
+.bare-main { min-height: 100vh; }
+
+/* ---------- اسکرول‌بار ---------- */
+* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; }

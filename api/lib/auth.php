@@ -1,7 +1,7 @@
 <?php
 if (!defined('SN_API')) { http_response_code(403); exit('Forbidden'); }
 /**
- * Study Nest — احراز هویت
+ * DarsBox — احراز هویت
  *  • رمز عبور: password_hash()/password_verify() (bcrypt/argon2 بسته به سرور)
  *  • حساب‌های منتقل‌شده از حالت محلی: «sha256:<hex>» یا «fnv:<hex>» — پس از اولین ورود موفق به هش امن ارتقا می‌یابند
  *  • توکن ورود: ۳۲ بایت تصادفی؛ در دیتابیس فقط sha256 آن ذخیره می‌شود؛ در مرورگر داخل کوکی HttpOnly

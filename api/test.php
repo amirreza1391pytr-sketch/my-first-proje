@@ -1,6 +1,6 @@
 <?php
 /**
- * Study Nest — تست اتصال و ساختار دیتابیس (برای اجرای روی هاست)
+ * DarsBox — تست اتصال و ساختار دیتابیس (برای اجرای روی هاست)
  *   api/test/?key=<TEST_KEY از config.php>              → گزارش HTML (فارسی)     (شکل قدیمی: api/test.php?key=…)
  *   api/test/?key=<TEST_KEY>&format=json                → همان گزارش به‌صورت JSON
  * هیچ داده‌ای تغییر نمی‌کند؛ فقط یک INSERT/DELETE آزمایشی روی ردیف تاریخ ۱۹۷۰-01-01 انجام می‌دهد که وجودش مهم نیست.
@@ -76,10 +76,10 @@ if ($wantJson) { header('Content-Type: application/json; charset=utf-8'); echo j
 $pass = count(array_filter($report['checks'], function ($c) { return $c['pass']; }));
 $total = count($report['checks']);
 ?><!doctype html>
-<html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>Study Nest — تست دیتابیس</title>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>DarsBox — تست دیتابیس</title>
 <style>body{font-family:Tahoma,sans-serif;background:#0f172a;color:#e2e8f0;padding:24px;line-height:1.7}h1{font-size:20px}table{border-collapse:collapse;width:100%;margin:12px 0}td,th{border:1px solid #334155;padding:8px 10px;text-align:right;font-size:14px}.ok{color:#34d399}.bad{color:#f87171}.muted{color:#94a3b8}code{background:#1e293b;padding:2px 6px;border-radius:6px;direction:ltr;display:inline-block}</style></head>
 <body>
-<h1>🧪 تست اتصال Study Nest به MySQL</h1>
+<h1>🧪 تست اتصال DarsBox به MySQL</h1>
 <p>نتیجه: <b class="<?= $report['ok'] ? 'ok' : 'bad' ?>"><?= $report['ok'] ? 'همه‌چیز سالم است ✅' : 'مشکل پیدا شد ❌' ?></b> — <?= $pass ?> از <?= $total ?> بررسی موفق · PHP <?= htmlspecialchars($report['php']) ?> · <?= htmlspecialchars($report['time']) ?></p>
 <table><tr><th>بررسی</th><th>نتیجه</th><th>جزئیات</th></tr>
 <?php foreach ($report['checks'] as $c): ?>

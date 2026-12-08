@@ -1,0 +1,259 @@
+/* =====================================================================================
+   DarsBox — سیستم حرکت (Motion): انیمیشن‌های مرجع وایب‌فارسی، بازتنظیم‌شده با CSS خالص
+   -------------------------------------------------------------------------------------
+   ۱) Line Rise      — بالا آمدن خط‌به‌خط تیتر از زیر لبهٔ نامرئی           (.lr > .lr-in)
+   ۲) Text Reveal    — ظهور ماسکی خط‌ها از راست (clip-path)                   (.tr > .tr-in)
+   ۳) Word Rotate    — چرخش کلمهٔ کلیدی با تاری نرم و عرض ثابت               (.wr)
+   ۴) Matrix Loader  — لودر ۴×۴ نقطه‌ای با ۵ الگو (scan/twinkle/orbit/pulse/wave) (.mx)
+   ۵) Skeleton Reveal— ظهور محتوا از پشت اسکلت (دو لایه در یک سلول گرید)    (.sk-wrap)
+   ۶) Error Shake    — لرزش میرای فیلد/فرم خطا + حلقهٔ قرمز                   (.is-shake, .has-error)
+   ۷) Animated Tabs  — نشانگر لغزان زیر/پشت تب فعال (بدون اندازه‌گیری JS)    (.tabs-slide, .tabs-underline)
+   + Scroll Reveal   — ورود عناصر هنگام اسکرول                                 ([data-reveal])
+   + Toast/Modal/Net banner — بازخورد زنده (در motion.js)
+   همه‌چیز فقط transform/opacity/clip-path؛ زیر prefers-reduced-motion خاموش می‌شود.
+   ===================================================================================== */
+:root { --ease-expo: cubic-bezier(.16, 1, .3, 1); --ease-spring: cubic-bezier(.22, 1, .36, 1); --motion-fast: 150ms; --motion-base: 260ms; }
+
+/* ---------- ۰) اسکرول‌ریویل: عناصر با data-reveal وقتی وارد دید می‌شوند بالا می‌آیند ---------- */
+.js [data-reveal] { opacity: 0; transform: translateY(14px); }
+.js [data-reveal].is-in { animation: rise-in 640ms var(--ease-expo) both; animation-delay: calc(var(--d, 0) * 80ms); }
+@keyframes rise-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* ---------- ۱) Line Rise: هر خط در ردیفِ overflow:hidden با پدینگ/مارجین منفیِ جبرانی ---------- */
+.lr { display: block; overflow: hidden; padding: .12em 0; margin: -.12em 0; }
+.lr-in { display: block; }
+.js .lr-in { transform: translateY(110%); }
+.js .is-in .lr-in, .js .lr.is-in .lr-in { animation: line-rise 900ms var(--ease-expo) both; animation-delay: calc(var(--i, 0) * 110ms); }
+.js .lr-run .lr-in { animation: line-rise 900ms var(--ease-expo) both; animation-delay: calc(var(--i, 0) * 110ms); } /* بدون انتظار برای IntersectionObserver (بالای صفحه) */
+@keyframes line-rise { from { transform: translateY(110%); } to { transform: translateY(0); } }
+/* خط تزئینی که از راست کشیده می‌شود (جداکننده‌ها، خطوط Hero) */
+.js .line-grow { transform: scaleX(0); transform-origin: right; }
+.js .is-in .line-grow, .js .line-grow.is-in { animation: line-grow 900ms var(--ease-expo) both; animation-delay: calc(var(--i, 0) * 110ms + 200ms); }
+@keyframes line-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* ---------- ۲) Text Reveal: ظهور ماسکی از راست ---------- */
+.tr { display: block; }
+.tr-in { display: block; }
+.js .tr-in { clip-path: inset(0 0 0 100%); opacity: 0; transform: translateY(.35em); }
+.js .is-in .tr-in, .js .tr.is-in .tr-in, .js .tr-run .tr-in { animation: wipe-in 900ms var(--ease-expo) both; animation-delay: calc(var(--i, 0) * 140ms); }
+@keyframes wipe-in { from { clip-path: inset(0 0 0 100%); transform: translateY(.35em); opacity: 0; } to { clip-path: inset(0 0 0 0); transform: translateY(0); opacity: 1; } }
+
+/* ---------- ۳) Word Rotate: جایگاه با عرض ثابت (کلمهٔ بلندتر نامرئی) + ورود با تاری ---------- */
+.wr { display: inline-grid; vertical-align: baseline; }
+.wr::before { content: attr(data-sizer); grid-area: 1 / 1; visibility: hidden; white-space: nowrap; }
+.wr > .wr-word { grid-area: 1 / 1; white-space: nowrap; animation: word-in 460ms var(--ease-expo) both; }
+@keyframes word-in { from { opacity: 0; transform: translateY(.6em); filter: blur(4px); } to { opacity: 1; transform: translateY(0); filter: blur(0); } }
+
+/* ---------- ۴) Matrix Loader: ۴×۴ نقطه، dir=ltr تا شاخص ستون فیزیکی بماند ---------- */
+.mx { display: inline-grid; grid-template-columns: repeat(4, auto); gap: var(--mx-gap, 5px); direction: ltr; padding: 10px; border-radius: 18px; background: #fff; box-shadow: var(--shadow-lg); }
+.mx i { width: var(--mx-dot, 7px); height: var(--mx-dot, 7px); border-radius: 50%; background: var(--primary); animation: matrix-pulse 1200ms ease-in-out infinite; }
+@keyframes matrix-pulse { 0%, 45%, 100% { background-color: rgba(109, 40, 217, .22); transform: scale(.82); } 15% { background-color: var(--primary); transform: scale(1); } }
+.mx[data-accent="accent"] i { animation-name: matrix-pulse-accent; }
+@keyframes matrix-pulse-accent { 0%, 45%, 100% { background-color: rgba(249, 115, 22, .22); transform: scale(.82); } 15% { background-color: var(--accent); transform: scale(1); } }
+.mx[data-rounded="true"] i:nth-child(1), .mx[data-rounded="true"] i:nth-child(4), .mx[data-rounded="true"] i:nth-child(13), .mx[data-rounded="true"] i:nth-child(16) { visibility: hidden; }
+.mx[data-variant="scan"] i:nth-child(4n+1) { animation-delay: 360ms; }
+.mx[data-variant="scan"] i:nth-child(4n+2) { animation-delay: 240ms; }
+.mx[data-variant="scan"] i:nth-child(4n+3) { animation-delay: 120ms; }
+.mx[data-variant="scan"] i:nth-child(4n+4) { animation-delay: 0ms; }
+.mx[data-variant="twinkle"] i:nth-child(1) { animation-delay: 525ms; }
+.mx[data-variant="twinkle"] i:nth-child(2) { animation-delay: 150ms; }
+.mx[data-variant="twinkle"] i:nth-child(3) { animation-delay: 825ms; }
+.mx[data-variant="twinkle"] i:nth-child(4) { animation-delay: 375ms; }
+.mx[data-variant="twinkle"] i:nth-child(5) { animation-delay: 1050ms; }
+.mx[data-variant="twinkle"] i:nth-child(6) { animation-delay: 675ms; }
+.mx[data-variant="twinkle"] i:nth-child(7) { animation-delay: 0ms; }
+.mx[data-variant="twinkle"] i:nth-child(8) { animation-delay: 900ms; }
+.mx[data-variant="twinkle"] i:nth-child(9) { animation-delay: 225ms; }
+.mx[data-variant="twinkle"] i:nth-child(10) { animation-delay: 1125ms; }
+.mx[data-variant="twinkle"] i:nth-child(11) { animation-delay: 450ms; }
+.mx[data-variant="twinkle"] i:nth-child(12) { animation-delay: 750ms; }
+.mx[data-variant="twinkle"] i:nth-child(13) { animation-delay: 975ms; }
+.mx[data-variant="twinkle"] i:nth-child(14) { animation-delay: 75ms; }
+.mx[data-variant="twinkle"] i:nth-child(15) { animation-delay: 600ms; }
+.mx[data-variant="twinkle"] i:nth-child(16) { animation-delay: 300ms; }
+.mx[data-variant="orbit"] i:nth-child(2) { animation-delay: 0ms; }
+.mx[data-variant="orbit"] i:nth-child(3) { animation-delay: 150ms; }
+.mx[data-variant="orbit"] i:nth-child(8) { animation-delay: 300ms; }
+.mx[data-variant="orbit"] i:nth-child(12) { animation-delay: 450ms; }
+.mx[data-variant="orbit"] i:nth-child(15) { animation-delay: 600ms; }
+.mx[data-variant="orbit"] i:nth-child(14) { animation-delay: 750ms; }
+.mx[data-variant="orbit"] i:nth-child(9) { animation-delay: 900ms; }
+.mx[data-variant="orbit"] i:nth-child(5) { animation-delay: 1050ms; }
+.mx[data-variant="orbit"] i:nth-child(1), .mx[data-variant="orbit"] i:nth-child(4), .mx[data-variant="orbit"] i:nth-child(6), .mx[data-variant="orbit"] i:nth-child(7), .mx[data-variant="orbit"] i:nth-child(10), .mx[data-variant="orbit"] i:nth-child(11), .mx[data-variant="orbit"] i:nth-child(13), .mx[data-variant="orbit"] i:nth-child(16) { animation: none; }
+.mx[data-variant="pulse"] i:nth-child(6), .mx[data-variant="pulse"] i:nth-child(7), .mx[data-variant="pulse"] i:nth-child(10), .mx[data-variant="pulse"] i:nth-child(11) { animation-delay: 0ms; }
+.mx[data-variant="pulse"] i:nth-child(1), .mx[data-variant="pulse"] i:nth-child(2), .mx[data-variant="pulse"] i:nth-child(3), .mx[data-variant="pulse"] i:nth-child(4), .mx[data-variant="pulse"] i:nth-child(5), .mx[data-variant="pulse"] i:nth-child(8), .mx[data-variant="pulse"] i:nth-child(9), .mx[data-variant="pulse"] i:nth-child(12), .mx[data-variant="pulse"] i:nth-child(13), .mx[data-variant="pulse"] i:nth-child(14), .mx[data-variant="pulse"] i:nth-child(15), .mx[data-variant="pulse"] i:nth-child(16) { animation-delay: 192ms; }
+.mx[data-variant="wave"] i:nth-child(1) { animation-delay: 300ms; }
+.mx[data-variant="wave"] i:nth-child(2) { animation-delay: 200ms; }
+.mx[data-variant="wave"] i:nth-child(3) { animation-delay: 100ms; }
+.mx[data-variant="wave"] i:nth-child(4) { animation-delay: 0ms; }
+.mx[data-variant="wave"] i:nth-child(5) { animation-delay: 400ms; }
+.mx[data-variant="wave"] i:nth-child(6) { animation-delay: 300ms; }
+.mx[data-variant="wave"] i:nth-child(7) { animation-delay: 200ms; }
+.mx[data-variant="wave"] i:nth-child(8) { animation-delay: 100ms; }
+.mx[data-variant="wave"] i:nth-child(9) { animation-delay: 500ms; }
+.mx[data-variant="wave"] i:nth-child(10) { animation-delay: 400ms; }
+.mx[data-variant="wave"] i:nth-child(11) { animation-delay: 300ms; }
+.mx[data-variant="wave"] i:nth-child(12) { animation-delay: 200ms; }
+.mx[data-variant="wave"] i:nth-child(13) { animation-delay: 600ms; }
+.mx[data-variant="wave"] i:nth-child(14) { animation-delay: 500ms; }
+.mx[data-variant="wave"] i:nth-child(15) { animation-delay: 400ms; }
+.mx[data-variant="wave"] i:nth-child(16) { animation-delay: 300ms; }
+.mx-wrap { display: inline-flex; flex-direction: column; align-items: center; gap: 14px; }
+.mx-label { font-size: .85rem; font-weight: 600; color: var(--muted); }
+/* صفحهٔ لودر (فقط لندینگ): تا آماده شدن اولین رندر؛ motion.js یا انیمیشن CSS (سقف ۲.۵ ثانیه) برمی‌دارد */
+.boot-loader { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: radial-gradient(1200px 600px at 50% 40%, #f5f3ff 0%, #ffffff 60%); animation: boot-out 420ms ease-in 2500ms both; pointer-events: none; }
+.boot-loader.is-done { animation: boot-out 320ms ease-in both; }
+.boot-loader .mx { animation: mx-float 2.4s ease-in-out infinite; }
+@keyframes boot-out { from { opacity: 1; visibility: visible; } to { opacity: 0; visibility: hidden; } }
+@keyframes mx-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
+/* ---------- ۵) Skeleton Reveal: اسکلت و محتوا در یک سلول؛ تعویض با محو/رفع تاری ---------- */
+.sk-wrap { display: grid; }
+.sk-wrap > * { grid-area: 1 / 1; min-width: 0; }
+.sk-skel { display: none; }                                  /* بدون JS: اسکلت نیست، محتوا همان لحظه دیده می‌شود */
+.js .sk-skel { display: block; transition: opacity 400ms ease-in-out, filter 400ms ease-in-out; }
+.js .sk-skel > .sk-pulse { animation: pulse-soft 1.4s ease-in-out infinite; }
+@keyframes pulse-soft { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+.js .sk-wrap.is-loaded .sk-skel { opacity: 0; filter: blur(2px); pointer-events: none; }
+.js .sk-content { opacity: 0; filter: blur(2px); transform: translateY(4px); transition: opacity 400ms ease-in-out, filter 400ms ease-in-out, transform 400ms var(--ease-spring); }
+.js .sk-wrap.is-loaded .sk-content { opacity: 1; filter: blur(0); transform: none; }
+.live-note { display: inline-flex; align-items: center; gap: 6px; }
+.sk-bar { height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%); background-size: 200% 100%; animation: sk-shimmer 1.4s linear infinite; }
+.sk-bar.w-60 { width: 60%; } .sk-bar.w-40 { width: 40%; } .sk-bar.w-80 { width: 80%; }
+.sk-card { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
+.sk-avatar { width: 52px; height: 52px; border-radius: 50%; flex: 0 0 auto; }
+.sk-lines { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+@keyframes sk-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+/* کارت عضو که تازه وارد لیست شده (بدون پرش چیدمان: فقط opacity/transform) */
+.member-card.is-new, .rank-row.is-new { animation: rise-in 360ms var(--ease-expo) both; }
+.member-card.is-leaving { opacity: 0; transform: scale(.96); transition: opacity 220ms ease-in, transform 220ms ease-in; }
+
+/* ---------- ۶) Error Shake: لرزش میرا + حلقهٔ قرمز؛ ورودی فوکوس/مقدارش را از دست نمی‌دهد ---------- */
+@keyframes error-shake { 0% { transform: translateX(0); animation-timing-function: cubic-bezier(.36, .07, .19, .97); } 20% { transform: translateX(8px); animation-timing-function: cubic-bezier(.36, .07, .19, .97); } 40% { transform: translateX(-7px); animation-timing-function: cubic-bezier(.36, .07, .19, .97); } 60% { transform: translateX(5px); animation-timing-function: cubic-bezier(.36, .07, .19, .97); } 80% { transform: translateX(-3px); animation-timing-function: cubic-bezier(.36, .07, .19, .97); } 100% { transform: translateX(0); } }
+.is-shake { animation: error-shake .4s linear; }
+.field input, .field select, .field textarea, .inline-row input { transition: border-color 150ms ease-in, box-shadow 280ms ease-out; }
+.field.has-error input, .field.has-error select, .field.has-error textarea { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger), 0 0 0 4px rgba(220, 38, 38, .18); }
+.field-error-msg { color: var(--danger); font-size: .8rem; font-weight: 600; opacity: 0; visibility: hidden; transition: opacity 150ms ease-in, visibility 0s linear 150ms; }
+.field.has-error .field-error-msg { opacity: 1; visibility: visible; transition: opacity 150ms ease-in; }
+.auth-card .form-error { animation: rise-in 220ms var(--ease-expo) both; }
+
+/* ---------- ۷) Animated Tabs (کامپوننت مشترک: views/components/tabs.php + assets/js/tabs.js)
+   الهام‌گرفته از الگوی Animated Tabs: نشانگر لغزان با inset-inline-start و width (پشتیبانی کامل RTL)،
+   بدون جهش در اولین رندر (transition فقط پس از .is-ready فعال می‌شود)، هویت بصری روشن با توکن‌های طراحی
+   (--tab-pill-bg و --surface-2 برای سازگاری با تم روشن و تاریک)، و اسکلت اسکرول نرم در موبایل. ---------- */
+.tabs-animated { --tab-pill-bg: var(--surface); position: relative; max-width: 100%; -webkit-tap-highlight-color: transparent; }
+.tabs-slide { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 4px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; isolation: isolate; }
+.tabs-slide::before { content: ''; position: absolute; top: 4px; bottom: 4px; width: var(--tab-w, calc((100% - 8px) / var(--tab-n, 2))); inset-inline-start: var(--tab-x, calc(4px + var(--tab-i, 0) * (100% - 8px) / var(--tab-n, 2))); background: var(--tab-pill-bg); border-radius: 999px; box-shadow: var(--shadow-sm), inset 0 0 0 1px rgba(109, 40, 217, .08); pointer-events: none; z-index: -1; }
+.tabs-slide.is-ready::before { transition: inset-inline-start 260ms var(--ease-expo), width 260ms var(--ease-expo); }
+.tabs-slide > .tab, .tabs-slide > .seg { position: relative; z-index: 1; justify-content: center; gap: 6px; border: 0; margin: 0; border-radius: 999px; padding: 9px 14px; min-width: 0; color: var(--muted); font-weight: 600; transition: color 180ms var(--ease), transform 120ms var(--ease); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; user-select: none; }
+.tabs-slide > .tab:hover:not(.is-active), .tabs-slide > .seg:hover:not(.is-active) { color: var(--text); }
+.tabs-slide > .tab:active, .tabs-slide > .seg:active { transform: scale(.98); }
+.tabs-slide > .tab .icon, .tabs-slide > .seg .icon { width: 16px; height: 16px; flex: 0 0 auto; transition: color 180ms var(--ease), transform 180ms var(--ease); }
+.tabs-slide > .tab-label, .tabs-slide > .tab > .tab-label { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tabs-slide > .tab.is-active, .tabs-slide > .seg.is-active { background: transparent; box-shadow: none; color: var(--primary); font-weight: 700; }
+.tabs-slide > .tab.is-active .icon, .tabs-slide > .seg.is-active .icon { color: var(--primary); }
+.tabs-slide > .tab .tab-count { transition: background 180ms var(--ease), color 180ms var(--ease); }
+.tabs-slide > .tab.is-active .tab-count { background: var(--primary-soft); color: var(--primary); }
+.tabs-slide > .tab:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: 999px; }
+.tabs-underline > .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 10px 10px 0 0; }
+.tabs-underline { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; border-bottom: 1px solid var(--border); }
+.tabs-underline::after { content: ''; position: absolute; bottom: -1px; height: 3px; width: var(--tab-w, calc(100% / var(--tab-n, 2))); inset-inline-start: var(--tab-x, calc(var(--tab-i, 0) * 100% / var(--tab-n, 2))); background: var(--grad-accent, var(--accent)); border-radius: 3px 3px 0 0; pointer-events: none; }
+.tabs-underline.is-ready::after { transition: inset-inline-start 260ms var(--ease-expo), width 260ms var(--ease-expo); }
+.tabs-underline > .tab { position: relative; justify-content: center; gap: 6px; border: 0; margin: 0; padding: 11px 14px 12px; min-width: 0; color: var(--muted); font-weight: 600; transition: color 180ms var(--ease), background 180ms var(--ease); border-radius: 10px 10px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; user-select: none; }
+.tabs-underline > .tab:hover:not(.is-active) { color: var(--text); background: rgba(109, 40, 217, .04); }
+.tabs-underline > .tab .icon { width: 16px; height: 16px; flex: 0 0 auto; transition: color 180ms var(--ease); }
+.tabs-underline > .tab.is-active { color: var(--accent-dark); font-weight: 700; }
+.tabs-underline > .tab.is-active .icon { color: var(--accent); }
+.tabs-underline > .tab.is-active .tab-count { background: var(--accent-soft); color: var(--accent-dark); }
+/* پنل تب: ورود نرم و کوتاه (فقط transform/opacity)؛ ارتفاعِ موقتِ ظرف توسط tabs.js تنظیم می‌شود تا محتوا نپرد */
+.tab-panel { min-width: 0; }
+.tab-panel[hidden] { display: none !important; }
+.tab-panel.is-entering { animation: tab-in 220ms var(--ease-expo) both; }
+@keyframes tab-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+.tab-panel-loading { padding: 10px 0; }
+/* سازگاری کامل تب‌های متحرک با تم تاریک (خودکار سیستم و صریح data-theme="dark") */
+@media (prefers-color-scheme: dark) {
+  .landing .tabs-animated, [data-theme="auto"] .tabs-animated { --tab-pill-bg: var(--surface-3, #2a2544); }
+}
+[data-theme="dark"] {
+  --bg: #0f0d1a; --surface: #171428; --surface-2: #1f1b33; --surface-3: #2a2544; --track: #241f3a;
+  --border: #2c2745; --line: #2c2745; --border-strong: #3a3360; --text: #f1eefc; --text-2: #cfc9e6; --muted: #9b94b8;
+  --primary: #a78bfa; --primary-600: #c4b5fd; --primary-soft: rgba(139, 92, 246, .22); --accent-dark: #fb923c; --accent-soft: rgba(249, 115, 22, .18);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, .5);
+}
+[data-theme="dark"] .tabs-animated { --tab-pill-bg: var(--surface-3); }
+[data-theme="dark"] .tabs-slide::before { box-shadow: var(--shadow-sm), inset 0 0 0 1px rgba(167, 139, 250, .18); }
+[data-theme="dark"] .tabs-underline > .tab:hover:not(.is-active) { background: rgba(167, 139, 250, .08); }
+/* موبایل: تب‌های زیاد (تنظیمات/مدیریت/بازه) به‌جای فشرده‌شدن، افقی اسکرول می‌شوند و نشانگر با اندازهٔ واقعی می‌ماند */
+@media (max-width: 720px) {
+  .tabs-slide, .tabs-underline { grid-auto-columns: max-content; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .tabs-slide::-webkit-scrollbar, .tabs-underline::-webkit-scrollbar { display: none; }
+  .tabs-slide > .tab { padding: 8px 12px; }
+  .tabs-underline > .tab { padding: 10px 12px 11px; }
+  .tabs-slide > .tab-label, .tabs-underline > .tab-label { white-space: nowrap; }
+}
+
+/* ---------- Toast: آیکون، متن، دکمهٔ عملیات، خروج نرم ---------- */
+.toasts { position: fixed; bottom: 18px; inset-inline-start: 18px; z-index: 900; display: flex; flex-direction: column; gap: 10px; max-width: min(380px, calc(100vw - 36px)); pointer-events: none; }
+.toast { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 14px; background: #1e1b2e; color: #fff; font-size: .9rem; box-shadow: var(--shadow-lg); pointer-events: auto; animation: toast-in 260ms var(--ease-expo) both; border-inline-start: 4px solid var(--primary); }
+.toast .icon-wrap { display: inline-flex; flex: 0 0 auto; margin-top: 1px; }
+.toast .icon { width: 18px; height: 18px; }
+.toast .toast-text { flex: 1; min-width: 0; line-height: 1.5; }
+.toast-success { border-inline-start-color: #22c55e; } .toast-success .icon { color: #4ade80; }
+.toast-error { border-inline-start-color: #ef4444; } .toast-error .icon { color: #f87171; }
+.toast-info { border-inline-start-color: #a78bfa; } .toast-info .icon { color: #c4b5fd; }
+.toast-warn { border-inline-start-color: #f59e0b; } .toast-warn .icon { color: #fbbf24; }
+.toast-action { flex: 0 0 auto; align-self: center; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .14); color: #fff; font-weight: 700; font-size: .82rem; transition: background .15s; }
+.toast-action:hover { background: rgba(255, 255, 255, .24); color: #fff; }
+.toast-close { flex: 0 0 auto; color: rgba(255, 255, 255, .6); padding: 2px; border-radius: 6px; }
+.toast-close:hover { color: #fff; }
+.toast.is-leaving { animation: toast-out 240ms ease-in both; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes toast-out { from { opacity: 1; } to { opacity: 0; transform: translateY(6px); } }
+
+/* ---------- Modal (تأیید عملیات حساس) ---------- */
+.modal-backdrop { position: fixed; inset: 0; z-index: 800; background: rgba(30, 27, 46, .45); backdrop-filter: blur(3px); display: grid; place-items: center; padding: 16px; animation: fade-in .18s ease-out both; }
+.modal { width: min(420px, 100%); background: #fff; border-radius: var(--radius-lg); padding: 22px; box-shadow: var(--shadow-lg); animation: rise-in 240ms var(--ease-expo) both; }
+.modal-icon { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-dark); margin-bottom: 12px; }
+.modal-icon.is-danger { background: var(--danger-soft); color: var(--danger); }
+.modal h3 { font-size: 1.1rem; margin-bottom: 6px; }
+.modal p { color: var(--muted); font-size: .92rem; }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-start; margin-top: 18px; }
+/* راهنمای نصب اپ (SN.installGuide) */
+.install-guide { width: min(480px, 100%); }
+.install-steps { margin: 12px 0 0; padding-inline-start: 22px; display: grid; gap: 8px; color: var(--text); font-size: .92rem; line-height: 1.7; }
+.install-steps li::marker { color: var(--primary); font-weight: 700; }
+.install-note { margin-top: 12px; padding: 8px 12px; border-radius: var(--radius); background: var(--surface-2); font-size: .84rem !important; }
+/* دکمهٔ نصب وقتی اپ نصب شده */
+[data-install-btn].is-installed, [data-install-btn][disabled] { opacity: .72; cursor: default; transform: none !important; }
+/* مرورگر پنجرهٔ نصب را آماده کرد: دکمه کمی برجسته می‌شود */
+[data-install-btn].is-ready { border-color: var(--primary); color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft, #ede9fe); }
+.btn-primary.is-ready, .btn-accent.is-ready { color: #fff; }
+.install-guide .btn[disabled] { opacity: .6; cursor: progress; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- وضعیت شبکه (آفلاین/آنلاین) ---------- */
+.net-banner { position: fixed; top: 0; inset-inline: 0; z-index: 950; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 14px; font-size: .85rem; font-weight: 600; color: #fff; background: #b45309; box-shadow: var(--shadow); animation: net-in 260ms var(--ease-expo) both; }
+.net-banner.is-online { background: #15803d; }
+.net-banner .icon { width: 16px; height: 16px; }
+@keyframes net-in { from { transform: translateY(-100%); } to { transform: none; } }
+body.is-offline { --live-dim: .6; }
+
+/* ---------- دکمهٔ در حال کار ---------- */
+.btn.is-busy { position: relative; color: transparent !important; pointer-events: none; }
+.btn.is-busy::after { content: ''; position: absolute; width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .5); border-top-color: #fff; animation: spin .7s linear infinite; }
+.btn-ghost.is-busy::after, .btn-ghost.is-busy { color: transparent !important; }
+.btn-ghost.is-busy::after { border-color: rgba(109, 40, 217, .3); border-top-color: var(--primary); }
+.btn:active { transform: scale(.98); }
+.pressable { transition: transform 120ms var(--ease); }
+.pressable:active { transform: scale(.97); }
+
+/* ---------- احترام به prefers-reduced-motion: همه‌چیز فوری و بی‌حرکت ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .js [data-reveal], .js .lr-in, .js .tr-in, .js .line-grow { opacity: 1 !important; transform: none !important; clip-path: none !important; }
+  .js .sk-content { opacity: 1; filter: none; transform: none; }
+  .js .sk-skel { display: none; }
+  .boot-loader { display: none; }
+  .tab-panel.is-entering { animation: none; }
+}

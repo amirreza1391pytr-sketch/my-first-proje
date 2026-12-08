@@ -1,6 +1,6 @@
 <?php
 /**
- * Study Nest — بررسی استقرار روی هاست (deploy check)
+ * DarsBox — بررسی استقرار روی هاست (deploy check)
  * ---------------------------------------------------------------------------
  * وقتی «File Manager فایل را نشان می‌دهد ولی سایت ۴۰۴ می‌دهد» یا صفحه سیاه/ناقص است،
  * این فایل را کنار index.html در htdocs/ بگذار و در مرورگر باز کن:
@@ -62,7 +62,7 @@ $section = function (string $title, string $rel, array $expect, bool $compact = 
     $out('');
 };
 
-$out('== Study Nest — deploy check ==');
+$out('== DarsBox — deploy check ==');
 $out('web root (DOCUMENT_ROOT): ' . $mask((string)(($_SERVER['DOCUMENT_ROOT'] ?? '') !== '' ? $_SERVER['DOCUMENT_ROOT'] : '(not set in CLI)')));
 $out('this file is in:          ' . $mask($root));
 $out('index.html next to me:    ' . (is_file("$root/index.html") ? 'yes ✓' : 'NO ✗  → put deploy-check.php in htdocs/ next to index.html'));

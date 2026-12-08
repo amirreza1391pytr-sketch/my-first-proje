@@ -1,0 +1,130 @@
+/* =====================================================================================================
+   DarsBox — پنل مدیریت مقالات (مرحلهٔ ۵): فهرست، فیلترها، فرم مقاله، ویرایشگر متن، پیش‌نمایش
+   توکن‌ها فقط از variables.css؛ جهت‌ها با ویژگی‌های منطقی (RTL)؛ حرکت ۱۵۰–۳۰۰ms و خاموش در reduced-motion.
+   ===================================================================================================== */
+
+/* ---------------------------------------------------------------- فهرست */
+.admin-articles-page .art-admin .card-head { flex-wrap: wrap; }
+.art-head-actions { flex-wrap: wrap; justify-content: flex-end; }
+.art-warn { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--text-2); font-size: .86rem; }
+.art-warn .icon { width: 18px; height: 18px; flex: none; }
+.art-warn code { direction: ltr; display: inline-block; }
+.art-status-tabs { margin-bottom: 12px; }
+.art-filters { display: grid; grid-template-columns: minmax(0, 1fr) 200px 200px auto auto; gap: 10px; align-items: center; margin-bottom: 14px; }
+.art-filters input, .art-filters select { min-height: 42px; }
+.art-filters .btn { min-height: 42px; white-space: nowrap; }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.art-table th, .art-table td { padding: 10px 10px; }
+.art-table td.nowrap, .art-table th.nowrap { white-space: nowrap; }
+.art-cell-title { display: flex; align-items: center; gap: 12px; min-width: 260px; }
+.art-cover { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 72px; height: 48px; border-radius: var(--radius-sm); overflow: hidden; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+.art-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.art-cover.is-empty .icon { width: 20px; height: 20px; opacity: .6; }
+.art-title-wrap { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.art-title { font-weight: 700; color: var(--text); text-decoration: none; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.art-title:hover { color: var(--primary); }
+.art-slug { direction: ltr; text-align: end; font-size: .74rem; opacity: .8; }
+.art-actions { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+.art-actions form { display: inline-flex; }
+.art-actions .icon-btn { width: 36px; height: 36px; }
+.art-actions .icon-btn .icon { width: 17px; height: 17px; }
+.art-actions .icon-btn.is-danger:hover { background: var(--danger-soft); color: var(--danger); }
+.art-list-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.art-summary { margin: 0; }
+
+/* ---------------------------------------------------------------- فرم */
+.art-form-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.art-form-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+.art-main, .art-side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.art-side { position: sticky; top: calc(var(--topbar-h) + 18px); }
+.art-form.is-busy { opacity: .7; pointer-events: none; transition: opacity var(--ease); }
+.art-slug-row { align-items: center; gap: 6px; }
+.art-slug-row input { direction: ltr; text-align: left; }
+.art-slug-prefix { font-size: .85rem; white-space: nowrap; direction: ltr; }
+.art-form .field .error { display: block; }
+.art-submit { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.art-submit .btn { flex: 1 1 auto; }
+.art-form-msg { display: none; margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-sm); font-size: .86rem; font-weight: 600; }
+.art-form-msg.is-success { display: block; background: var(--success-soft); color: #166534; }
+.art-form-msg.is-error { display: block; background: var(--danger-soft); color: var(--danger); }
+.art-form-msg.is-loading { display: flex; align-items: center; gap: 8px; background: var(--surface-2); color: var(--text-2); }
+.art-preview-row { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+.art-cover-box { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); margin-bottom: 12px; display: flex; align-items: center; justify-content: center; }
+.art-cover-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.art-cover-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--muted); font-size: .82rem; }
+.art-cover-empty .icon { width: 28px; height: 28px; opacity: .6; }
+.art-cover-box.is-removing img { opacity: .3; filter: grayscale(1); transition: opacity var(--ease); }
+.art-remove-cover { margin-top: 4px; font-size: .86rem; }
+
+/* ---------------------------------------------------------------- ویرایشگر متن (contenteditable + textarea) */
+.editor { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; transition: box-shadow var(--ease), border-color var(--ease); }
+.editor:focus-within { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-ring); }
+/* بدون JS: فقط textarea (محتوای contenteditable ارسال نمی‌شود)؛ با JS کلاس is-enhanced ویرایشگر واقعی را نشان می‌دهد */
+.editor-toolbar, .editor-area, .editor-foot, .editor-upload { display: none; }
+.editor.is-enhanced .editor-toolbar { display: flex; }
+.editor.is-enhanced .editor-area { display: block; }
+.editor.is-enhanced .editor-foot { display: flex; }
+.editor.is-enhanced .editor-source { display: none; }
+.editor.is-enhanced .editor-upload:not([hidden]) { display: inline-flex; }
+.editor-toolbar { flex-wrap: wrap; align-items: center; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+.ed-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 36px; padding: 0 10px; border-radius: var(--radius-sm); border: 1px solid transparent; background: transparent; color: var(--text-2); font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer; transition: background var(--ease), color var(--ease), border-color var(--ease); }
+.ed-btn:hover { background: var(--surface); color: var(--text); border-color: var(--border); }
+.ed-btn:active { transform: translateY(1px); }
+.ed-btn.is-active { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+.ed-btn .icon { width: 17px; height: 17px; }
+.ed-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.ed-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+.editor-area { min-height: 380px; padding: 18px 20px 26px; outline: none; line-height: 1.9; font-size: 1rem; color: var(--text); }
+.editor-area:empty::before { content: attr(data-placeholder); color: var(--muted); pointer-events: none; }
+.editor-area img { max-width: 100%; height: auto; border-radius: 10px; display: block; margin: 14px auto; }
+.editor-area a { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.editor-area blockquote { margin: 14px 0; padding: 10px 16px; border-inline-start: 4px solid var(--accent); background: var(--accent-soft); border-radius: 10px; color: var(--text-2); }
+.editor-area hr { border: 0; border-top: 1px solid var(--line); margin: 22px 0; }
+.editor-area h2, .editor-area h3 { line-height: 1.5; margin: 22px 0 8px; }
+.editor-area h2 { font-size: 1.3rem; }
+.editor-area h3 { font-size: 1.1rem; }
+.editor-area ul, .editor-area ol { padding-inline-start: 26px; margin: 8px 0; }
+.editor-area li { margin: 4px 0; }
+.editor-area p { margin: 0 0 12px; }
+.editor-area a.art-img-link { border: 0; }
+.editor-foot { align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-top: 1px solid var(--line); background: var(--surface-2); }
+.editor-foot code { direction: ltr; display: inline-block; }
+.editor-upload { position: absolute; inset-inline-end: 12px; bottom: 44px; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-sm); font-size: .82rem; color: var(--text-2); }
+.editor { position: relative; }
+.spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--primary); animation: art-spin .7s linear infinite; }
+@keyframes art-spin { to { transform: rotate(360deg); } }
+
+/* ---------------------------------------------------------------- پیش‌نمایش */
+.art-preview-card { animation: art-fade-in .25s var(--ease); }
+.art-preview-body { max-height: 70vh; overflow: auto; padding-inline-end: 6px; }
+.admin-article-preview .art-preview-banner { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--text-2); font-size: .86rem; }
+.admin-article-preview .art-preview-banner .icon { width: 18px; height: 18px; flex: none; }
+.admin-article-preview .article-page { padding-bottom: 40px; }
+@keyframes art-fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------------------------------------------------------------- واکنش‌گرا */
+@media (max-width: 1280px) {
+  .art-form-grid { grid-template-columns: minmax(0, 1fr) 300px; }
+  .art-filters { grid-template-columns: minmax(0, 1fr) 180px 180px auto auto; }
+}
+@media (max-width: 1024px) {
+  .art-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .art-side { position: static; }
+  .art-filters { grid-template-columns: minmax(0, 1fr) 1fr 1fr; }
+  .art-filters .btn { grid-column: auto; }
+}
+@media (max-width: 720px) {
+  .art-filters { grid-template-columns: minmax(0, 1fr); }
+  .art-filters .btn { width: 100%; }
+  .art-head-actions { justify-content: stretch; }
+  .art-head-actions .btn { flex: 1 1 auto; }
+  .art-cell-title { min-width: 200px; }
+  .art-col-created, .art-col-updated { display: none; }
+  .editor-area { min-height: 280px; padding: 14px; }
+  .art-submit .btn { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .art-preview-card { animation: none; }
+  .spin { animation: none; border-top-color: var(--primary); }
+  .editor, .art-form, .ed-btn { transition: none; }
+}

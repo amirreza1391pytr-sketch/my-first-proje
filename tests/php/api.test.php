@@ -1,6 +1,6 @@
 <?php
 /**
- * Study Nest — تست منطق API (بدون MySQL؛ با SQLite در حافظه)
+ * DarsBox — تست منطق API (بدون MySQL؛ با SQLite در حافظه)
  * اجرا:   php tests/php/api.test.php            (نیاز به افزونهٔ pdo_sqlite)
  * همین فایل با PHP 8.0 (WebAssembly) هم اجرا شده است. هیچ فایلی از پروژه تغییر نمی‌کند.
  */

@@ -1,6 +1,6 @@
 <?php
 /**
- * Study Nest — نصب جداول از مرورگر (بدون نیاز به phpMyAdmin)
+ * DarsBox — نصب جداول از مرورگر (بدون نیاز به phpMyAdmin)
  *   api/install/?key=<TEST_KEY از config.php>     (شکل قدیمی: api/install.php?key=…)
  * schema.sql را اجرا می‌کند (فقط CREATE TABLE IF NOT EXISTS → هیچ داده‌ای حذف/تغییر نمی‌شود؛ قابل تکرار).
  */
@@ -31,10 +31,10 @@ try {
 $pass = count($done); $total = $pass + count($errors);
 header('Content-Type: text/html; charset=utf-8');
 ?><!doctype html>
-<html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>Study Nest — نصب جداول</title>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>DarsBox — نصب جداول</title>
 <style>body{font-family:Tahoma,sans-serif;background:#0f172a;color:#e2e8f0;padding:24px;line-height:1.8}h1{font-size:20px}code{background:#1e293b;padding:2px 6px;border-radius:6px;direction:ltr;display:inline-block}.ok{color:#34d399}.bad{color:#f87171}.muted{color:#94a3b8}li{margin:2px 0}a{color:#67e8f9}</style></head>
 <body>
-<h1>📦 نصب جداول Study Nest</h1>
+<h1>📦 نصب جداول DarsBox</h1>
 <p>نتیجه: <b class="<?= $ok ? 'ok' : 'bad' ?>"><?= $ok ? 'انجام شد ✅' : 'خطا ❌' ?></b> — <?= $pass ?> از <?= $total ?> دستور موفق</p>
 <p class="muted"><?= htmlspecialchars($info, ENT_QUOTES, 'UTF-8') ?></p>
 <?php if ($done): ?><h2>جدول‌هایی که ساخته/موجود بودند (<?= count($done) ?>)</h2><ul><?php foreach ($done as $t): ?><li><code><?= htmlspecialchars($t, ENT_QUOTES, 'UTF-8') ?></code></li><?php endforeach; ?></ul><?php endif; ?>

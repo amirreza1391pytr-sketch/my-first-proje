@@ -1,7 +1,7 @@
 <?php
 if (!defined('SN_API')) { http_response_code(403); exit('Forbidden'); }
 /**
- * Study Nest — لایهٔ دسترسی به داده (PDO)
+ * DarsBox — لایهٔ دسترسی به داده (PDO)
  * همهٔ توابع $db را صریح می‌گیرند تا با MySQL واقعی و همچنین SQLite (تست محلی) کار کنند.
  * SQLها فقط ANSI/مشترک هستند (بدون NOW()، ON DUPLICATE KEY، …) تا روی MySQL 5.7+/MariaDB هاست اشتراکی اجرا شوند.
  */
@@ -180,7 +180,7 @@ function sn_rate(?PDO $db, string $bucket, int $max, int $windowSec, bool $count
     } catch (PDOException $e) {
         if ((string)$e->getCode() === '42S02' || stripos($e->getMessage(), 'no such table') !== false) {
             try { sn_q($db, "CREATE TABLE IF NOT EXISTS $t (bucket VARCHAR(190) NOT NULL, hits INT NOT NULL DEFAULT 1, window_start INT NOT NULL, PRIMARY KEY (bucket))"); } catch (Throwable $e2) { /* */ }
-        } else { error_log('Study Nest rate: ' . $e->getMessage()); }
+        } else { error_log('DarsBox rate: ' . $e->getMessage()); }
         return true;
     }
 }

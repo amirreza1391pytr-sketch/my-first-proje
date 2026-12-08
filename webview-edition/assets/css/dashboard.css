@@ -1,0 +1,81 @@
+/* =====================================================================================
+   DarsBox — داشبورد: نوار اطلاعات، هدف روزانه، کارت‌های اتاق (تصویردار)، برترین‌ها
+   ===================================================================================== */
+.dash-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.dash-toolbar .search { max-width: 760px; }
+.toolbar-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.info-bar { display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 18px; border-radius: 16px; background: linear-gradient(90deg, #f5f3ff 0%, #eef2ff 100%); color: #4c1d95; font-size: .88rem; }
+.info-quote { flex: 1 1 260px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.info-quote .icon { width: 16px; height: 16px; color: var(--accent); flex: 0 0 auto; }
+.info-meta { display: flex; gap: 14px; margin-inline-start: auto; font-size: .78rem; color: #6d5bd0; white-space: nowrap; flex-wrap: wrap; }
+.info-meta .icon { width: 14px; height: 14px; vertical-align: -2px; margin-inline-end: 3px; }
+.info-action { width: 36px; height: 36px; border-radius: 50%; background: #fff; border: 1px solid #ddd6fe; display: grid; place-items: center; color: var(--primary); flex: 0 0 auto; transition: all .15s var(--ease); }
+.info-action:hover { background: var(--primary); color: #fff; }
+.info-action .icon { width: 18px; height: 18px; }
+.goal-strip { display: grid; grid-template-columns: 1fr auto; gap: 10px 20px; align-items: center; padding: 18px 22px; }
+.goal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; grid-column: 1 / -1; }
+.goal-strip .progress { grid-column: 1; height: 12px; }
+.goal-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+/* ---------- ستون‌های داشبورد ---------- */
+.dash-columns { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; align-items: start; }
+.dash-columns-3 { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 14px; align-items: start; }
+.rooms-section { display: flex; flex-direction: column; gap: 12px; }
+.rooms-section .section-head { margin-top: 6px; }
+.rooms-section h3 { font-size: 1rem; }
+.goal-strip { padding: 16px 18px; }
+.goal-strip .card-head { margin-bottom: 10px; }
+.desk-card p { margin-bottom: 10px; }
+.top-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.top-row:last-child { border-bottom: 0; }
+.top-row .rank { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); font-weight: 800; font-size: .85rem; }
+.top-row.is-first .rank { background: var(--grad-accent); color: #fff; }
+.top-row .name { flex: 1; font-weight: 600; }
+.top-row .min { color: var(--muted); font-weight: 600; }
+.notice-inline { margin-bottom: 4px; }
+
+/* ---------- آمار ---------- */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.stat-card { display: flex; align-items: center; gap: 12px; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.stat-icon { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--surface-2); color: var(--primary); flex: 0 0 auto; }
+.stat-card.is-highlight .stat-icon { background: var(--grad-primary); color: #fff; }
+.stat-body { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+.stat-label { font-size: .8rem; color: var(--muted); }
+.stat-value { font-size: 1.05rem; font-weight: 800; }
+.stat-value.is-empty { color: var(--muted); font-weight: 600; font-size: .95rem; }
+.admin-stats .stat-card { padding: 18px; }
+
+/* ---------- تب‌های داشبورد (کامپوننت مشترک) و پنل‌ها ---------- */
+.dash-tabs { margin-top: 2px; }
+.tab-panels { display: flex; flex-direction: column; min-width: 0; }
+.tab-panels > .tab-panel { display: flex; flex-direction: column; gap: 18px; }
+.tab-panels > .tab-panel[hidden] { display: none; }
+/* فیلتر اتاق‌ها در «نمای کلی»: قرصی کوچک‌تر، به اندازهٔ محتوا (نه تمام عرض) */
+.tabs-auto { display: inline-grid; grid-auto-columns: minmax(max-content, auto); width: auto; max-width: 100%; }
+.tabs-sm > .tab { padding: 6px 12px; font-size: .84rem; }
+.rooms-section .section-head > .tabs-animated { flex: 0 1 auto; }
+.stat-card .stat-sub { display: block; font-size: .74rem; }
+/* ---------- نمودار میله‌ای افقی (تفکیک نوع مطالعه) ---------- */
+.hbars { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 0; }
+.hbars li { display: grid; grid-template-columns: 72px 1fr auto; gap: 10px; align-items: center; font-size: .86rem; }
+.hbar-label { color: var(--text-2); font-weight: 600; white-space: nowrap; }
+.hbar-track { display: block; height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.hbar { display: block; height: 100%; border-radius: 999px; background: var(--grad-primary); transition: width .6s var(--ease); }
+.hbars li:nth-child(2) .hbar { background: var(--grad-accent); }
+.hbars li:nth-child(3) .hbar { background: linear-gradient(135deg, #22c55e, #16a34a); }
+.hbars li:nth-child(4) .hbar { background: linear-gradient(135deg, #0ea5e9, #0369a1); }
+.hbars li:nth-child(5) .hbar { background: linear-gradient(135deg, #ec4899, #be185d); }
+.hbar-value { font-size: .82rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kv ul.hbars { margin: 4px 0 0; }
+/* ---------- فهرست فعالیت‌ها (اعلان‌های اخیر در داشبورد) ---------- */
+.activity-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.activity-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); border-inline-start: 3px solid transparent; }
+.activity-row.is-unread { background: var(--primary-soft); border-inline-start-color: var(--primary); }
+.activity-main { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; color: var(--text); }
+.activity-main:hover { color: var(--text); }
+.activity-main .notif-ic { display: inline-flex; color: var(--primary); flex: 0 0 auto; margin-top: 2px; }
+.activity-main .notif-ic .icon { width: 18px; height: 18px; }
+.activity-body { display: flex; flex-direction: column; min-width: 0; line-height: 1.5; }
+.activity-body strong { font-size: .9rem; }
+.activity-body span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.activity-body small { font-size: .72rem; }
+.table-wrap { overflow-x: auto; }

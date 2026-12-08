@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- DarsBox (درس باکس) — نشان: کاشی گردش‌دار با گرادیان بنفش→نارنجی و کتابِ باز -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7c3aed"/>
+      <stop offset=".55" stop-color="#6d28d9"/>
+      <stop offset="1" stop-color="#f97316"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#g)"/>
+  <path d="M14 22.5c6-2.6 11.3-2.4 18 1.6v25c-6.7-4-12-4.2-18-1.6z" fill="#fff" fill-opacity=".96"/>
+  <path d="M50 22.5c-6-2.6-11.3-2.4-18 1.6v25c6.7-4 12-4.2 18-1.6z" fill="#fff" fill-opacity=".82"/>
+  <path d="M32 24.1v25" stroke="#6d28d9" stroke-opacity=".35" stroke-width="1.6"/>
+  <circle cx="46" cy="15" r="5" fill="#fff" fill-opacity=".9"/>
+</svg>

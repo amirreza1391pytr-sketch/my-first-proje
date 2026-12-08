@@ -1,0 +1,39 @@
+/* =====================================================================================
+   DarsBox — صفحات ورود/ثبت‌نام و چیدمان «ساده» (نصب، خطا)
+   ===================================================================================== */
+.bare { background: var(--bg); }
+.auth-wrap { min-height: 100vh; display: grid; grid-template-columns: 1.05fr 1fr; }
+.auth-brand { position: relative; padding: 48px clamp(24px, 5vw, 72px); color: #fff; background: radial-gradient(1200px 600px at 80% -10%, #a78bfa 0%, transparent 60%), radial-gradient(900px 500px at 10% 110%, #fb923c 0%, transparent 55%), linear-gradient(160deg, #4c1d95 0%, #2e1065 100%); display: flex; align-items: center; overflow: hidden; }
+.auth-brand::after { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgba(255, 255, 255, .12) 1px, transparent 1px); background-size: 22px 22px; opacity: .5; mask-image: linear-gradient(180deg, transparent, #000); }
+.auth-brand-inner { position: relative; z-index: 1; max-width: 520px; display: flex; flex-direction: column; gap: 16px; }
+.auth-logo { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .25); color: #fff; }
+.auth-logo .icon { width: 28px; height: 28px; }
+.auth-brand h1 { font-size: 2.2rem; font-weight: 800; color: #fff; }
+.auth-tagline { color: rgba(255, 255, 255, .82); font-size: 1rem; }
+.quote-card { margin: 10px 0 0; padding: 18px 22px; border-radius: 18px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .18); backdrop-filter: blur(6px); }
+.quote-card blockquote { margin: 0; font-size: 1.05rem; font-weight: 600; line-height: 1.8; color: #fff; }
+.quote-card figcaption { margin-top: 8px; font-size: .78rem; color: rgba(255, 255, 255, .65); }
+.auth-features { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.auth-features li { display: flex; align-items: center; gap: 10px; color: rgba(255, 255, 255, .88); }
+.auth-features .icon { width: 18px; height: 18px; color: #fdba74; }
+.auth-card { display: flex; flex-direction: column; justify-content: center; padding: 48px clamp(20px, 5vw, 72px); background: #fff; }
+.auth-card h2 { font-size: 1.6rem; margin-top: 10px; }
+.auth-card .form { margin-top: 18px; }
+.auth-tabs { align-self: flex-start; width: min(100%, 320px); margin-bottom: 6px; }   /* ورود ↔ ثبت‌نام: کامپوننت مشترک tabs-slide (حالت پیوند) */
+.auth-wrap > * { min-width: 0; }   /* جلوگیری از سرریز افقی در موبایل */
+.auth-alt { margin-top: 16px; color: var(--muted); font-size: .9rem; }
+.auth-alt a { font-weight: 700; }
+.bare .error-page { min-height: 100vh; }
+.bare .form { max-width: 100%; }
+
+/* ---- نصب‌کننده ---- */
+.install-log pre { direction: ltr; text-align: left; background: #1e1b2e; color: #e9e6f2; padding: 12px 14px; border-radius: 12px; font-size: .76rem; line-height: 1.6; overflow: auto; max-height: 260px; white-space: pre-wrap; word-break: break-all; margin: 8px 0 0; }
+.install-wrap { max-width: 1100px; margin: 0 auto; padding: 32px 18px; display: flex; flex-direction: column; gap: 20px; }
+.install-head { text-align: center; }
+.install-status { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+.install-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; align-items: start; }
+.install-actions { display: flex; gap: 10px; margin-top: 12px; }
+.report-list { display: flex; flex-direction: column; gap: 6px; }
+.report-list pre { background: var(--surface-2); padding: 10px; border-radius: 10px; overflow: auto; direction: ltr; font-size: .8rem; }
+.install-report { border-color: #ddd6fe; background: linear-gradient(135deg, #faf8ff, #fff); }
+.bare .card { background: #fff; }

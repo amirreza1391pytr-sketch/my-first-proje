@@ -6,3 +6,17 @@ studynest.db.key
 # اطلاعات اتصال دیتابیس — هرگز commit نمی‌شود
 api/config.php
 assets/js/config.js
+# DarsBox v2 — فایل‌های حساس/تولیدشده
+config/database.php
+sn-config/
+uploads/avatars/*
+!uploads/avatars/.htaccess
+!uploads/avatars/index.html
+uploads/articles/*
+!uploads/articles/.htaccess
+!uploads/articles/index.html
+storage/logs/*.log
+
+# jsdom behavioral test fixtures + deps
+tests/js/fixtures/
+tests/js/node_modules/
