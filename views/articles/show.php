@@ -13,7 +13,7 @@ $shareUrl = $a->permalink(); $shareTitle = (string)$a->title;
 $showToc = ArticleContent::tocUsable($toc);
 ?>
 <div class="page article-page" data-page="articles" data-article="<?= e((string)$a->slug) ?>">
-  <?php if (!empty($guest)): ?><?= View::partial('articles/_guest_bar') ?><?php endif; ?>
+  <?= View::partial('articles/_guest_bar') ?>
 
   <nav class="article-crumbs" aria-label="مسیر صفحه">
     <a class="back-link" href="<?= e(url('/articles')) ?>"><?= icon('arrow-right') ?>همهٔ مقالات</a>

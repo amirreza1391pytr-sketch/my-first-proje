@@ -28,32 +28,36 @@ $statCards = [
     <div class="profile-main">
       <div class="profile-head">
         <span class="profile-handle" dir="ltr">@<?= e($profile->username) ?></span>
-        <?php if ($is_me): ?><a class="icon-btn round-soft" href="<?= e(url('/settings?s=profile')) ?>" title="تنظیمات پروفایل" aria-label="تنظیمات پروفایل"><?= icon('settings') ?></a><?php endif; ?>
+        <?php if ($is_me): ?><a class="icon-btn round-soft" href="<?= e(url('/settings?s=account')) ?>" title="تنظیمات پروفایل" aria-label="تنظیمات پروفایل"><?= icon('settings') ?></a><?php endif; ?>
       </div>
       <?= \App\Core\View::partial('components/tabs', ['tabs' => [
-          ['id' => 'analysis', 'label' => 'تحلیل‌گر', 'icon' => 'chart', 'href' => $tabLink('analysis'), 'active' => $tab === 'analysis'],
-          ['id' => 'achievements', 'label' => 'دستاوردها', 'icon' => 'award', 'href' => $tabLink('achievements'), 'active' => $tab === 'achievements', 'extra' => '<span class="tab-count">' . e(fa($unlockedCount)) . '/' . e(fa(count($achievements))) . '</span>'],
-      ], 'variant' => 'underline', 'prefix' => 'prof-', 'url_key' => 'tab', 'links' => true, 'label' => 'بخش‌های پروفایل', 'class' => 'profile-tabs']) ?>
+          ['id' => 'analysis', 'label' => 'تحلیل‌گر', 'icon' => 'chart', 'active' => $tab !== 'achievements'],
+          ['id' => 'achievements', 'label' => 'دستاوردها', 'icon' => 'award', 'active' => $tab === 'achievements', 'extra' => '<span class="tab-count">' . e(fa($unlockedCount)) . '/' . e(fa(count($achievements))) . '</span>'],
+      ], 'variant' => 'underline', 'prefix' => 'prof-', 'url_key' => 'tab', 'remember' => $is_me ? 'profile.main' : '', 'label' => 'بخش‌های پروفایل', 'class' => 'profile-tabs']) ?>
 
-      <?php if ($tab === 'achievements'): ?>
-      <section class="achievements-grid">
-        <?php foreach ($achievements as $a): ?>
-          <div class="achievement card <?= $a['unlocked'] ? 'is-unlocked' : 'is-locked' ?>">
-            <div class="ach-icon"><?= icon($a['unlocked'] ? 'trophy' : 'lock') ?></div>
-            <div><strong><?= e($a['title']) ?></strong><p class="muted small"><?= e($a['desc']) ?></p></div>
-            <span class="chip <?= $a['unlocked'] ? 'chip-live' : 'chip-muted' ?>"><?= $a['unlocked'] ? 'باز شد' : 'قفل' ?></span>
-          </div>
-        <?php endforeach; ?>
+      <div class="tab-panels">
+      <?= tab_panel('prof-', 'achievements', $tab === 'achievements') ?>
+        <section class="achievements-grid">
+          <?php foreach ($achievements as $a): ?>
+            <div class="achievement card <?= $a['unlocked'] ? 'is-unlocked' : 'is-locked' ?>">
+              <div class="ach-icon"><?= icon($a['unlocked'] ? 'trophy' : 'lock') ?></div>
+              <div><strong><?= e($a['title']) ?></strong><p class="muted small"><?= e($a['desc']) ?></p></div>
+              <span class="chip <?= $a['unlocked'] ? 'chip-live' : 'chip-muted' ?>"><?= $a['unlocked'] ? 'باز شد' : 'قفل' ?></span>
+            </div>
+          <?php endforeach; ?>
+        </section>
       </section>
-      <?php else: ?>
+
+      <?= tab_panel('prof-', 'analysis', $tab !== 'achievements') ?>
       <div class="section-head profile-section">
         <h3><?= icon('flag') ?> نمای کلی</h3>
         <span class="chip chip-accent" title="مجموع مطالعه در <?= e($report['label']) ?>"><?= icon('trend') ?> مجموع: <?= $total > 0 ? e(minutes_fmt($total)) : 'بدون داده' ?></span>
       </div>
       <div class="filter-row">
-        <div class="filter-track" role="tablist" aria-label="بازهٔ زمانی">
-          <?php foreach ($periods as $k => $lab): ?><a class="seg <?= $period === $k ? 'is-active' : '' ?>" role="tab" aria-selected="<?= $period === $k ? 'true' : 'false' ?>" href="<?= e(url($base . '?tab=analysis&period=' . $k)) ?>"><?= e($lab) ?></a><?php endforeach; ?>
-        </div>
+        <?= \App\Core\View::partial('components/tabs', [
+            'tabs' => array_map(static fn($k, $lab): array => ['id' => $k, 'label' => $lab, 'href' => url($base . '?tab=analysis&period=' . $k), 'active' => $period === $k], array_keys($periods), $periods),
+            'prefix' => 'profper-', 'links' => true, 'label' => 'بازهٔ زمانی', 'class' => 'filter-track tabs-sm',
+        ]) ?>
       </div>
 
       <section class="pstats" aria-label="آمار بازه">
@@ -83,9 +87,11 @@ $statCards = [
 
       <div class="section-head profile-section"><h3><?= icon('flag') ?> پارادایم مطالعه</h3></div>
       <div class="filter-row">
-        <div class="filter-track" role="tablist" aria-label="بازهٔ پارادایم">
-          <?php foreach (['this_week' => 'این هفته', 'this_month' => 'این ماه', 'last_month' => 'ماه قبل'] as $k => $lab): ?><a class="seg <?= $period === $k ? 'is-active' : '' ?>" role="tab" aria-selected="<?= $period === $k ? 'true' : 'false' ?>" href="<?= e(url($base . '?tab=analysis&period=' . $k)) ?>"><?= e($lab) ?></a><?php endforeach; ?>
-        </div>
+        <?php $parPeriods = ['this_week' => 'این هفته', 'this_month' => 'این ماه', 'last_month' => 'ماه قبل']; $parActive = isset($parPeriods[$period]) ? $period : 'this_week'; ?>
+        <?= \App\Core\View::partial('components/tabs', [
+            'tabs' => array_map(static fn($k, $lab): array => ['id' => $k, 'label' => $lab, 'href' => url($base . '?tab=analysis&period=' . $k), 'active' => $parActive === $k], array_keys($parPeriods), $parPeriods),
+            'prefix' => 'profpar-', 'links' => true, 'label' => 'بازهٔ پارادایم', 'class' => 'filter-track tabs-sm',
+        ]) ?>
       </div>
       <section class="card paradigm-card">
         <p class="paradigm-text"><?php if ($total > 0): ?><strong><?= e(minutes_fmt($total)) ?></strong> مطالعه، در طول <strong><?= e(fa((int)$report['active_days'])) ?></strong> روز؛ <strong><?= e(fa($idleDays)) ?></strong> روز متوقف
@@ -141,7 +147,8 @@ $statCards = [
           <ul class="session-list"><?php foreach ($recent_sessions as $s): ?><li><span class="muted small"><?= e(jdatetime((string)$s['ended_at'])) ?></span><span><?= $s['room_name'] !== null ? e($s['room_name']) : 'میز شخصی' ?></span><strong><?= e(minutes_fmt((int)$s['minutes'])) ?></strong></li><?php endforeach; ?></ul><?php endif; ?>
         </section>
       </div>
-      <?php endif; ?>
+      </section>
+      </div>
     </div>
 
     <aside class="profile-side">

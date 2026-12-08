@@ -18,7 +18,7 @@
       ['id' => 'mine', 'label' => 'اتاق‌های خودم', 'icon' => 'users', 'href' => url('/rooms?tab=mine'), 'active' => $tab === 'mine', 'count' => count($mine)],
       ['id' => 'all', 'label' => 'همهٔ اتاق‌ها', 'icon' => 'grid', 'href' => url('/rooms?tab=all'), 'active' => $tab === 'all', 'count' => count($all)],
       ['id' => 'join', 'label' => 'پیوستن با کد', 'icon' => 'key', 'href' => url('/rooms?tab=join'), 'active' => $tab === 'join', 'focus' => '#joinCode'],
-  ], 'prefix' => 'rooms-', 'url_key' => 'tab', 'label' => 'فیلتر اتاق‌ها']) ?>
+  ], 'prefix' => 'rooms-', 'url_key' => 'tab', 'remember' => 'rooms.list', 'label' => 'فیلتر اتاق‌ها']) ?>
 
   <?= tab_panel('rooms-', 'mine', $tab === 'mine', null, 'rooms-panel') ?>
     <?php if ($mine === []): ?>

@@ -7,7 +7,7 @@ $items = [
     ['href' => '/dashboard', 'icon' => 'home', 'label' => 'خانه'],
     ['href' => '/rooms', 'icon' => 'book', 'label' => 'مطالعه'],
     ['href' => '/calendar', 'icon' => 'calendar', 'label' => 'تقویم'],
-    ['href' => '/articles', 'icon' => 'file', 'label' => 'مقالات'],
+    ['href' => '/tools', 'icon' => 'grid', 'label' => 'ابزارک‌ها'],
     ['href' => '/settings', 'icon' => 'settings', 'label' => 'تنظیمات'],
 ];
 // مسیر داخلی (بدون پایهٔ نصب) برای تشخیص آیتم فعال — همان کلیدی که nav.js از پاسخ بخشی می‌گیرد

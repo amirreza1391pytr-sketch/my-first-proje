@@ -12,7 +12,7 @@ $filter = [
 <section class="rooms-section" aria-labelledby="roomsTitle">
   <div class="section-head">
     <h3 id="roomsTitle"><?= icon('users') ?> اتاق‌های مطالعهٔ من<?php if ($personal !== null): ?> <a class="chip chip-soft" href="<?= e(url('/desk')) ?>" title="میز شخصی: اتاق یک‌نفرهٔ تو"><?= icon('book') ?> <?= e($personal->name) ?></a><?php endif; ?></h3>
-    <?= \App\Core\View::partial('components/tabs', ['tabs' => $filter, 'prefix' => 'dashrf-', 'label' => 'فیلتر اتاق‌ها', 'class' => 'tabs-auto tabs-sm']) ?>
+    <?= \App\Core\View::partial('components/tabs', ['tabs' => $filter, 'prefix' => 'dashrf-', 'remember' => 'dash.rooms', 'label' => 'فیلتر اتاق‌ها', 'class' => 'tabs-auto tabs-sm']) ?>
   </div>
   <?= tab_panel('dashrf-', 'mine', true, null, 'rooms-panel') ?>
     <?php if ($cards === []): ?>

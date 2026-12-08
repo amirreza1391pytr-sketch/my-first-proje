@@ -38,6 +38,7 @@ $today = \App\Core\Jalali::today(); ?>
         <div class="dropdown-user"><span data-shell-avatar="44"><?= avatar_html($me, 44) ?></span><div><strong><?= e($me->displayName()) ?></strong><small dir="ltr">@<?= e($me->username) ?></small></div></div>
         <a href="<?= e(url('/profile')) ?>"><?= icon('user') ?> پروفایل</a>
         <a href="<?= e(url('/settings')) ?>"><?= icon('settings') ?> تنظیمات</a>
+        <a href="<?= e(url('/articles')) ?>" data-no-nav><?= icon('file') ?> مقالات آموزشی</a>
         <a href="<?= e(url('/support')) ?>"><?= icon('support') ?> پشتیبانی</a>
         <a href="<?= e(url('/tools/lab?w=assistant')) ?>"><?= icon('grid') ?> ابزارها و دستیار</a>
         <a href="<?= e(url('/consultation')) ?>"><?= icon('graduation') ?> مشاوره</a>

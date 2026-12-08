@@ -17,7 +17,7 @@ $listUrl = static function (array $over = []) use ($q, $cat, $page): string {
 $filtered = $q !== '' || $cat !== '';
 ?>
 <div class="page articles-page" data-page="articles" data-articles="list">
-  <?php if (!empty($guest)): ?><?= View::partial('articles/_guest_bar') ?><?php endif; ?>
+  <?= View::partial('articles/_guest_bar') ?>
 
   <header class="articles-head">
     <div class="articles-head-text">

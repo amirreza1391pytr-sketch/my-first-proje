@@ -105,7 +105,7 @@
 .segmented { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface-2); border-radius: 999px; border: 1px solid var(--border); }
 .seg { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; color: var(--text-2); font-weight: 600; font-size: .88rem; white-space: nowrap; }
 .seg:hover { color: var(--text); }
-.seg.is-active { background: #fff; color: var(--primary); box-shadow: var(--shadow-sm); }
+.seg.is-active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-sm); }
 .seg .icon { width: 16px; height: 16px; }
 .seg-sm .seg { padding: 4px 10px; font-size: .8rem; }
 /* حالت زیرخطی (مطابق مرجع: تب فعال نارنجی) — همان قرارداد JS .segmented .seg[data-target] */

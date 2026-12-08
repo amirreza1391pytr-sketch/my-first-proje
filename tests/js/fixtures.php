@@ -77,9 +77,12 @@ $out = rtrim($ROOT, '/') . '/tests/js/fixtures/';
 if (!is_dir($out)) { mkdir($out, 0775, true); }
 file_put_contents($out . 'dash.html', (string)dispatch('GET', '/dashboard')->body);
 file_put_contents($out . 'room.html', (string)dispatch('GET', $slug)->body);
+file_put_contents($out . 'articles.html', (string)dispatch('GET', '/articles')->body);
+file_put_contents($out . 'settings.html', (string)dispatch('GET', '/settings')->body);
+file_put_contents($out . 'profile.html', (string)dispatch('GET', '/profile')->body);
 $P = ['HTTP_X_DARSBOX_PARTIAL' => '1'];
 file_put_contents($out . 'room_settings_panel.json', (string)dispatch('GET', $slug . '/settings?panel=1', [], [], $P)->body);
-foreach (['rooms' => '/rooms', 'settings' => '/settings?s=account', 'dash' => '/dashboard', 'profile' => '/profile', 'calendar' => '/calendar', 'articles' => '/articles'] as $k => $u) { file_put_contents($out . "env_$k.json", (string)dispatch('GET', $u, [], [], $P)->body); }
+foreach (['rooms' => '/rooms', 'settings' => '/settings?s=account', 'dash' => '/dashboard', 'profile' => '/profile', 'calendar' => '/calendar', 'tools' => '/tools', 'articles' => '/articles'] as $k => $u) { file_put_contents($out . "env_$k.json", (string)dispatch('GET', $u, [], [], $P)->body); }
 file_put_contents($out . 'env_article_detail.json', (string)dispatch('GET', '/articles/jsdom-article', [], [], $P)->body);
 // فیکسچر پنل مدیریت مقالات: مدیر لازم است
 Database::update('users', ['role' => 'admin'], 'username = ?', ['demo']);

@@ -138,31 +138,59 @@
 .auth-card .form-error { animation: rise-in 220ms var(--ease-expo) both; }
 
 /* ---------- ۷) Animated Tabs (کامپوننت مشترک: views/components/tabs.php + assets/js/tabs.js)
-   نشانگر با inset-inline-start سُر می‌خورد (RTL درست). عرض/موقعیت از --tab-x/--tab-w (اندازه‌گیری tabs.js) می‌آید و
-   اگر نبودند از فرمول ستون‌های مساوی (--tab-i/--tab-n)؛ پس بدون JS هم تب فعال با رنگ مشخص است. ---------- */
-.tabs-slide { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; padding: 4px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; isolation: isolate; max-width: 100%; }
-.tabs-slide::before { content: ''; position: absolute; top: 4px; bottom: 4px; width: var(--tab-w, calc((100% - 8px) / var(--tab-n, 2))); inset-inline-start: var(--tab-x, calc(4px + var(--tab-i, 0) * (100% - 8px) / var(--tab-n, 2))); background: #fff; border-radius: 999px; box-shadow: var(--shadow-sm); transition: inset-inline-start 320ms var(--ease-expo), width 320ms var(--ease-expo); z-index: -1; }
-.tabs-slide > .tab, .tabs-slide > .seg { justify-content: center; gap: 6px; border: 0; margin: 0; border-radius: 999px; padding: 9px 14px; min-width: 0; color: var(--muted); font-weight: 600; transition: color 200ms ease-in-out; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-.tabs-slide > .tab .icon, .tabs-slide > .seg .icon { width: 16px; height: 16px; }
-.tabs-slide > .tab-label { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.tabs-slide > .tab.is-active, .tabs-slide > .seg.is-active { color: var(--primary); font-weight: 700; }
-.tabs-slide > .tab:focus-visible, .tabs-underline > .tab:focus-visible { outline-offset: -2px; border-radius: 999px; }
-.tabs-underline { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-bottom: 1px solid var(--border); max-width: 100%; }
-.tabs-underline::after { content: ''; position: absolute; bottom: -1px; height: 3px; width: var(--tab-w, calc(100% / var(--tab-n, 2))); inset-inline-start: var(--tab-x, calc(var(--tab-i, 0) * 100% / var(--tab-n, 2))); background: var(--accent); border-radius: 3px 3px 0 0; transition: inset-inline-start 320ms var(--ease-expo), width 320ms var(--ease-expo); }
-.tabs-underline > .tab { justify-content: center; gap: 6px; border: 0; margin: 0; min-width: 0; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-.tabs-underline > .tab .icon { width: 16px; height: 16px; }
-.tabs-underline > .tab.is-active { color: var(--accent-dark); }
-/* پنل تب: ورود نرم (فقط transform/opacity)؛ ارتفاعِ موقتِ ظرف توسط tabs.js تنظیم می‌شود تا محتوا نپرد */
+   الهام‌گرفته از الگوی Animated Tabs: نشانگر لغزان با inset-inline-start و width (پشتیبانی کامل RTL)،
+   بدون جهش در اولین رندر (transition فقط پس از .is-ready فعال می‌شود)، هویت بصری روشن با توکن‌های طراحی
+   (--tab-pill-bg و --surface-2 برای سازگاری با تم روشن و تاریک)، و اسکلت اسکرول نرم در موبایل. ---------- */
+.tabs-animated { --tab-pill-bg: var(--surface); position: relative; max-width: 100%; -webkit-tap-highlight-color: transparent; }
+.tabs-slide { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 4px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; isolation: isolate; }
+.tabs-slide::before { content: ''; position: absolute; top: 4px; bottom: 4px; width: var(--tab-w, calc((100% - 8px) / var(--tab-n, 2))); inset-inline-start: var(--tab-x, calc(4px + var(--tab-i, 0) * (100% - 8px) / var(--tab-n, 2))); background: var(--tab-pill-bg); border-radius: 999px; box-shadow: var(--shadow-sm), inset 0 0 0 1px rgba(109, 40, 217, .08); pointer-events: none; z-index: -1; }
+.tabs-slide.is-ready::before { transition: inset-inline-start 260ms var(--ease-expo), width 260ms var(--ease-expo); }
+.tabs-slide > .tab, .tabs-slide > .seg { position: relative; z-index: 1; justify-content: center; gap: 6px; border: 0; margin: 0; border-radius: 999px; padding: 9px 14px; min-width: 0; color: var(--muted); font-weight: 600; transition: color 180ms var(--ease), transform 120ms var(--ease); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; user-select: none; }
+.tabs-slide > .tab:hover:not(.is-active), .tabs-slide > .seg:hover:not(.is-active) { color: var(--text); }
+.tabs-slide > .tab:active, .tabs-slide > .seg:active { transform: scale(.98); }
+.tabs-slide > .tab .icon, .tabs-slide > .seg .icon { width: 16px; height: 16px; flex: 0 0 auto; transition: color 180ms var(--ease), transform 180ms var(--ease); }
+.tabs-slide > .tab-label, .tabs-slide > .tab > .tab-label { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tabs-slide > .tab.is-active, .tabs-slide > .seg.is-active { background: transparent; box-shadow: none; color: var(--primary); font-weight: 700; }
+.tabs-slide > .tab.is-active .icon, .tabs-slide > .seg.is-active .icon { color: var(--primary); }
+.tabs-slide > .tab .tab-count { transition: background 180ms var(--ease), color 180ms var(--ease); }
+.tabs-slide > .tab.is-active .tab-count { background: var(--primary-soft); color: var(--primary); }
+.tabs-slide > .tab:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: 999px; }
+.tabs-underline > .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 10px 10px 0 0; }
+.tabs-underline { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; border-bottom: 1px solid var(--border); }
+.tabs-underline::after { content: ''; position: absolute; bottom: -1px; height: 3px; width: var(--tab-w, calc(100% / var(--tab-n, 2))); inset-inline-start: var(--tab-x, calc(var(--tab-i, 0) * 100% / var(--tab-n, 2))); background: var(--grad-accent, var(--accent)); border-radius: 3px 3px 0 0; pointer-events: none; }
+.tabs-underline.is-ready::after { transition: inset-inline-start 260ms var(--ease-expo), width 260ms var(--ease-expo); }
+.tabs-underline > .tab { position: relative; justify-content: center; gap: 6px; border: 0; margin: 0; padding: 11px 14px 12px; min-width: 0; color: var(--muted); font-weight: 600; transition: color 180ms var(--ease), background 180ms var(--ease); border-radius: 10px 10px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; user-select: none; }
+.tabs-underline > .tab:hover:not(.is-active) { color: var(--text); background: rgba(109, 40, 217, .04); }
+.tabs-underline > .tab .icon { width: 16px; height: 16px; flex: 0 0 auto; transition: color 180ms var(--ease); }
+.tabs-underline > .tab.is-active { color: var(--accent-dark); font-weight: 700; }
+.tabs-underline > .tab.is-active .icon { color: var(--accent); }
+.tabs-underline > .tab.is-active .tab-count { background: var(--accent-soft); color: var(--accent-dark); }
+/* پنل تب: ورود نرم و کوتاه (فقط transform/opacity)؛ ارتفاعِ موقتِ ظرف توسط tabs.js تنظیم می‌شود تا محتوا نپرد */
 .tab-panel { min-width: 0; }
-.tab-panel.is-entering { animation: tab-in 260ms var(--ease-expo) both; }
-@keyframes tab-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.tab-panel[hidden] { display: none !important; }
+.tab-panel.is-entering { animation: tab-in 220ms var(--ease-expo) both; }
+@keyframes tab-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 .tab-panel-loading { padding: 10px 0; }
-/* موبایل: تب‌های زیاد (تنظیمات/مدیریت) به‌جای فشرده‌شدن، افقی می‌خورند و نشانگر با اندازهٔ واقعی می‌ماند */
+/* سازگاری کامل تب‌های متحرک با تم تاریک (خودکار سیستم و صریح data-theme="dark") */
+@media (prefers-color-scheme: dark) {
+  .landing .tabs-animated, [data-theme="auto"] .tabs-animated { --tab-pill-bg: var(--surface-3, #2a2544); }
+}
+[data-theme="dark"] {
+  --bg: #0f0d1a; --surface: #171428; --surface-2: #1f1b33; --surface-3: #2a2544; --track: #241f3a;
+  --border: #2c2745; --line: #2c2745; --border-strong: #3a3360; --text: #f1eefc; --text-2: #cfc9e6; --muted: #9b94b8;
+  --primary: #a78bfa; --primary-600: #c4b5fd; --primary-soft: rgba(139, 92, 246, .22); --accent-dark: #fb923c; --accent-soft: rgba(249, 115, 22, .18);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, .5);
+}
+[data-theme="dark"] .tabs-animated { --tab-pill-bg: var(--surface-3); }
+[data-theme="dark"] .tabs-slide::before { box-shadow: var(--shadow-sm), inset 0 0 0 1px rgba(167, 139, 250, .18); }
+[data-theme="dark"] .tabs-underline > .tab:hover:not(.is-active) { background: rgba(167, 139, 250, .08); }
+/* موبایل: تب‌های زیاد (تنظیمات/مدیریت/بازه) به‌جای فشرده‌شدن، افقی اسکرول می‌شوند و نشانگر با اندازهٔ واقعی می‌ماند */
 @media (max-width: 720px) {
-  .tabs-slide { grid-auto-columns: max-content; overflow-x: auto; scrollbar-width: none; }
-  .tabs-slide::-webkit-scrollbar { display: none; }
-  .tabs-slide > .tab { padding: 9px 12px; }
-  .tabs-slide > .tab-label { white-space: nowrap; }
+  .tabs-slide, .tabs-underline { grid-auto-columns: max-content; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .tabs-slide::-webkit-scrollbar, .tabs-underline::-webkit-scrollbar { display: none; }
+  .tabs-slide > .tab { padding: 8px 12px; }
+  .tabs-underline > .tab { padding: 10px 12px 11px; }
+  .tabs-slide > .tab-label, .tabs-underline > .tab-label { white-space: nowrap; }
 }
 
 /* ---------- Toast: آیکون، متن، دکمهٔ عملیات، خروج نرم ---------- */

@@ -19,15 +19,13 @@
 /* تب‌ها: نارنجی (مطابق مرجع) */
 .profile-tabs { max-width: 420px; }   /* تب‌های پروفایل: کامپوننت مشترک tabs-underline */
 
-/* فیلتر زمانی:-track خاکستری با آیتم فعال «بیرون‌زده» */
+/* فیلتر زمانی: کامپوننت مشترک tabs-slide با انیمیشن لغزان */
 .filter-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.filter-row .filter-track { flex: 1 1 100%; }
-.filter-track { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: #f3f0fc; border-radius: 12px; }
-.filter-track .seg { padding: 7px 16px; border-radius: 9px; font-size: .84rem; color: var(--text-2); border: 1px solid transparent; font-weight: 500; text-align: center; }
-.filter-track .seg:hover { color: var(--text); }
-.filter-track .seg.is-active { background: #fff; color: var(--primary); border-color: var(--chip-border); font-weight: 700; box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
-.filter-track .seg:not(.is-active) { font-weight: 600; }
+.filter-row .filter-track { flex: 1 1 100%; border-radius: 12px; }
+.filter-track::before { border-radius: 9px; }
+.filter-track > .tab { border-radius: 9px; }
 .filter-total { font-size: .78rem; }
+.profile-main > .tab-panels > .tab-panel { display: flex; flex-direction: column; gap: 14px; }
 
 /* ۵ کارت آمار */
 .pstats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }

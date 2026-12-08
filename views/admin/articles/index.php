@@ -24,6 +24,15 @@ $back = (string)$listUrl();
     </div>
     <?php if (!$images_dir_ok): ?><p class="art-warn" role="alert"><?= icon('alert') ?> پوشهٔ <code dir="ltr">uploads/articles</code> قابل نوشتن نیست؛ آپلود تصویر کار نمی‌کند (مجوز ۷۷۵ بده).</p><?php endif; ?>
 
+    <?= \App\Core\View::partial('components/tabs', [
+        'tabs' => [
+            ['id' => 'all', 'label' => 'همه', 'href' => $listUrl(['status' => null, 'page' => null]), 'active' => $status === '', 'count' => (int)$counts['all']],
+            ['id' => 'published', 'label' => 'منتشرشده', 'href' => $listUrl(['status' => 'published', 'page' => null]), 'active' => $status === 'published', 'count' => (int)$counts['published']],
+            ['id' => 'draft', 'label' => 'پیش‌نویس', 'href' => $listUrl(['status' => 'draft', 'page' => null]), 'active' => $status === 'draft', 'count' => (int)$counts['draft']],
+        ],
+        'prefix' => 'admart-', 'links' => true, 'label' => 'وضعیت مقالات', 'class' => 'tabs-auto tabs-sm art-status-tabs',
+    ]) ?>
+
     <form method="get" action="<?= e(url('/admin/articles')) ?>" class="art-filters" role="search" data-admin-filter>
       <label class="sr-only" for="art-q">جست‌وجو در مقالات</label>
       <input type="search" id="art-q" name="q" value="<?= e($q) ?>" placeholder="جست‌وجو در عنوان، اسلاگ، خلاصه و متن…" maxlength="80">

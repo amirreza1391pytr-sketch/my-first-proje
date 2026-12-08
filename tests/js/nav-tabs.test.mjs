@@ -41,7 +41,7 @@ const json = (f) => JSON.parse(read(f));
   console.log('\n== خانه: ناوبری پنج‌گانه (سایدبار + نوار پایین)، بدون رفرش، Back/Forward، نشانگر لغزان، جمع‌کردن سایدبار ==');
   const log = []; const routes = {
     '/calendar': env('env_calendar.json'), '/rooms': env('env_rooms.json'), '/dashboard': env('env_dash.json'),
-    '/settings?s=account': env('env_settings.json'), '/articles': env('env_articles.json'), '/settings/appearance': { body: JSON.stringify({ ok: true, message: 'ذخیره شد', redirect: '/settings?s=appearance' }) },
+    '/settings?s=account': env('env_settings.json'), '/tools': env('env_tools.json'), '/settings/appearance': { body: JSON.stringify({ ok: true, message: 'ذخیره شد', redirect: '/settings?s=appearance' }) },
   };
   const { w, errors, boot } = makeDom(read('dash.html'), 'https://darsbox.test/dashboard', log, routes);
   boot(['api.js', 'motion.js', 'nav.js', 'tabs.js', 'app.js', 'dashboard.js']);
@@ -51,9 +51,9 @@ const json = (f) => JSON.parse(read(f));
   check('خانه: یک صفحهٔ یکپارچه بدون تب محتوایی (بدون dash-tab-*/پنل تنبل)', !!$('.dash-home') && !$('.dash-tab-stats') && ! $('[data-tab-lazy^="/dashboard"]'));
   const sideItems = $$('.sidebar .nav-item[data-nav]').map((a) => a.getAttribute('data-nav'));
   const bnItems = $$('.bottom-nav .bn-item[data-nav]').map((a) => a.getAttribute('data-nav'));
-  check('سایدبار دسکتاپ و نوار پایین: دقیقاً ۵ مسیر اصلی به همین ترتیب (خانه/مطالعه/تقویم/مقالات/تنظیمات)', JSON.stringify(sideItems) === JSON.stringify(['/dashboard', '/rooms', '/calendar', '/articles', '/settings']) && JSON.stringify(bnItems) === JSON.stringify(['/dashboard', '/rooms', '/calendar', '/articles', '/settings']), JSON.stringify(sideItems) + ' / ' + JSON.stringify(bnItems));
+  check('سایدبار دسکتاپ و نوار پایین: دقیقاً ۵ مسیر اصلی به همین ترتیب (خانه/مطالعه/تقویم/ابزارک‌ها/تنظیمات)', JSON.stringify(sideItems) === JSON.stringify(['/dashboard', '/rooms', '/calendar', '/tools', '/settings']) && JSON.stringify(bnItems) === JSON.stringify(['/dashboard', '/rooms', '/calendar', '/tools', '/settings']), JSON.stringify(sideItems) + ' / ' + JSON.stringify(bnItems));
   check('نشانگر لغزان منوی دسکتاپ: عنصر .sb-indicator زیر آیتم فعال نشسته (کلاس has-indicator + متغیر --ind-y)', !!$('.sb-nav .sb-indicator') && $('.sb-nav').classList.contains('has-indicator') && /^\d+px$/.test($('.sb-nav').style.getPropertyValue('--ind-y') || ''));
-  check('برچسب‌ها: خانه/مطالعه/تقویم/مقالات/تنظیمات (بدون «سالن مطالعه»)؛ نوار پایین آیکون + نام', $$('.bottom-nav .bn-label').map((e) => e.textContent).join('|') === 'خانه|مطالعه|تقویم|مقالات|تنظیمات' && d.body.textContent.indexOf('سالن مطالعه') === -1 && $$('.bottom-nav .bn-icon .icon').length === 5 && $$('.sidebar .nav-item .nav-label').map((e) => e.textContent).join('|') === 'خانه|مطالعه|تقویم|مقالات|تنظیمات');
+  check('برچسب‌ها: خانه/مطالعه/تقویم/ابزارک‌ها/تنظیمات (بدون «سالن مطالعه» و بدون مقالات در نوار پنل)؛ نوار پایین آیکون + نام', $$('.bottom-nav .bn-label').map((e) => e.textContent).join('|') === 'خانه|مطالعه|تقویم|ابزارک‌ها|تنظیمات' && d.body.textContent.indexOf('سالن مطالعه') === -1 && $$('.bottom-nav .bn-icon .icon').length === 5 && $$('.sidebar .nav-item .nav-label').map((e) => e.textContent).join('|') === 'خانه|مطالعه|تقویم|ابزارک‌ها|تنظیمات');
   check('وضعیت فعال اولیه در هر دو = خانه (کلاس + aria-current)', $$('.sidebar .nav-item.is-active[data-nav="/dashboard"]').length === 1 && $$('.bottom-nav .bn-item.is-active[data-nav="/dashboard"]').length === 1 && $$('.bottom-nav [aria-current="page"]').length === 1);
   check('بدون سایدبار کشویی/دکمهٔ منو؛ سایدبار «باکس به باکس»: سه جعبه (برند/ناوبری/حساب)؛ کارت حساب با آواتار/نام/وضعیت/پروفایل/خروج', !$('#menuToggle') && !$('#sidebarBackdrop') && $$('#sidebar .sb-box').length === 3 && !!$('.sb-account .account-avatar') && !!$('.account-name') && !!$('.account-status') && !!$('a.account-profile[href="/profile"]') && !!$('form.account-logout[action$="/auth/logout"]'));
   check('«دانلود اپلیکیشن» همیشه نمایان در نوار بالا', !!$('.topbar [data-install-btn]') && $('.topbar [data-install-btn]').hidden === false && $('[data-install-label]').textContent === 'دانلود اپلیکیشن');
@@ -74,9 +74,9 @@ const json = (f) => JSON.parse(read(f));
   check('Back → تقویم (پاکت، بدون رفرش کامل)', w.location.pathname === '/calendar' && !!$('#pageRoot .calendar-page') && $$('.bottom-nav .bn-item.is-active[data-nav="/calendar"]').length === 1);
   w.history.forward(); await sleep(80);
   check('Forward → مطالعه', w.location.pathname === '/rooms' && !!$('#pageRoot .rooms-page'));
-  // «مقالات» از نوار پایین (مسیر پنجم) → پاکت /articles؛ فعال در هر دو؛ سپس Back → مطالعه
-  $('.bottom-nav .bn-item[data-nav="/articles"]').click(); await sleep(60);
-  check('کلیک «مقالات» → /articles با پاکت (X-DarsBox-Partial)؛ فعال = مقالات در هر دو ناوبری؛ عنوان/تیتر «مقالات»؛ بدون خطا', w.location.pathname === '/articles' && (log.find((c) => c.key === '/articles') || {}).headers?.['X-DarsBox-Partial'] === '1' && $$('.sidebar .nav-item.is-active[data-nav="/articles"]').length === 1 && $$('.bottom-nav .bn-item.is-active[data-nav="/articles"]').length === 1 && d.body.getAttribute('data-page') === 'articles' && $('#pageTitle').textContent === 'مقالات' && /مقالات · DarsBox/.test(d.title) && errors.length === 0, errors.join(' | ').slice(0, 200));
+  // «ابزارک‌ها» از نوار پایین → پاکت /tools (صفحهٔ «به‌زودی»)؛ فعال در هر دو؛ سپس Back → مطالعه
+  $('.bottom-nav .bn-item[data-nav="/tools"]').click(); await sleep(60);
+  check('کلیک «ابزارک‌ها» → /tools با پاکت (X-DarsBox-Partial) و صفحهٔ «به‌زودی»؛ فعال = ابزارک‌ها در هر دو ناوبری؛ بدون خطا', w.location.pathname === '/tools' && (log.find((c) => c.key === '/tools') || {}).headers?.['X-DarsBox-Partial'] === '1' && $$('.sidebar .nav-item.is-active[data-nav="/tools"]').length === 1 && $$('.bottom-nav .bn-item.is-active[data-nav="/tools"]').length === 1 && !!$('#pageRoot .soon-page') && $('#pageTitle').textContent === 'ابزارک‌ها' && /ابزارک‌ها · DarsBox/.test(d.title) && errors.length === 0, errors.join(' | ').slice(0, 200));
   w.history.back(); await sleep(80);
   check('Back → مطالعه (فعال = مطالعه در هر دو)', w.location.pathname === '/rooms' && $$('.bottom-nav .bn-item.is-active[data-nav="/rooms"]').length === 1 && $$('.sidebar .nav-item.is-active[data-nav="/rooms"]').length === 1);
   // جمع‌کردن سایدبار
@@ -140,23 +140,22 @@ const json = (f) => JSON.parse(read(f));
   off = false; d.querySelector('[data-nav-retry]').click(); await sleep(60);
   check('تلاش دوباره → صفحهٔ مطالعه بارگذاری شد و فعال = مطالعه', !!d.querySelector('#pageRoot .rooms-page') && !d.querySelector('#pageRoot .nav-error') && !!d.querySelector('.bottom-nav .bn-item.is-active[data-nav="/rooms"]'));
 }
-/* ================================================== ۴) مقالات: نوار پایین → فهرست → کارت → جزئیات (پاکت)؛ پاک‌سازی سمت سرور؛ فهرست مطالب؛ کپی لینک/اشتراک */
+/* ================================================== ۴) مقالات (بخش اصلی سایت، خارج از پنل): فهرست → کارت → جزئیات (پاکت bare)؛ پاک‌سازی سمت سرور؛ فهرست مطالب؛ کپی لینک/اشتراک */
 {
-  console.log('\n== مقالات: ناوبری بدون رفرش به فهرست و جزئیات؛ بدون script/رویداد در متن؛ فهرست مطالب؛ کپی لینک و اشتراک (fallback کپی) ==');
+  console.log('\n== مقالات (بخش اصلی عمومی): ناوبری بدون رفرش بین فهرست و جزئیات در چیدمان bare؛ بدون script/رویداد در متن؛ فهرست مطالب؛ کپی لینک و اشتراک ==');
   const log = [];
   const routes = { '/articles': { body: read('env_articles.json') }, '/articles/jsdom-article': { body: read('env_article_detail.json') } };
-  const { w, errors, boot } = makeDom(read('dash.html').replace('</body>', '<script src="/assets/js/articles.js?v=1" defer></script></body>'), 'https://darsbox.test/dashboard', log, routes);
+  const { w, errors, boot } = makeDom(read('articles.html'), 'https://darsbox.test/articles', log, routes);
   let copied = null;
   Object.defineProperty(w, 'isSecureContext', { value: true, configurable: true });
   Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: async (t) => { copied = t; } }, configurable: true });
-  boot(['api.js', 'motion.js', 'nav.js', 'tabs.js', 'app.js', 'dashboard.js', 'articles.js']);
-  await sleep(30);
+  boot(['api.js', 'motion.js', 'nav.js', 'tabs.js', 'articles.js']);
+  await sleep(40);
   const d = w.document; const $ = (s) => d.querySelector(s); const $$ = (s) => Array.from(d.querySelectorAll(s));
-  $('.bottom-nav .bn-item[data-nav="/articles"]').click(); await sleep(80);
-  check('فهرست مقالات با پاکت: کارت مقاله (عنوان لینک‌دار، دسته، خلاصه، تاریخ، زمان مطالعه)؛ فعال = مقالات در هر دو؛ articles.js تکراری بارگذاری نشد', !!$('#pageRoot .articles-page[data-articles="list"]') && $$('#pageRoot .article-card').length === 1 && !!$('#pageRoot .article-card-title a[href="/articles/jsdom-article"]') && !!$('#pageRoot .article-card .article-cat') && !!$('#pageRoot .article-card .article-card-summary') && $$('#pageRoot .article-card time.article-meta-item').length === 1 && $$('.sidebar .nav-item.is-active[data-nav="/articles"]').length === 1 && $$('.bottom-nav .bn-item.is-active[data-nav="/articles"]').length === 1 && $('#pageTitle').textContent.indexOf('مقالات') !== -1 && d.querySelectorAll('script[src*="js/articles.js"]').length === 1, errors.join(' | ').slice(0, 200));
+  check('فهرست مقالات در بخش اصلی (چیدمان bare، بدون سایدبار پنل): نوار عمومی reader-bar، کارت مقاله با عنوان لینک‌دار، دسته، خلاصه، تاریخ، زمان مطالعه', d.body.classList.contains('bare') && !$('#sidebar') && !$('.bottom-nav') && !!$('#pageRoot .reader-bar') && !!$('#pageRoot .articles-page[data-articles="list"]') && $$('#pageRoot .article-card').length === 1 && !!$('#pageRoot .article-card-title a[href="/articles/jsdom-article"]') && !!$('#pageRoot .article-card .article-cat') && !!$('#pageRoot .article-card .article-card-summary') && $$('#pageRoot .article-card time.article-meta-item').length === 1, errors.join(' | ').slice(0, 200));
   const n1 = log.filter((c) => c.key.indexOf('/api/') === -1).length;
   $('#pageRoot .article-card-title a').click(); await sleep(80);
-  check('کلیک روی کارت → جزئیات با پاکت (X-DarsBox-Partial)؛ آدرس /articles/jsdom-article؛ h1 = عنوان؛ فعال = مقالات', w.location.pathname === '/articles/jsdom-article' && (log.slice(n1).find((c) => c.key === '/articles/jsdom-article') || {}).headers?.['X-DarsBox-Partial'] === '1' && !!$('#pageRoot .article-page[data-article="jsdom-article"]') && $('#pageRoot .article-h1').textContent === 'مقالهٔ آزمایشی jsdom — پومودورو' && $$('.sidebar .nav-item.is-active[data-nav="/articles"]').length === 1 && $$('.bottom-nav .bn-item.is-active[data-nav="/articles"]').length === 1 && $('#pageTitle').textContent.indexOf('پومودورو') !== -1 && d.title.indexOf('پومودورو') !== -1, w.location.pathname + ' | ' + errors.join(' | ').slice(0, 200));
+  check('کلیک روی کارت → جزئیات با پاکت (X-DarsBox-Partial در چیدمان bare)؛ آدرس /articles/jsdom-article؛ h1 = عنوان؛ بدون سایدبار پنل', w.location.pathname === '/articles/jsdom-article' && (log.slice(n1).find((c) => c.key === '/articles/jsdom-article') || {}).headers?.['X-DarsBox-Partial'] === '1' && !!$('#pageRoot .article-page[data-article="jsdom-article"]') && $('#pageRoot .article-h1').textContent === 'مقالهٔ آزمایشی jsdom — پومودورو' && !$('#sidebar') && d.title.indexOf('پومودورو') !== -1, w.location.pathname + ' | ' + errors.join(' | ').slice(0, 200));
   const body = $('#pageRoot .article-body');
   check('متن مقاله سمت سرور پاک‌سازی شده: بدون <script>/onclick؛ تیترها شناسهٔ sec-N دارند؛ لینک بیرونی target=_blank + rel=noopener nofollow؛ <strong> می‌ماند', !!body && body.innerHTML.indexOf('<script') === -1 && body.innerHTML.indexOf('onclick') === -1 && body.querySelectorAll('h2[id="sec-1"], h2[id="sec-2"], h3[id="sec-3"]').length === 3 && body.innerHTML.indexOf('rel="noopener nofollow"') !== -1 && body.innerHTML.indexOf('target="_blank"') !== -1 && body.innerHTML.indexOf('<strong>تأکید</strong>') !== -1 && body.textContent.indexOf('پایان.') !== -1, body ? body.innerHTML.slice(0, 300) : 'no body');
   check('فهرست مطالب (≥۳ تیتر): ۳ لینک لنگر با متن تیترها + لینک بازگشت به فهرست + دکمه‌های اشتراک/کپی با آدرس مقاله', $$('#pageRoot [data-toc-link]').length === 3 && $('#pageRoot [data-toc-link="sec-1"]').textContent === 'تیتر اول' && $('#pageRoot [data-toc-link="sec-3"]').textContent === 'زیرتیتر' && !!$('#pageRoot .back-link[href="/articles"]') && $('#pageRoot [data-share-url]').getAttribute('data-share-url') === '/articles/jsdom-article' && $('#pageRoot [data-copy-url]').getAttribute('data-copy-url') === '/articles/jsdom-article');
@@ -210,5 +209,48 @@ const json = (f) => JSON.parse(read(f));
   check('پیش‌نمایش → متای واژه/زمان با ارقام فارسی (۴۲ واژه)', meta.textContent.indexOf(w.SN.fa('42')) !== -1, meta.textContent);
   check('بدون خطای JS در کل سناریو', errors.length === 0, errors.join(' | ').slice(0, 300));
 }
+
+/* ================================================== ۶) سیستم تب‌های متحرک (Animated Tabs): تنظیمات، پروفایل، صفحه‌کلید RTL، یادآوری و تاریخچه */
+{
+  console.log('\n== تب‌های متحرک (Animated Tabs): تنظیمات ۶بخشی و پروفایل بدون درخواست شبکه، صفحه‌کلید RTL، یادآوری sessionStorage، Back/Forward ==');
+  const log = [];
+  const navLogs = (arr) => arr.filter((c) => c.key.indexOf('/api/') === -1);
+  const { w, errors, boot } = makeDom(read('settings.html'), 'https://darsbox.test/settings', log, {});
+  boot(['api.js', 'motion.js', 'nav.js', 'tabs.js', 'app.js', 'settings.js']);
+  await sleep(40);
+  const d = w.document; const $ = (s) => d.querySelector(s); const $$ = (s) => Array.from(d.querySelectorAll(s));
+  const nav = $('.settings-tabs[data-tabs-animated]');
+  check('تنظیمات: نوار تب متحرک با کلاس is-ready (پس از رندر اول) و ۶ پنل با فقط «حساب کاربری» نمایان', !!nav && nav.classList.contains('is-ready') && $$('.settings-body > .tab-panel').length === 6 && !$('#set-account').hidden && $('#set-security').hidden && nav.style.getPropertyValue('--tab-n') === '6' && nav.style.getPropertyValue('--tab-i') === '0');
+  // کلیک روی تب امنیت → بدون درخواست شبکهٔ تب/صفحه، پنل عوض می‌شود، آدرس ?s=security، sessionStorage ذخیره می‌شود
+  $('#set-tab-security').click(); await sleep(30);
+  check('کلیک تب «امنیت و نشست‌ها»: بدون fetch صفحه، پنل نمایان، آدرس ?s=security، --tab-i=2 و ARIA درست', navLogs(log).length === 0 && !$('#set-security').hidden && $('#set-account').hidden && w.location.search === '?s=security' && nav.style.getPropertyValue('--tab-i') === '2' && $('#set-tab-security').getAttribute('aria-selected') === 'true' && $('#set-tab-security').getAttribute('tabindex') === '0' && $('#set-tab-account').getAttribute('aria-selected') === 'false' && $('#set-tab-account').getAttribute('tabindex') === '-1' && w.sessionStorage.getItem('darsbox.tab.settings.sec') === 'security');
+  // کلیک دوباره روی همان تب فعال → هیچ کار اضافه / تاریخچهٔ تکراری ندارد
+  const hLen = w.history.length;
+  $('#set-tab-security').click(); await sleep(20);
+  check('کلیک مجدد روی تب فعال: بدون درخواست تکراری و بدون افزودن تاریخچهٔ اضافه', navLogs(log).length === 0 && w.history.length === hLen);
+  // ناوبری صفحه‌کلید RTL: ArrowLeft → تب بعدی (notifications, idx=3)؛ ArrowRight → برگشت (security, idx=2)؛ End → آخرین (app, idx=5)؛ Home → اولین (account, idx=0)
+  $('#set-tab-security').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); await sleep(20);
+  check('صفحه‌کلید RTL (ArrowLeft): حرکت به تب بعدی «اعلان‌ها» و فوکوس روی آن', !$('#set-notifications').hidden && d.activeElement === $('#set-tab-notifications') && w.location.search === '?s=notifications');
+  $('#set-tab-notifications').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'End', bubbles: true })); await sleep(20);
+  check('صفحه‌کلید (End): پرش به آخرین تب «اپلیکیشن» (?s=app)', !$('#set-app').hidden && d.activeElement === $('#set-tab-app') && w.location.search === '?s=app');
+  $('#set-tab-app').dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Home', bubbles: true })); await sleep(20);
+  check('صفحه‌کلید (Home): پرش به اولین تب «حساب کاربری» (?s=account)', !$('#set-account').hidden && d.activeElement === $('#set-tab-account') && w.location.search === '?s=account');
+  // Back در تاریخچه → برگشت درون‌صفحه‌ای به ?s=app بدون درخواست شبکه
+  w.history.back(); await sleep(40);
+  check('Back مرورگر روی تب درون‌صفحه‌ای: برگشت به «اپلیکیشن» بدون fetch', navLogs(log).length === 0 && !$('#set-app').hidden && $('#set-account').hidden && w.location.search === '?s=app');
+  check('بدون خطای JS در سناریوی تنظیمات', errors.length === 0, errors.join(' | '));
+
+  // یادآوری تب از sessionStorage در بارگذاری تازهٔ /profile بدون پارامتر ?tab
+  const pLog = [];
+  const pDom = makeDom(read('profile.html'), 'https://darsbox.test/profile', pLog, {});
+  pDom.w.sessionStorage.setItem('darsbox.tab.profile.main', 'achievements');
+  pDom.boot(['api.js', 'motion.js', 'nav.js', 'tabs.js', 'app.js', 'profile.js']);
+  await sleep(40);
+  const pd = pDom.w.document;
+  check('پروفایل: بازیابی خودکار تب «دستاوردها» از sessionStorage بدون درخواست شبکه و همگام‌سازی ?tab=achievements با replaceState', navLogs(pLog).length === 0 && !pd.getElementById('prof-achievements').hidden && pd.getElementById('prof-analysis').hidden && pDom.w.location.search === '?tab=achievements');
+  pd.getElementById('prof-tab-analysis').click(); await sleep(30);
+  check('پروفایل: تعویض به «تحلیل‌گر» بدون درخواست شبکه و نمایش نوار بازهٔ زمانی متحرک', navLogs(pLog).length === 0 && !pd.getElementById('prof-analysis').hidden && pd.getElementById('prof-achievements').hidden && !!pd.getElementById('profper-tab-this_week') && pDom.errors.length === 0, pDom.errors.join(' | '));
+}
+
 console.log('\n----------------------------------------\nPASS: ' + pass + '   FAIL: ' + fail + (fails.length ? '\n - ' + fails.join('\n - ') : ''));
 process.exit(fail === 0 ? 0 : 1);

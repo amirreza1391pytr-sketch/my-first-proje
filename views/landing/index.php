@@ -33,7 +33,7 @@ $steps = [
       <span class="ln-brand-text"><strong><?= e(brand('fa')) ?></strong><small dir="ltr"><?= e(brand()) ?></small></span>
     </a>
     <nav class="ln-links" aria-label="بخش‌های صفحه">
-      <a href="#features">امکانات</a><a href="#how">چطور کار می‌کند</a><a href="#live">مطالعه</a>
+      <a href="#features">امکانات</a><a href="#how">چطور کار می‌کند</a><a href="#live">مطالعه</a><a href="<?= e($u('/articles')) ?>">مقالات</a>
     </nav>
     <div class="ln-nav-actions">
       <button class="btn btn-ghost ln-install" type="button" data-install-btn><?= icon('download') ?> <span data-install-label>دانلود اپلیکیشن</span></button>
@@ -111,7 +111,7 @@ $steps = [
                 <span class="ptask is-done"><?= icon('check-circle') ?> ریاضی — مشتق و کاربرد <small>۴۵ دقیقه</small></span>
                 <span class="ptask"><?= icon('target') ?> فیزیک — مدار جریان <small>۳۰ دقیقه</small></span>
               </div>
-              <nav class="pnav"><span class="on"><?= icon('home') ?>خانه</span><span><?= icon('book') ?>مطالعه</span><span><?= icon('calendar') ?>تقویم</span><span><?= icon('file') ?>مقالات</span><span><?= icon('settings') ?>تنظیمات</span></nav>
+              <nav class="pnav"><span class="on"><?= icon('home') ?>خانه</span><span><?= icon('book') ?>مطالعه</span><span><?= icon('calendar') ?>تقویم</span><span><?= icon('grid') ?>ابزارک‌ها</span><span><?= icon('settings') ?>تنظیمات</span></nav>
             </div>
           </div>
           <span class="ln-phone-tag">پیش‌نمایش</span>
@@ -209,7 +209,7 @@ $steps = [
 <footer class="ln-foot">
   <div class="ln-container ln-foot-inner">
     <a class="ln-brand" href="<?= e($u('/')) ?>"><?= brand_mark(28) ?><span class="ln-brand-text"><strong><?= e(brand('fa')) ?></strong><small dir="ltr"><?= e(brand()) ?></small></span></a>
-    <nav aria-label="پیوندهای پانوشت"><a href="<?= e($u('/login')) ?>">ورود</a><a href="<?= e($u('/register')) ?>">ثبت‌نام</a><a href="#features">امکانات</a><a href="<?= e($u('/support')) ?>">پشتیبانی</a></nav>
+    <nav aria-label="پیوندهای پانوشت"><a href="<?= e($u('/login')) ?>">ورود</a><a href="<?= e($u('/register')) ?>">ثبت‌نام</a><a href="<?= e($u('/articles')) ?>">مقالات</a><a href="#features">امکانات</a><a href="<?= e($u('/support')) ?>">پشتیبانی</a></nav>
     <small>© <?= e(fa('۱۴۰۵')) ?> <?= e(brand('fa')) ?> · نسخهٔ <?= e(fa($version)) ?> · ساخته‌شده برای دانش‌آموزان</small>
   </div>
 </footer>

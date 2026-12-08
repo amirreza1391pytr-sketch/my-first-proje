@@ -13,7 +13,21 @@
     const img = new Image(); img.onload = () => { const slot = document.querySelector('.avatar-preview'); slot.innerHTML = ''; slot.appendChild(img); img.className = 'avatar'; img.style.width = '120px'; img.style.height = '120px'; img.style.objectFit = 'cover'; URL.revokeObjectURL(url); };
     img.src = url;
   });
-  // «بررسی وضعیت نصب» در تب اپلیکیشن: بعد از ورود به تب، تشخیص خودکار اجرا شود (pwa.js فقط در بارگذاری اول خودش اجرا می‌کند)
-  if (document.querySelector('[data-pwa-diag]') && typeof SN.runDiag === 'function' && !document.querySelector('[data-pwa-diag]')._diagScheduled) { document.querySelector('[data-pwa-diag]')._diagScheduled = true; setTimeout(() => SN.runDiag(), 600); }
+  // «بررسی وضعیت نصب» در تب اپلیکیشن: هنگام باز بودن یا ورود به تب اپلیکیشن، تشخیص خودکار اجرا شود
+  function maybeDiag() {
+    const diag = document.querySelector('[data-pwa-diag]');
+    const panel = document.getElementById('set-app');
+    if (diag && (!panel || !panel.hidden) && typeof SN.runDiag === 'function' && !diag._diagScheduled) {
+      diag._diagScheduled = true;
+      setTimeout(() => SN.runDiag(), 300);
+    }
+  }
+  maybeDiag();
+  });
+  document.addEventListener('sn:tab', function (e) {
+    if (e.detail && e.detail.id === 'app' && typeof SN.runDiag === 'function') {
+      const diag = document.querySelector('[data-pwa-diag]');
+      if (diag && !diag._diagScheduled) { diag._diagScheduled = true; setTimeout(() => SN.runDiag(), 150); }
+    }
   });
 })(window.SN);

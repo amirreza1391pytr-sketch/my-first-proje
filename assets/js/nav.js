@@ -46,7 +46,8 @@ window.SN = window.SN || {};
     const lay = layout(); if (!lay) { return false; }
     if (/^\/(install|offline|pwa-diag|manifest\.webmanifest|api)(\/|$)/.test(pathname)) { return false; }
     if (/\.(png|jpe?g|gif|webp|svg|ico|css|js|json|webmanifest|txt|pdf|zip|csv)(\?|$)/i.test(pathname)) { return false; }
-    if (lay === 'bare') { return /^\/(login|register)$/.test(pathname); }
+    if (lay === 'bare') { return /^\/(login|register|articles(\/|$))/.test(pathname); }
+    if (lay === 'app' && /^\/articles(\/|$)/.test(pathname)) { return false; }   // مقالات در بخش اصلی (خارج از پنل) رندر می‌شود
     return true;
   }
   function scriptPresent(src) {

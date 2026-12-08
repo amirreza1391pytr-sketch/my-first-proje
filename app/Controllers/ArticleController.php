@@ -68,8 +68,8 @@ final class ArticleController extends Controller
         return Response::view('articles/show', $data, self::layout());
     }
 
-    /** چیدمان: کاربر → پوستهٔ برنامه (سایدبار/نوار پایین)؛ مهمان → چیدمان ساده (الگوی ErrorController) */
-    private static function layout(): string { return Auth::check() ? 'layouts/app' : 'layouts/bare'; }
+    /** چیدمان: مقالات در بخش اصلی (عمومی) سایت است و نه داخل پنل برنامه — برای همه چیدمان ساده با نوار بالای عمومی رندر می‌شود */
+    private static function layout(): string { return 'layouts/bare'; }
 
     /** آدرس مطلق اگر app.url تنظیم شده باشد (برای canonical/OG)؛ وگرنه نسبی */
     private static function abs(string $path): string { $base = rtrim((string)Config::get('app.url', ''), '/'); return $base !== '' ? $base . $path : $path; }
